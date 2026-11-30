@@ -49,6 +49,8 @@
   };
 
   /* ------------------------------ 版面常量 ------------------------------ */
+  /** 单柜件数的图面可读上限: 超过后件号只能定位、认不出号, 说明栏会提示以明细表为准 */
+  const LABEL_READABLE_MAX = 60;
   const L = {
     frameL: 25, frameR: 410, frameT: 287, frameB: 10,   // 图框内边界
     bindL: 25,                                          // 装订边
@@ -878,7 +880,8 @@
       }
     }
     O.push(poly([[planX - 3.4, secBot + secH * 0.5 - 1.2], [planX - 0.8, secBot + secH * 0.5 - 2.4], [planX - 0.8, secBot + secH * 0.5]], { fill: '#8b0000' }));
-    const secBayY = secBot - 4.0, secAllY = secBot - 9.0;
+    // 尺寸链离箱底留 6.5mm: 件号的白描边(2.2mm)会探出箱体下沿, 贴太近会压住尺寸数字
+    const secBayY = secBot - 6.5, secAllY = secBot - 11.5;
     dimChain(O, planX, bays(plan, CL), S, secBayY, FS.dim);
     dimH(O, planX, planX + planW, secAllY, T.long + ' ' + CL, FS.dim, secBayY);
     dimV(O, secBot, secTop, planX - 9.4, T.high + ' ' + CH, FS.dim);
@@ -977,7 +980,7 @@
         a: { size: FS.secTitle, weight: 'bold', anchor: 'middle', baseline: 'bottom', bbox: true, bboxW: 1.8 } }));
       bands(items, 'y', 'w').forEach(b => dimV(O, bot + b.a * S, bot + b.b * S, xs - 4.2, String(f(b.b - b.a, 0)), FS.dim, null, true, true));
       dimV(O, bot, oy3, xs - 9.4, T.wide + ' ' + CW, FS.dim, xs - 4.2);
-      dimH(O, xs, xs + secW, bot - 4.0, T.wide + ' ' + CW, FS.dim);
+      dimH(O, xs, xs + secW, bot - 6.5, T.wide + ' ' + CW, FS.dim);
     }
     // 断面① 取货物块首断面 (货物块整体平移后柜门端可能无货, 断面须落在有货处)
     const doorX = blkMin;
@@ -1224,10 +1227,15 @@
       '4. ' + T.tip,
       '5. 本图为几何方案，不含绑扎强度、轴荷分配与重心稳定性验算，装车前须另行核算并按规定绑扎。'
     ];
+    // 单柜件数超过图面可读上限时, 图上只标得出位置, 认不出号 —— 说明栏要讲清这件事。
+    // 上限取 60 件/柜: 再密件号(哪怕引出标注)就已经糊成一片, 超出图面呈现能力。
+    if (plan.length > LABEL_READABLE_MAX) {
+      notes.splice(3, 0,
+        `本柜 ${plan.length} 件，超过图面可读上限 ${LABEL_READABLE_MAX} 件；件号仅供定位，箱号以明细表为准。`);
+    }
     // 窄件件号放不下时用引出线引出(引线端有实心圆点标出归属箱体)。
     // 少量件号实在无位可排时会压在**本件**边线上(白底可读), 这里说明一下, 免得被当成压线错误。
-    if (unlabeled.length) {
-      notes.splice(3, 0, `件号 ${unlabeled.map(u => u.label).join('、')} 因箱体过窄压在件框上；引出线端圆点为该件号归属位置。`);
+    if (unlabeled.length) {      notes.splice(3, 0, `件号 ${unlabeled.map(u => u.label).join('、')} 因箱体过窄压在件框上；引出线端圆点为该件号归属位置。`);
     }
     // 极端密集工况下个别件号与邻号局部叠压(已取冲突面积最小的位置), 说明一下免得被当成漏标。
     if (clashLabels.length) {
