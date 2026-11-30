@@ -826,7 +826,7 @@
     const cons = getCons();
     const C = getContainer(), V = vehOf(C.type);
     const sol = state.result.solutions[state.picked] || state.result.best;
-    const lines = [[V.idName, '箱号', '品名/内容物', '包装方式', '长mm', '宽mm', '高mm',
+    const lines = [[V.idName, '件号', '品名/内容物', '包装方式', '长mm', '宽mm', '高mm',
       '起点x(mm)', '起点y(mm)', '起点z(mm)', '毛重kg', '体积m3', '摆放方式', V.order]];
     sol.containers.forEach(c => {
       const order = c.placements.slice().sort((a, b) => b.x - a.x || a.z - b.z || a.y - b.y);
