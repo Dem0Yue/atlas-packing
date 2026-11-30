@@ -1817,7 +1817,8 @@ body.pr-tables .printpage.sheetpage{display:none!important}
   function circle(o) {
     const a = o.a || {};
     return `<circle cx="${fx(o.x)}" cy="${fy(o.y)}" r="${fx(o.r)}" fill="${a.fill || 'none'}"` +
-      `${a.stroke ? ` stroke="${a.stroke}"` : ''}${a.sw ? ` stroke-width="${a.sw}"` : ''}/>`;
+      `${a.stroke ? ` stroke="${a.stroke}"` : ''}${a.sw ? ` stroke-width="${a.sw}"` : ''}` +
+      `${a.cls ? ` class="${a.cls}"` : ''}/>`;
   }
   function text(o) {
     const a = o.a || {};
@@ -1828,6 +1829,7 @@ body.pr-tables .printpage.sheetpage{display:none!important}
     const bx = a.bbox ? ` paint-order="stroke" stroke="#fff" stroke-width="${f((a.bboxW || 1.6), 2)}" stroke-linejoin="round"` : '';
     const lines = String(o.s == null ? '' : o.s).split('\n');
     const open = `<text x="${fx(o.x)}" y="${fy(o.y)}" font-family="${FONT}" font-size="${size}"` +
+      `${a.cls ? ` class="${a.cls}"` : ''}` +
       ` fill="${a.fill || '#000'}" text-anchor="${anchor}" dominant-baseline="${base}"` +
       `${a.weight ? ` font-weight="${a.weight}"` : ''}${rot}${bx}>`;
     if (lines.length === 1) return open + esc(lines[0]) + '</text>';
@@ -1835,6 +1837,44 @@ body.pr-tables .printpage.sheetpage{display:none!important}
     let inner = '';
     lines.forEach((p, i) => { inner += `<tspan x="${fx(o.x)}" y="${fy(o.y - i * lh)}">${esc(p)}</tspan>`; });
     return open + inner + '</text>';
+  }
+
+  /* ------------------------------ 件号圈号 ------------------------------ */
+  /*  圈号用 SVG 现画(白底黑圈 + 加粗数字), 不用 Unicode ①:
+      ① 只到 ⑳, 而件号是全局编号可达三位数; 且 7pt 下圈里字形会糊。
+      圈径随位数增大, 圈内字号随位数降低(9 / 8 / 7pt, 7pt 为工程下限)。 */
+  const BADGE_GAP = 0.8;                                   // 同位多件时圈与圈的净距(mm)
+  const BADGE_SPEC = {
+    1: { r: 1.75, fs: FS.label },
+    2: { r: 2.25, fs: 8 },
+    3: { r: 2.70, fs: 7 },
+    4: { r: 3.30, fs: 7 }
+  };
+  /** 件号 → 圈号几何 [{s, r, fs, w, h}] */
+  function badgeOf(uids) {
+    return (uids || []).map(u => {
+      const t = String(u);
+      const spec = BADGE_SPEC[Math.min(4, t.length)] || BADGE_SPEC[4];
+      return { s: t, r: spec.r, fs: spec.fs, w: 2 * spec.r, h: 2 * spec.r };
+    });
+  }
+  /** 一组圈号的整体占位尺寸(横向并排) */
+  function badgeGroup(badges) {
+    let w = 0, h = 0;
+    badges.forEach((b, i) => { if (i) w += BADGE_GAP; w += b.w; if (b.h > h) h = b.h; });
+    return { w, h };
+  }
+  /** 画一组圈号: 白底黑圈 + 加粗数字 */
+  function drawBadges(O, badges, cx, cy) {
+    const total = badgeGroup(badges).w;
+    let x = cx - total / 2;
+    badges.forEach(b => {
+      const bx = x + b.r;
+      O.push(circle({ x: bx, y: cy, r: b.r, a: { fill: '#fff', stroke: '#000', sw: 0.3, cls: 'badge' } }));
+      O.push(text({ x: bx, y: cy, s: b.s,
+        a: { size: b.fs, weight: 'bold', anchor: 'middle', baseline: 'center', cls: 'bnum' } }));
+      x += b.w + BADGE_GAP;
+    });
   }
 
   /** 填充 + 剖面线 + 边框 (分层绘制, 避免剖面线压住边框) */
@@ -2121,6 +2161,43 @@ body.pr-tables .printpage.sheetpage{display:none!important}
     }));
     const overCargo = (x0, x1, y0, y1) => cargoRects.some(r =>
       !(x1 <= r.x0 || x0 >= r.x1 || y1 <= r.y0 || y0 >= r.y1));
+    /* 引出标注(乐高说明书式): 件框边锚点 → 45° 斜线 → 水平段 → 圈号。
+       斜线长 / 水平段长逐档加大, 圈号落在水平段末端之外, 引线指向所属件。 */
+    const LEADER_L = [2.2, 3.6, 5.0];                       // 斜线段长度(mm)
+    const LEADER_S = [1.4, 2.6];                             // 水平段长度(mm)
+    const leaderCands = (X, Y, W, H, g) => {
+      const out = [];
+      const mk = (ax, ay, dx, dy, L, S) => {
+        const ex = ax + dx * L, ey = ay + dy * L;           // 拐点
+        const hx = ex + dx * S;                             // 水平段末端
+        out.push({ cx: dx < 0 ? hx - g.w / 2 : hx + g.w / 2, cy: ey,
+                   seg: [[ax, ay], [ex, ey], [hx, ey]] });
+      };
+      const ts = [0.5, 0.3, 0.7];
+      for (const L of LEADER_L) for (const S of LEADER_S) {
+        ts.forEach(t => {                                    // 左右侧锚点
+          const ay = Y + H * t;
+          mk(X, ay, -1, 1, L, S); mk(X, ay, -1, -1, L, S);
+          mk(X + W, ay, 1, 1, L, S); mk(X + W, ay, 1, -1, L, S);
+        });
+        ts.forEach(t => {                                    // 上下侧锚点
+          const ax = X + W * t;
+          mk(ax, Y + H, -1, 1, L, S); mk(ax, Y + H, 1, 1, L, S);
+          mk(ax, Y, -1, -1, L, S); mk(ax, Y, 1, -1, L, S);
+        });
+      }
+      return out;
+    };
+    // 圈号占位与货物矩形的重叠面积(引出位尽量落在空白处)
+    const cargoOverlapArea = (b) => {
+      let t = 0;
+      for (const r of cargoRects) {
+        const ix = Math.min(b.x1, r.x1) - Math.max(b.x0, r.x0);
+        const iy = Math.min(b.y1, r.y1) - Math.max(b.y0, r.y0);
+        if (ix > 0 && iy > 0) t += ix * iy;
+      }
+      return t;
+    };
     Object.values(pgroups).forEach(items => {
       const b = items[0];
       const X = planX + b.x * S, Y = planBot + b.y * S, W = b.l * S, H = b.w * S;
@@ -2129,13 +2206,11 @@ body.pr-tables .printpage.sheetpage{display:none!important}
       if (hasStack) O.push(rect({ x: X, y: Y, w: W, h: H, a: { stroke: '#000', sw: 0.8, ls: '1.2 0.8' } }));
       const hits = (x0, x1, y0, y1) => cogHit(x0, x1, y0, y1);
       const uids = items.map(p => p.pkg.uid + 1);
-      // 件号: 纯序号, 不加"箱"字 —— 少一个字, 宽度省一半, 拥挤时不容易丢号
-      const label = uids.length === 1 ? String(uids[0]) : uids[0] + '+' + uids.slice(1).join('+');
-      // 件号字号分级: 窄件放不下 9pt 时逐级降到工程下限 7pt。
-      //   (工程图数字高度不小于 2.5mm, 7pt 字高 2.47mm 已是下限, 不能再小)
-      //   旧版固定 9pt + 只有"外置左右中线"两个候选位, 箱体一多就整批丢件号。
-      const LBL_SIZES = [FS.label, 8, 7];
-      const fits = (x0, x1, y0, y1, bw, bh) =>
+      // 件号: 圈号(白底黑圈 + 加粗数字), 纯数字不带"箱"字
+      const badges = badgeOf(uids);
+      const label = uids.join('+');                          // 说明栏/索引用
+      const bg = badgeGroup(badges);                         // 圈号组占位尺寸
+      const fits = (x0, x1, y0, y1) =>
         x0 >= X + 0.2 && x1 <= X + W - 0.2 && y0 >= Y + 0.2 && y1 <= Y + H - 0.2;
       // 品名先排, 件号再避让 —— 两者不得叠字, 也都不得压在角标/重心上
       let nameBox = null;
@@ -2157,145 +2232,76 @@ body.pr-tables .printpage.sheetpage{display:none!important}
           }
         }
       }
-      // 件号候选位: 居中 / 居中下移 / 居中上移 / 更远 / 四角
-      const cands = [
-        { tx: X + W / 2, ty: Y + H / 2 + 1.6, anchor: 'middle' },
-        { tx: X + W / 2, ty: Y + H / 2 - 3.8, anchor: 'middle' },
-        { tx: X + W / 2, ty: Y + H / 2 + 3.8, anchor: 'middle' },
-        { tx: X + W / 2, ty: Y + H / 2 - 8.0, anchor: 'middle' },
-        { tx: X + W / 2, ty: Y + H / 2 + 8.0, anchor: 'middle' },
-        { tx: X + W / 2, ty: Y + H / 2 - 12.2, anchor: 'middle' },
-        { tx: X + W / 2, ty: Y + H / 2 + 12.2, anchor: 'middle' },
-        { tx: X + W - 0.4, ty: Y + 0.4, anchor: 'end' },
-        { tx: X + W - 0.4, ty: Y + H - 0.4, anchor: 'end' },
-        { tx: X + 0.4, ty: Y + 0.4, anchor: 'start' },
-        { tx: X + 0.4, ty: Y + H - 0.4, anchor: 'start' }
-      ];
-      /* 件号只定位、最后统一出图: 这样才能在全部件号定位后做一轮"冲突修复",
-         把仍与邻号相压的件号挪到别的候选位 —— 逐个就地排版必然出现"后放的号把先放的号挤掉"。*/
-      const addRec = (kind, sz, cd, box, halo) => {
-        const rec = { kind, sz, cd, box, halo, X, Y, W, H, label };
-        labelRecs.push(rec);
-        planTexts.push({ x0: box.x0, x1: box.x1, y0: box.y0, y1: box.y1, lbl: true, halo, rec });
-        return rec;
-      };
-      let lab = null, labFallback = null;
-      // 逐级降字号试排: 9pt → 8pt → 7pt(工程下限)。
-      // 先把大字号能放下的排掉, 排不下的窄件用小字号, 避免整批丢件号。
-      for (const sz of LBL_SIZES) {
-        const lw = textW(label, sz);
-        const lh = mm(sz) / 2;
-        if (lw <= W - 0.8) {
-          // 本字号的回退位: 盒内放得下、只压重心(不压品名)的位置 —— 重心是白圆, 压一点无妨
-          for (const cd of cands) {
-            const [x0, x1] = anchorBox(cd.tx, lw, cd.anchor);
-            const y0 = cd.ty - lh, y1 = cd.ty + lh;
-            if (!fits(x0, x1, y0, y1)) continue;
-            if (nameBox && nameHit(x0, x1, y0, y1, nameBox, LBL_HALO)) continue;
-            // 回退位也必须避开已排的件号(否则两个号会压在一起)
-            if (planTexts.some(b => b.lbl ? lblHit(x0, x1, y0, y1, b, LBL_HALO) : nameHit(x0, x1, y0, y1, b, LBL_HALO))) continue;
-            if (!labFallback) labFallback = { cd, sz };
-            if (hits(x0, x1, y0, y1)) continue;
-            lab = { cd, sz }; break;
-          }
-          if (lab) break;
-        }
+      /* 圈号落位(三级, 件号绝不丢):
+         ① 盒内 —— 圈号整块放进件框, 与品名/其它圈号互斥;
+         ② 盒外 —— 引出标注: 45° 斜线 + 水平段 + 圈号(乐高说明书式);
+         ③ 都放不下 —— 圈号压在**本件**边线上(白底可读), 说明栏注明。 */
+      const bgBox = (cx, cy) => ({ x0: cx - bg.w / 2, x1: cx + bg.w / 2, y0: cy - bg.h / 2, y1: cy + bg.h / 2 });
+      const bgFree = (b) => !planTexts.some(q => q.lbl
+        ? lblHit(b.x0, b.x1, b.y0, b.y1, q, BADGE_GAP)
+        : nameHit(b.x0, b.x1, b.y0, b.y1, q, BADGE_GAP));
+      const inCands = [];
+      {
+        const cx0 = X + W / 2, cy0 = Y + H / 2;
+        [0, 3.8, -3.8, 8.0, -8.0, 12.2, -12.2].forEach(dy => inCands.push({ cx: cx0, cy: cy0 + dy }));
+        inCands.push({ cx: X + bg.w / 2 + 0.4, cy: Y + bg.h / 2 + 0.4 });
+        inCands.push({ cx: X + W - bg.w / 2 - 0.4, cy: Y + bg.h / 2 + 0.4 });
+        inCands.push({ cx: X + bg.w / 2 + 0.4, cy: Y + H - bg.h / 2 - 0.4 });
+        inCands.push({ cx: X + W - bg.w / 2 - 0.4, cy: Y + H - bg.h / 2 - 0.4 });
       }
-      // 实在避不开(盒内全被品名占) → 用回退位: 宁可轻微压重心白圆, 也不丢件号
-      if (!lab && labFallback) lab = labFallback;
-      if (lab) {
-        // 保底位也必须避开重心白圆 —— 否则件号会被不透明白圆整块擦掉
-        const lws = textW(label, lab.sz), lhs = mm(lab.sz) / 2;
-        const [lx0, lx1] = anchorBox(lab.cd.tx, lws, lab.cd.anchor);
-        if (hits(lx0, lx1, lab.cd.ty - lhs, lab.cd.ty + lhs)) lab = null;
+      let lab = null;
+      for (const cd of inCands) {
+        const b = bgBox(cd.cx, cd.cy);
+        if (!fits(b.x0, b.x1, b.y0, b.y1)) continue;
+        if (cogHit(b.x0, b.x1, b.y0, b.y1)) continue;
+        if (!bgFree(b)) continue;
+        lab = { kind: 'in', cd, box: b };
+        break;
       }
-      if (lab) {
-        const lws = textW(label, lab.sz), lhs = mm(lab.sz) / 2;
-        const [x0, x1] = anchorBox(lab.cd.tx, lws, lab.cd.anchor);
-        addRec('in', lab.sz, lab.cd, { x0, x1, y0: lab.cd.ty - lhs, y1: lab.cd.ty + lhs }, LBL_HALO);
-      } else {
-        // 件号放不进箱体内部(窄件)或内部无空位时: 改用"外置件号 + 引线" ——
-        //   否则件长 < ~260 mm 的件在三个视图里全部丢失件号, 图上认不出是哪件。
-        //   外置位必须落在**空白处**: 压到别的箱体上会让人误以为那是那个箱子的编号。
-        //   候选位: 左右两侧 × 多个高度(中线/上/下/贴近上下边) —— 只给"中线"一个高度时,
-        //   箱体一多中线必然被占, 整批件号丢失。
-        const OUT_SIZES = [FS.label, 8, 7];
-        let outChosen = null;
-        // 候选位: 左右两侧(多高度) + 上下两侧(纵向引出)。
-        // 横向密集时(相邻箱体贴在一起)左右两侧必然抢位, 纵向引出才有空间 ——
-        // 这也是工程图处理密集件号的常规做法。
-        // 高度取 7 档(含越过箱体上下边), 件号密集时可上下拉开, 不至于全挤在一行。
-        const outCands = (lw, lh) => {
-          const list = [];
-          for (const frac of [0.5, 0.25, 0.75, 0.0, 1.0, -0.5, 1.5]) {
-            list.push({ tx: X - 1.4, ty: Y + H * frac, anchor: 'end', dir: 'h' });
-            list.push({ tx: X + W + 1.4, ty: Y + H * frac, anchor: 'start', dir: 'h' });
-          }
-          // 纵向引出: 号放在箱体正上方/正下方, 引线竖直连到箱体边
-          for (const [dy, anchor] of [[-(H / 2 + lh + 1.0), 'middle'], [(H / 2 + lh + 1.0), 'middle']]) {
-            list.push({ tx: X + W / 2, ty: Y + H / 2 + dy, anchor, dir: 'v' });
-          }
-          return list;
-        };
-        let bestT = null, bestC = null;      // bestT: 零冲突但压箱体; bestC: 冲突面积最小
-        for (const sz of OUT_SIZES) {
-          const lw = textW(label, sz);
-          const lh = mm(sz) / 2;
-          const outs = outCands(lw, lh);
-          for (const cd of outs) {
-            const [x0, x1] = anchorBox(cd.tx, lw, cd.anchor);
-            const y0 = cd.ty - lh, y1 = cd.ty + lh;
-            // 外置件号允许伸出箱体, 但不得越出柜体轮廓, 也不得压住重心/品名
-            if (x0 < planX + 0.4 || x1 > planX + planW - 0.4) continue;
-            if (y0 < planBot + 0.4 || y1 > planTop - 0.4) continue;
-            if (hits(x0, x1, y0, y1)) continue;
-            if (nameBox && nameHit(x0, x1, y0, y1, nameBox, LBL_HALO)) continue;
-            const conf = conflictArea(x0, x1, y0, y1, LBL_HALO);
-            if (conf > 0) { if (!bestC || conf < bestC.conf) bestC = { cd, sz, x0, x1, y0, y1, conf }; continue; }
-            if (overCargo(x0, x1, y0, y1)) { if (!bestT) bestT = { cd, sz, x0, x1, y0, y1, conf: 0 }; continue; }
-            outChosen = { cd, sz, x0, x1, y0, y1, conf: 0 };
-            break;
-          }
-          if (outChosen) break;
+      if (!lab) {
+        // 盒外引出: 优先零冲突, 其次少压箱体
+        let best = null;
+        for (const cd of leaderCands(X, Y, W, H, bg)) {
+          const b = bgBox(cd.cx, cd.cy);
+          if (b.x0 < planX + 0.4 || b.x1 > planX + planW - 0.4) continue;
+          if (b.y0 < planBot + 0.4 || b.y1 > planTop - 0.4) continue;
+          if (cogHit(b.x0, b.x1, b.y0, b.y1)) continue;
+          const conf = conflictArea(b.x0, b.x1, b.y0, b.y1, BADGE_GAP);
+          const over = cargoOverlapArea(b);
+          const sc = conf * 1000 + over;
+          if (!best || sc < best.sc) best = { kind: 'lead', cd, box: b, conf, over, sc };
+          if (conf === 0 && over === 0) break;
         }
-        // 严格位排不下 → 退而求其次: 允许压箱体(用引线指明归属), 但仍不与邻号相压;
-        // 再不行就取冲突面积最小的一处, 并在说明栏注明。
-        if (!outChosen) outChosen = bestT || bestC;
-        if (outChosen && outChosen.conf > 0) clashLabels.push(label);
-        if (outChosen) {
-          addRec('out', outChosen.sz, outChosen.cd,
-            { x0: outChosen.x0, x1: outChosen.x1, y0: outChosen.y0, y1: outChosen.y1 }, LBL_HALO);
-        } else {
-          // 四周全是别的箱体、连外置都排不下时: 宁可把号压在**本箱体**内部(带白底保证可读),
-          // 也不能丢件号 —— 丢了号, 图上就认不出是哪件, 等于信息丢失。
-          // 压的是本箱体自己的边线(不是邻居的号), 配合白底可读, 且号与件的对应关系明确。
-          // 位置在本箱体内上下微调, 避开已排的件号与品名。
-          const sz = 7;
-          const lws = textW(label, sz), lhs = mm(sz) / 2;
-          const cxo = X + W / 2;
-          const dys = [0, 2.6, -2.6, 5.2, -5.2, 7.8, -7.8];
-          let cyo = Y + H / 2, cyoConf = Infinity;
-          for (const dy of dys) {
-            const cy = Y + H / 2 + dy;
-            const bx0 = cxo - lws / 2, bx1 = cxo + lws / 2;
-            const by0 = cy - lhs, by1 = cy + lhs;
-            const conf = conflictArea(bx0, bx1, by0, by1, 2.0);
-            if (conf < cyoConf) { cyoConf = conf; cyo = cy; }
-            if (conf === 0) break;
-          }
-          if (cyoConf > 0) clashLabels.push(label);
-          addRec('fb', sz, { tx: cxo, ty: cyo, anchor: 'middle', dir: 'in' },
-            { x0: cxo - lws / 2, x1: cxo + lws / 2, y0: cyo - lhs, y1: cyo + lhs }, 2.0);
-          unlabeled.push({ label, x: cxo, y: cyo });
-        }
+        if (best) { if (best.conf > 0) clashLabels.push(label); lab = best; }
       }
+      if (!lab) {
+        // 兜底: 圈号压在本件边线上(白底可读), 取冲突最小处 —— 丢号等于信息丢失
+        const cxo = X + W / 2;
+        const dys = [0, 2.6, -2.6, 5.2, -5.2, 7.8, -7.8];
+        let cyo = Y + H / 2, cyoConf = Infinity;
+        for (const dy of dys) {
+          const b = bgBox(cxo, Y + H / 2 + dy);
+          const conf = conflictArea(b.x0, b.x1, b.y0, b.y1, BADGE_GAP);
+          if (conf < cyoConf) { cyoConf = conf; cyo = Y + H / 2 + dy; }
+          if (conf === 0) break;
+        }
+        if (cyoConf > 0) clashLabels.push(label);
+        lab = { kind: 'fb', cd: { cx: cxo, cy: cyo }, box: bgBox(cxo, cyo) };
+        unlabeled.push({ label, x: cxo, y: cyo });
+      }
+      // 件号只定位、最后统一出图: 这样才能在全部件号定位后做一轮"冲突修复",
+      // 把仍与邻号相压的件号挪到别的候选位 —— 逐个就地排版必然出现"后放的号把先放的号挤掉"。
+      const rec = { kind: lab.kind, cd: lab.cd, box: lab.box, seg: lab.cd.seg || null,
+                    X, Y, W, H, label, badges, halo: BADGE_GAP };
+      labelRecs.push(rec);
+      planTexts.push({ x0: lab.box.x0, x1: lab.box.x1, y0: lab.box.y0, y1: lab.box.y1, lbl: true, halo: BADGE_GAP, rec });
     });
 
     /* ============ 件号冲突修复 ============
        逐个就地排版时, 后放的号会把先放的号挤到冲突位。这里在全部件号定位后统一修一轮:
        冲突面积大的先挪, 逐个换候选位, 直到该号与所有其它文字都不相压。*/
     const conflictWithOthers = (rec, box) => {
-      let s = 0;
+      let t = 0;
       for (const b of planTexts) {
         if (b.rec === rec) continue;
         let mo, mb, ix, iy;
@@ -2306,66 +2312,48 @@ body.pr-tables .printpage.sheetpage{display:none!important}
         }
         ix = Math.min(box.x1 + mo, b.x1 + mb) - Math.max(box.x0 - mo, b.x0 - mb);
         iy = Math.min(box.y1 + mo, b.y1 + mb) - Math.max(box.y0 - mo, b.y0 - mb);
-        if (ix > 0 && iy > 0) s += ix * iy;
+        if (ix > 0 && iy > 0) t += ix * iy;
       }
-      return s;
+      return t;
     };
-    const moveCands = (rec, sz) => {
-      const lh = mm(sz) / 2;
-      const list = [];
-      for (const cd of [
-        { tx: rec.X + rec.W / 2, ty: rec.Y + rec.H / 2 + 1.6, anchor: 'middle', dir: 'in' },
-        { tx: rec.X + rec.W / 2, ty: rec.Y + rec.H / 2 - 3.8, anchor: 'middle', dir: 'in' },
-        { tx: rec.X + rec.W / 2, ty: rec.Y + rec.H / 2 + 3.8, anchor: 'middle', dir: 'in' },
-        { tx: rec.X + rec.W / 2, ty: rec.Y + rec.H / 2 - 8.0, anchor: 'middle', dir: 'in' },
-        { tx: rec.X + rec.W / 2, ty: rec.Y + rec.H / 2 + 8.0, anchor: 'middle', dir: 'in' },
-        { tx: rec.X + rec.W / 2, ty: rec.Y + rec.H / 2 - 12.2, anchor: 'middle', dir: 'in' },
-        { tx: rec.X + rec.W / 2, ty: rec.Y + rec.H / 2 + 12.2, anchor: 'middle', dir: 'in' },
-        { tx: rec.X + rec.W - 0.4, ty: rec.Y + 0.4, anchor: 'end', dir: 'in' },
-        { tx: rec.X + rec.W - 0.4, ty: rec.Y + rec.H - 0.4, anchor: 'end', dir: 'in' },
-        { tx: rec.X + 0.4, ty: rec.Y + 0.4, anchor: 'start', dir: 'in' },
-        { tx: rec.X + 0.4, ty: rec.Y + rec.H - 0.4, anchor: 'start', dir: 'in' }
-      ]) list.push(cd);
-      for (const frac of [0.5, 0.25, 0.75, 0.0, 1.0, -0.5, 1.5, -1.1, 2.1,
-                          0.35, 0.65, 0.12, 0.88, -0.25, 1.25, -0.8, 1.8]) {
-        list.push({ tx: rec.X - 1.4, ty: rec.Y + rec.H * frac, anchor: 'end', dir: 'h' });
-        list.push({ tx: rec.X + rec.W + 1.4, ty: rec.Y + rec.H * frac, anchor: 'start', dir: 'h' });
-      }
-      // 绝对偏移档: 箱体上下各再让出 1.4/2.8/4.2/5.6mm, 给密集件号更多可落子的行
-      for (const off of [-5.6, -4.2, -2.8, -1.4, 1.4, 2.8, 4.2, 5.6]) {
-        list.push({ tx: rec.X - 1.4, ty: rec.Y + off, anchor: 'end', dir: 'h' });
-        list.push({ tx: rec.X + rec.W + 1.4, ty: rec.Y + off, anchor: 'start', dir: 'h' });
-        list.push({ tx: rec.X + rec.W / 2, ty: rec.Y + off, anchor: 'middle', dir: 'v' });
-      }
-      list.push({ tx: rec.X + rec.W / 2, ty: rec.Y - lh - 1.0, anchor: 'middle', dir: 'v' });
-      list.push({ tx: rec.X + rec.W / 2, ty: rec.Y + rec.H + lh + 1.0, anchor: 'middle', dir: 'v' });
-      return list;
+    const applyMove = (rec, kind, cd, b, seg) => {
+      rec.kind = kind; rec.cd = cd; rec.box = b; rec.seg = seg;
+      const ent = planTexts.find(x => x.rec === rec);
+      if (ent) { ent.x0 = b.x0; ent.x1 = b.x1; ent.y0 = b.y0; ent.y1 = b.y1; }
     };
     const tryMove = (rec) => {
-      // 必要时连字号一起降(9→8→7): 窄一点更容易在密集处找到空位
-      const sizes = rec.sz >= FS.label ? [FS.label, 8, 7] : (rec.sz > 7 ? [rec.sz, 7] : [7]);
-      // 两轮: 第一轮不压任何箱体; 实在无位才允许压箱体(靠引线 + 归属圆点区分是哪件的号)
+      const g = badgeGroup(rec.badges);
+      const boxOf = (cx, cy) => ({ x0: cx - g.w / 2, x1: cx + g.w / 2, y0: cy - g.h / 2, y1: cy + g.h / 2 });
+      const cx0 = rec.X + rec.W / 2, cy0 = rec.Y + rec.H / 2;
+      const ins = [
+        { cx: cx0, cy: cy0 }, { cx: cx0, cy: cy0 + 3.8 }, { cx: cx0, cy: cy0 - 3.8 },
+        { cx: cx0, cy: cy0 + 8.0 }, { cx: cx0, cy: cy0 - 8.0 },
+        { cx: cx0, cy: cy0 + 12.2 }, { cx: cx0, cy: cy0 - 12.2 },
+        { cx: rec.X + g.w / 2 + 0.4, cy: rec.Y + g.h / 2 + 0.4 },
+        { cx: rec.X + rec.W - g.w / 2 - 0.4, cy: rec.Y + g.h / 2 + 0.4 },
+        { cx: rec.X + g.w / 2 + 0.4, cy: rec.Y + rec.H - g.h / 2 - 0.4 },
+        { cx: rec.X + rec.W - g.w / 2 - 0.4, cy: rec.Y + rec.H - g.h / 2 - 0.4 }
+      ];
+      // 两轮: 第一轮不压任何箱体; 实在无位才允许压箱体(靠引出线 + 归属圈号区分是哪件的号)
       for (const allowCargo of [false, true]) {
-        for (const sz of sizes) {
-          const lw = textW(rec.label, sz), lh = mm(sz) / 2;
-          for (const cd of moveCands(rec, sz)) {
-            const [x0, x1] = anchorBox(cd.tx, lw, cd.anchor);
-            const y0 = cd.ty - lh, y1 = cd.ty + lh;
-            if (cd.dir === 'in') {
-              if (!(x0 >= rec.X + 0.2 && x1 <= rec.X + rec.W - 0.2 &&
-                    y0 >= rec.Y + 0.2 && y1 <= rec.Y + rec.H - 0.2)) continue;
-            } else {
-              if (x0 < planX + 0.4 || x1 > planX + planW - 0.4 || y0 < planBot + 0.4 || y1 > planTop - 0.4) continue;
-              if (!allowCargo && overCargo(x0, x1, y0, y1)) continue;
-            }
-            if (cogHit(x0, x1, y0, y1)) continue;
-            if (conflictWithOthers(rec, { x0, x1, y0, y1 }) > 0) continue;
-            rec.cd = cd; rec.sz = sz;
-            rec.box = { x0, x1, y0, y1 };
-            const ent = planTexts.find(b => b.rec === rec);
-            if (ent) { ent.x0 = x0; ent.x1 = x1; ent.y0 = y0; ent.y1 = y1; ent.halo = rec.halo; }
-            return true;
-          }
+        for (const cd of ins) {
+          const b = boxOf(cd.cx, cd.cy);
+          if (!(b.x0 >= rec.X + 0.2 && b.x1 <= rec.X + rec.W - 0.2 &&
+                b.y0 >= rec.Y + 0.2 && b.y1 <= rec.Y + rec.H - 0.2)) continue;
+          if (cogHit(b.x0, b.x1, b.y0, b.y1)) continue;
+          if (conflictWithOthers(rec, b) > 0) continue;
+          applyMove(rec, 'in', cd, b, null);
+          return true;
+        }
+        for (const cd of leaderCands(rec.X, rec.Y, rec.W, rec.H, g)) {
+          const b = boxOf(cd.cx, cd.cy);
+          if (b.x0 < planX + 0.4 || b.x1 > planX + planW - 0.4) continue;
+          if (b.y0 < planBot + 0.4 || b.y1 > planTop - 0.4) continue;
+          if (cogHit(b.x0, b.x1, b.y0, b.y1)) continue;
+          if (!allowCargo && cargoOverlapArea(b) > 0) continue;
+          if (conflictWithOthers(rec, b) > 0) continue;
+          applyMove(rec, 'lead', cd, b, cd.seg);
+          return true;
         }
       }
       return false;
@@ -2381,23 +2369,16 @@ body.pr-tables .printpage.sheetpage{display:none!important}
 
     /* ============ 件号统一出图(放在所有箱体之后, 保证号不被后画的箱体盖住) ============ */
     labelRecs.forEach(rec => {
-      const cd = rec.cd;
-      if (rec.kind === 'out') {
-        // 引线: 箱体中心 → 件号边缘; 归属箱体上点一个实心圆点作为锚。
-        const cx = rec.X + rec.W / 2, cy = rec.Y + rec.H / 2;
-        if (cd.dir === 'v') {
-          const edgeY = cd.ty < cy ? rec.Y + rec.H : rec.Y;
-          O.push(line({ x1: cx, y1: edgeY, x2: cd.tx, y2: cd.ty, a: { stroke: '#000', sw: 0.4 } }));
-          O.push(circle({ x: cx, y: edgeY, r: 0.7, a: { fill: '#000', stroke: 'none' } }));
-        } else {
-          const lx = cd.anchor === 'end' ? rec.box.x1 : rec.box.x0;
-          O.push(circle({ x: cx, y: cy, r: 0.7, a: { fill: '#000', stroke: 'none' } }));
-          O.push(line({ x1: cx, y1: cy, x2: lx, y2: cd.ty, a: { stroke: '#000', sw: 0.4 } }));
+      // 引出线: 件框边 → 45° 斜线 → 水平段(乐高说明书式)
+      if (rec.seg) {
+        for (let i = 0; i < rec.seg.length - 1; i++) {
+          const a = rec.seg[i], b = rec.seg[i + 1];
+          O.push(line({ x1: a[0], y1: a[1], x2: b[0], y2: b[1], a: { stroke: '#000', sw: 0.4 } }));
         }
       }
-      O.push(text({ x: cd.tx, y: cd.ty, s: rec.label,
-        a: { size: rec.sz, weight: 'bold', anchor: cd.anchor, baseline: 'center', bbox: true, bboxW: rec.halo } }));
+      drawBadges(O, rec.badges, rec.cd.cx, rec.cd.cy);
     });
+
 
     // 合成重心 (十字圆标): 配载图须标出偏载位置
     if (tw > 0) {
@@ -2477,9 +2458,10 @@ body.pr-tables .printpage.sheetpage{display:none!important}
       secBars.push({ z: Z, top: Z + H, gi });
       secVLines.push({ x: X, gi }, { x: X + W, gi });
       const uids = items.map(p => p.pkg.uid + 1);
-      const label = uids[0] + (uids.length > 1 ? '+' + uids.slice(1).join('+') : '');
-      if (textW(label, FS.label) <= W - 1.0)
-        secCands.push({ kind: 'label', cx: X + W / 2, cy: Z + H / 2, s: label, sz: FS.label, X, W, Z, H, own: gi, bold: true });
+      const badges = badgeOf(uids);
+      const bgS = badgeGroup(badges);
+      if (bgS.w <= W - 1.0 && bgS.h <= H - 1.0)
+        secCands.push({ kind: 'label', cx: X + W / 2, cy: Z + H / 2, badges, bg: bgS, X, W, Z, H, own: gi, bold: true });
       if (items.length === 1 && W >= 24 && H >= 12) {
         const nm = ellipsize(items[0].pkg.name || '', W - 2.0, FS.name);
         if (nm) secCands.push({ kind: 'name', cx: X + W / 2, cy: Z + H / 2, s: nm, sz: FS.name, X, W, Z, H, own: gi, bold: false });
@@ -2491,9 +2473,9 @@ body.pr-tables .printpage.sheetpage{display:none!important}
        ③ 尽量不压箱体边线 —— 纵剖面里不同横向位置的箱体会投影重叠, 别的箱体的竖边线
           常正好落在本箱体中心, 故候选位加横向偏移; 边线碰撞按光晕外扩后计算,
           并跳过自身箱体的边线; 实在避不开时保件号(轻微压线优于丢件号)。 */
-    const secHits = (x, y, w, sz, m) => secPlaced.some(q => {
+    const secHits = (x, y, w, hh, m) => secPlaced.some(q => {
       const hx = w / 2 + m + q.w / 2 + q.m;                  // 横向: 字形宽 + 两侧白描边
-      const hy = mm(sz) * 0.36 + m + mm(q.sz) * 0.36 + q.m;  // 纵向: 字高 0.72em 折半 + 白描边
+      const hy = hh + m + q.hh + q.m;                        // 纵向: 字高折半 + 白描边
       return Math.abs(q.x - x) < hx && Math.abs(q.y - y) < hy;
     });
     const lineScore = (c, x, y, w, hh, m) => {
@@ -2511,9 +2493,10 @@ body.pr-tables .printpage.sheetpage{display:none!important}
       return n;
     };
     secCands.forEach(c => {
-      const hh = mm(c.sz) / 2;
-      const w = textW(c.s, c.sz);
-      const m = (c.bold ? 2.2 : 1.7) / 2;                     // 白描边外扩量
+      const isLbl = c.kind === 'label';
+      const hh = isLbl ? c.bg.h / 2 : mm(c.sz) / 2;
+      const w = isLbl ? c.bg.w : textW(c.s, c.sz);
+      const m = isLbl ? 0.15 : 1.7 / 2;                      // 圈号自带白底, 品名仍加白描边
       const offsY = c.kind === 'label' ? [0, 3.0, -3.0, 6.0, -6.0, 9.0, -9.0]
                                       : [4.2, -4.2, 7.6, -7.6, 11.0, -11.0];
       const offsX = [0, 2.6, -2.6, 5.2, -5.2, 7.8, -7.8, 10.4, -10.4];
@@ -2523,7 +2506,7 @@ body.pr-tables .printpage.sheetpage{display:none!important}
           const xx = c.cx + ox, yy = c.cy + oy;
           if (yy - hh - pad < c.Z || yy + hh + pad > c.Z + c.H) continue;
           if (xx - w / 2 - pad < c.X || xx + w / 2 + pad > c.X + c.W) continue;
-          if (secHits(xx, yy, w, c.sz, m)) continue;
+          if (secHits(xx, yy, w, hh, m)) continue;
           out.push({ xx, yy, sc: lineScore(c, xx, yy, w, hh, m), ox: Math.abs(ox), oy: Math.abs(oy) });
         }
         return out;
@@ -2534,10 +2517,10 @@ body.pr-tables .printpage.sheetpage{display:none!important}
       if (!cands.length) return;
       cands.sort((a, b) => (a.sc - b.sc) || (a.ox - b.ox) || (a.oy - b.oy));
       const p = cands[0];                                     // 不压线 > 横向居中 > 竖向居中
-      secPlaced.push({ x: p.xx, y: p.yy, w, sz: c.sz, m });
-      O.push(text({ x: p.xx, y: p.yy, s: c.s,
-        a: { size: c.sz, weight: c.bold ? 'bold' : null,
-             anchor: 'middle', baseline: 'center', bbox: true, bboxW: c.bold ? 2.2 : 1.7 } }));
+      secPlaced.push({ x: p.xx, y: p.yy, w, hh, m });
+      if (isLbl) drawBadges(O, c.badges, p.xx, p.yy);
+      else O.push(text({ x: p.xx, y: p.yy, s: c.s,
+        a: { size: c.sz, anchor: 'middle', baseline: 'center', bbox: true, bboxW: 1.7 } }));
     });
     // 顶部余量 (货物顶面 → 内高/限高), 画在断面右侧净空处
     const clear = CH - gzmax;
@@ -2585,39 +2568,39 @@ body.pr-tables .printpage.sheetpage{display:none!important}
       items.forEach(p => {
         const X = xs + p.y * S, Z = bot + p.z * S, W = p.w * S, H = p.h * S;
         hatchedBox(O, X, Z, W, H, hatchOf(p.pkg));
-        const lb = String(p.pkg.uid + 1);
+        const badges = badgeOf([p.pkg.uid + 1]);
+        const g = badgeGroup(badges);
         let drawn = false;
-        // 件号字号: 优先 9pt, 拥挤时降到 8 / 7pt(工程下限)
-        for (const sz of [FS.label, 8, 7]) {
-          const lw = textW(lb, sz);
-          if (lw > W - 1.0) continue;
+        // ① 件内圈号(与邻件圈号横向重叠时改用引出)
+        if (g.w <= W - 1.0 && g.h <= H - 1.0) {
           const cx0 = X + W / 2;
-          // 与已画件号横向重叠 → 换字号(字宽更小才可能不撞)
-          // 判定须计入白描边光晕(2.2mm): 两个号各带 1.1mm 外扩, 故中心距阈值加 2.2
-          if (xLabels.some(q => Math.abs(q.cx - cx0) < (q.lw + lw) / 2 + 2.2)) continue;
-          O.push(text({ x: cx0, y: Z + H / 2, s: lb,
-            a: { size: sz, weight: 'bold', anchor: 'middle', baseline: 'center', bbox: true, bboxW: 2.2 } }));
-          xLabels.push({ cx: cx0, lw });
-          pushBox(cx0, Z + H / 2, lw, mm(sz) * 0.72, 2.2);
-          drawn = true;
-          break;
+          if (!xLabels.some(q => Math.abs(q.cx - cx0) < (q.w + g.w) / 2 + 0.6)) {
+            drawBadges(O, badges, cx0, Z + H / 2);
+            xLabels.push({ cx: cx0, w: g.w });
+            pushBox(cx0, Z + H / 2, g.w, g.h, 0.2);
+            drawn = true;
+          }
         }
+        // ② 引出到件顶之上: 45° 斜线 + 水平段 + 圈号(乐高说明书式)
         if (!drawn) {
-          // 件内放不下(窄件)或与邻件号相撞 → 向上引出到件顶之外, 用引线指明归属。
-          // 断面图的件顶上方通常有净空; 引出位横向也要与已引出的号错开。
-          for (const sz of [FS.label, 8, 7]) {
-            const lw = textW(lb, sz);
-            const cx0 = X + W / 2;
-            if (outLabels.some(q => Math.abs(q.cx - cx0) < (q.lw + lw) / 2 + 1.8)) continue;
-            // 引出目标: 本件顶面之上 2.6 mm, 但不得越出断面图上边界
-            const oy = Z + H + 2.6;
-            if (oy > oy3 - 2.0) continue;
-            O.push(circle({ x: X + W / 2, y: Z + H, r: 0.55, a: { fill: '#000', stroke: 'none' } }));
-            O.push(line({ x1: X + W / 2, y1: Z + H, x2: X + W / 2, y2: oy, a: { stroke: '#000', sw: 0.35 } }));
-            O.push(text({ x: X + W / 2, y: oy, s: lb,
-              a: { size: sz, weight: 'bold', anchor: 'middle', baseline: 'center', bbox: true, bboxW: 1.8 } }));
-            outLabels.push({ cx: X + W / 2, lw });
-            pushBox(X + W / 2, oy, lw, mm(sz) * 0.72, 1.8);
+          for (const side of [1, -1]) {
+            const L = 2.2, S = 1.6;
+            const ax = X + W / 2, ay = Z + H;
+            const ex = ax + side * L, ey = ay + L;
+            const hx = ex + side * S;
+            const cx = side < 0 ? hx - g.w / 2 : hx + g.w / 2;
+            const cy = ey;
+            if (cy + g.h / 2 > oy3 - 3.0) continue;
+            // 圈号不得越出断面图轮廓(否则会跑到图框外或压到旁边的说明栏)
+            if (cx - g.w / 2 < xs + 0.4 || cx + g.w / 2 > xs + secW - 0.4) continue;
+            if (outLabels.some(q => Math.abs(q.cx - cx) < (q.w + g.w) / 2 + 0.6)) continue;
+            const bb = { x0: cx - g.w / 2, x1: cx + g.w / 2, y0: cy - g.h / 2, y1: cy + g.h / 2 };
+            if (boxHit(bb)) continue;
+            O.push(line({ x1: ax, y1: ay, x2: ex, y2: ey, a: { stroke: '#000', sw: 0.35 } }));
+            O.push(line({ x1: ex, y1: ey, x2: hx, y2: ey, a: { stroke: '#000', sw: 0.35 } }));
+            drawBadges(O, badges, cx, cy);
+            outLabels.push({ cx, w: g.w });
+            pushBox(cx, cy, g.w, g.h, 0.2);
             drawn = true;
             break;
           }
@@ -2711,10 +2694,12 @@ body.pr-tables .printpage.sheetpage{display:none!important}
       O.push(line({ x1: lx + 2.4, y1: lyy - 3.5, x2: lx + 2.4, y2: lyy - 0.5, a: { stroke: '#8b0000', sw: 0.5 } }));
       legendText(lyy, '十字=合成重心');
       lyy -= 6.0;
-      // 实心圆点 = 引出件号的归属位置 (箱体过窄放不下号时用引出线引出)
-      O.push(circle({ x: lx + 2.4, y: lyy - 2.0, r: 0.7, a: { fill: '#000', stroke: 'none' } }));
-      O.push(line({ x1: lx + 2.4, y1: lyy - 2.0, x2: lx + 5.0, y2: lyy - 4.2, a: { stroke: '#000', sw: 0.4 } }));
-      legendText(lyy, '圆点=引出件号归属位');
+      // 圈号 = 件号(白底黑圈 + 加粗数字); 引出线的含义见说明栏
+      // (图例只占一行: 多一行会把下方「方案指标」挤到右侧尺寸文字上)
+      O.push(circle({ x: lx + 2.0, y: lyy - 2.0, r: 1.75, a: { fill: '#fff', stroke: '#000', sw: 0.3 } }));
+      O.push(text({ x: lx + 2.0, y: lyy - 2.0, s: '1',
+        a: { size: 9, weight: 'bold', anchor: 'middle', baseline: 'center', cls: 'lg' } }));
+      legendText(lyy, '圈号=件号');
       lyy -= 6.0;
       O.push(line({ x1: lx, y1: lyy, x2: lx + stripW - 2.0, y2: lyy, a: { sw: 0.35 } }));
       lyy -= 5.0;
@@ -2896,7 +2881,7 @@ body.pr-tables .printpage.sheetpage{display:none!important}
     const notes = [
       `1. ${shortName} 长×宽×高 ${CL}×${CW}×${CH} mm，载重 ${C.payload} kg；${T.gross} ${f(gross, 0)} kg。`,
       `2. 纵向合成重心偏中线 ${f(cogXOff, 0)} mm（容差 ±${f(cogBand, 0)} mm，${cogXOk ? '合格' : '超差'}）；横向偏心 ${f(cogY - CW / 2, 0)} mm。`,
-      '3. 图上件号即明细表件号；长/宽可水平互换（高度不变）。',
+      '3. 圈内数字即件号，与明细表件号一致；圈号带引出线时，斜线加水平段指向所属件；长/宽可水平互换（高度不变）。',
       '4. ' + T.tip,
       '5. 本图为几何方案，不含绑扎强度、轴荷分配与重心稳定性验算，装车前须另行核算并按规定绑扎。'
     ];
@@ -2906,9 +2891,9 @@ body.pr-tables .printpage.sheetpage{display:none!important}
       notes.splice(3, 0,
         `本柜 ${plan.length} 件，超过图面可读上限 ${LABEL_READABLE_MAX} 件；件号仅供定位，以明细表件号为准。`);
     }
-    // 窄件件号放不下时用引出线引出(引线端有实心圆点标出归属箱体)。
+    // 窄件件号放不下时用引出线引出(45° 斜线 + 水平段 + 圈号, 指向所属件)。
     // 少量件号实在无位可排时会压在**本件**边线上(白底可读), 这里说明一下, 免得被当成压线错误。
-    if (unlabeled.length) {      notes.splice(3, 0, `件号 ${unlabeled.map(u => u.label).join('、')} 因箱体过窄压在件框上；引出线端圆点为该件号归属位置。`);
+    if (unlabeled.length) {      notes.splice(3, 0, `件号 ${unlabeled.map(u => u.label).join('、')} 因件框过窄压在件框上（白底圈号可读）。`);
     }
     // 极端密集工况下个别件号与邻号局部叠压(已取冲突面积最小的位置), 说明一下免得被当成漏标。
     if (clashLabels.length) {
