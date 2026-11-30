@@ -457,7 +457,8 @@
       if (hasStack) O.push(rect({ x: X, y: Y, w: W, h: H, a: { stroke: '#000', sw: 0.8, ls: '1.2 0.8' } }));
       const hits = (x0, x1, y0, y1) => cogHit(x0, x1, y0, y1);
       const uids = items.map(p => p.pkg.uid + 1);
-      const label = uids.length === 1 ? '箱' + uids[0] : '箱' + uids[0] + '+' + uids.slice(1).join('+');
+      // 件号: 纯序号, 不加"箱"字 —— 少一个字, 宽度省一半, 拥挤时不容易丢号
+      const label = uids.length === 1 ? String(uids[0]) : uids[0] + '+' + uids.slice(1).join('+');
       // 件号字号分级: 窄件放不下 9pt 时逐级降到工程下限 7pt。
       //   (工程图数字高度不小于 2.5mm, 7pt 字高 2.47mm 已是下限, 不能再小)
       //   旧版固定 9pt + 只有"外置左右中线"两个候选位, 箱体一多就整批丢件号。
@@ -804,7 +805,7 @@
       secBars.push({ z: Z, top: Z + H, gi });
       secVLines.push({ x: X, gi }, { x: X + W, gi });
       const uids = items.map(p => p.pkg.uid + 1);
-      const label = '箱' + uids[0] + (uids.length > 1 ? '+' + uids.slice(1).join('+') : '');
+      const label = uids[0] + (uids.length > 1 ? '+' + uids.slice(1).join('+') : '');
       if (textW(label, FS.label) <= W - 1.0)
         secCands.push({ kind: 'label', cx: X + W / 2, cy: Z + H / 2, s: label, sz: FS.label, X, W, Z, H, own: gi, bold: true });
       if (items.length === 1 && W >= 24 && H >= 12) {
@@ -912,7 +913,7 @@
       items.forEach(p => {
         const X = xs + p.y * S, Z = bot + p.z * S, W = p.w * S, H = p.h * S;
         hatchedBox(O, X, Z, W, H, hatchOf(p.pkg));
-        const lb = '箱' + (p.pkg.uid + 1);
+        const lb = String(p.pkg.uid + 1);
         let drawn = false;
         // 件号字号: 优先 9pt, 拥挤时降到 8 / 7pt(工程下限)
         for (const sz of [FS.label, 8, 7]) {
@@ -1076,7 +1077,7 @@
 
     /* ================= 装柜明细表 ================= */
     const COLS = [
-      { k: 'no', t: '箱号', w: 12 },
+      { k: 'no', t: '件号', w: 12 },
       { k: 'name', t: '品名 / 内容物', w: 66 },
       { k: 'pack', t: '包装', w: 12 },
       { k: 'size', t: '长×宽×高 (mm)', w: 38 },
@@ -1085,17 +1086,17 @@
       { k: 'vol', t: '体积 m³', w: 14 }
     ];
     // 窄表(拆两块并排): 列宽按「占位文本实测宽度」倒推, 保证「起点 x/y/z」不被截断
-    // 箱号列必须放得下最长箱号(如「箱132」= 4 字符 ≈ 10.6 mm @7pt) ——
-    //   箱号截断后既认不出是哪件, 又会溢出压到相邻品名列上(实测压字就是这么来的)。
+    // 件号列必须放得下最长件号(如「132」= 3 字符 ≈ 8.7 mm @7.5pt) ——
+    //   件号截断后既认不出是哪件, 又会溢出压到相邻品名列上(实测压字就是这么来的)。
     const NARROW = [
-      { k: 'no', t: '箱号', w: 16 },
+      { k: 'no', t: '件号', w: 12 },
       { k: 'name', t: '品名 / 内容物', w: 32 },
       { k: 'size', t: '长×宽×高 (mm)', w: 25 },
       { k: 'pos', t: '起点 x/y/z', w: 29 }
     ];
-    // 明细表按箱号排列 —— 不再标注任何装载顺序
+    // 明细表按件号排列 —— 不再标注任何装载顺序
     const rowsAll = plan.slice().sort((a, b) => a.pkg.uid - b.pkg.uid).map(p => ({
-      no: '箱' + (p.pkg.uid + 1),
+      no: String(p.pkg.uid + 1),
       name: p.pkg.name + (p.rot ? ' (长宽旋转)' : ''), pack: packCn(p.pkg),
       size: `${f(p.l, 0)}×${f(p.w, 0)}×${f(p.h, 0)}`,
       pos: `${f(p.x, 0)} / ${f(p.y, 0)} / ${f(p.z, 0)}`,
@@ -1223,7 +1224,7 @@
     const notes = [
       `1. ${shortName} 长×宽×高 ${CL}×${CW}×${CH} mm，载重 ${C.payload} kg；${T.gross} ${f(gross, 0)} kg。`,
       `2. 纵向合成重心偏中线 ${f(cogXOff, 0)} mm（容差 ±${f(cogBand, 0)} mm，${cogXOk ? '合格' : '超差'}）；横向偏心 ${f(cogY - CW / 2, 0)} mm。`,
-      '3. 件号与明细表箱号一致；长/宽可水平互换（高度不变）。',
+      '3. 图上件号即明细表件号；长/宽可水平互换（高度不变）。',
       '4. ' + T.tip,
       '5. 本图为几何方案，不含绑扎强度、轴荷分配与重心稳定性验算，装车前须另行核算并按规定绑扎。'
     ];
@@ -1231,7 +1232,7 @@
     // 上限取 60 件/柜: 再密件号(哪怕引出标注)就已经糊成一片, 超出图面呈现能力。
     if (plan.length > LABEL_READABLE_MAX) {
       notes.splice(3, 0,
-        `本柜 ${plan.length} 件，超过图面可读上限 ${LABEL_READABLE_MAX} 件；件号仅供定位，箱号以明细表为准。`);
+        `本柜 ${plan.length} 件，超过图面可读上限 ${LABEL_READABLE_MAX} 件；件号仅供定位，以明细表件号为准。`);
     }
     // 窄件件号放不下时用引出线引出(引线端有实心圆点标出归属箱体)。
     // 少量件号实在无位可排时会压在**本件**边线上(白底可读), 这里说明一下, 免得被当成压线错误。
@@ -1239,7 +1240,7 @@
     }
     // 极端密集工况下个别件号与邻号局部叠压(已取冲突面积最小的位置), 说明一下免得被当成漏标。
     if (clashLabels.length) {
-      notes.splice(3, 0, `箱体密集, 件号 ${clashLabels.slice(0, 12).join('、')}${clashLabels.length > 12 ? ' 等 ' + clashLabels.length + ' 件' : ''} 与邻号局部叠压, 详见明细表箱号。`);
+      notes.splice(3, 0, `箱体密集, 件号 ${clashLabels.slice(0, 12).join('、')}${clashLabels.length > 12 ? ' 等 ' + clashLabels.length + ' 件' : ''} 与邻号局部叠压, 详见明细表件号。`);
     }
     // 条目编号统一在最后重排 —— 增删条目后不会出现两个「4.」
     notes.forEach((n, i) => { notes[i] = `${i + 1}. ${n.replace(/^\d+\.\s*/, '')}`; });
