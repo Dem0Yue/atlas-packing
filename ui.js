@@ -1,0 +1,1055 @@
+/* ============================================================================
+ * 界面逻辑 ui.js —— 纯前端, 无网络请求, 无 AI 接入
+ *  · 本地自动保存/恢复 (localStorage)
+ *  · Excel/CSV 粘贴导入 · 逐行输入校验
+ *  · 方案计算 · 帕累托备选对比 · 分柜指标卡 · 独立校验清单
+ *  · 工程图灯箱查看(缩放/拖动) · SVG/PNG/CSV/TXT/打印导出
+ * ==========================================================================*/
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const S = window.装箱Solver, D = window.装箱Draw;
+
+  // 版本化存储键: 升级后不自动恢复旧版缓存(旧版里可能存有真实客户数据), 从空白开始
+  const LS_KEY = 'packing_app_state_v2';
+
+  const state = {
+    rows: [],
+    result: null,
+    picked: 0,
+    svgs: [],
+    dt: 0,
+    vehType: 'container',            // 'container' | 'flatbed'
+    lb: { scale: 1, x: 0, y: 0, drag: null }
+  };
+
+  /* 演示数据: 合成通用设备清单 (rows_demo.js), 不含任何真实客户/项目信息 */
+  const DEMO = (typeof window !== 'undefined' && window.DEMO_ROWS) ? window.DEMO_ROWS.map(d => Object.assign({}, d)) : [];
+
+  /* ------------------------------ 工具 ------------------------------ */
+  const escAttr = s => String(s == null ? '' : s).replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const escHtml = s => escAttr(s);
+  const PACK_OPTIONS = ['木箱', '铁托', '铁架', '纸箱', '散货', '其他'];
+  const MODE_OPTIONS = [['packed', '已包装'], ['loose', '散货']];
+
+  /* ------------------------------ 载具措辞(集装箱 / 平板车) ------------------------------ */
+  const VEH = {
+    container: {
+      type: 'container',
+      unit: '个柜', short: '柜', countLabel: '集装箱数',
+      box: '柜', head: '柜门端',
+      long: '柜内长', wide: '柜内宽', high: '柜内高', top: '柜内最高件',
+      occ: '占用柜长', tail: '柜尾预留', gross: '柜毛重',
+      util: '柜长利用率', tailSum: '柜尾预留合计',
+      idName: '柜号', order: '装柜顺序', tbl: '装柜明细表',
+      csvName: '装柜位置表.csv', reportName: '装箱校验报告.txt',
+      title: '装箱图', fileTag: '装箱图',
+      reportTitle: '集装箱装箱方案 校验报告',
+      sub: "40' HIGH CUBE CONTAINER STOWAGE PLAN"
+    },
+    flatbed: {
+      type: 'flatbed',
+      unit: '辆车', short: '车', countLabel: '平板车数',
+      box: '车厢', head: '车头端',
+      long: '车厢长', wide: '车厢宽', high: '货物限高', top: '货物最高件',
+      occ: '占用车厢长', tail: '车尾预留', gross: '车货总重',
+      util: '车长利用率', tailSum: '车尾预留合计',
+      idName: '车号', order: '装车顺序', tbl: '装车明细表',
+      csvName: '装车位置表.csv', reportName: '装车校验报告.txt',
+      title: '装车图', fileTag: '装车图',
+      reportTitle: '平板车装载方案 校验报告',
+      sub: 'FLATBED TRUCK LOADING PLAN'
+    }
+  };
+  const vehOf = t => VEH[t === 'flatbed' ? 'flatbed' : 'container'];
+
+  /* 规格简称(图纸标题栏) 与 英文副题 */
+  const VEH_SHORT = {
+    '40HQ高柜': '40HQ', '40GP标准': '40GP', '20GP标准': '20GP', '45HQ超高柜': '45HQ',
+    '13米平板': '13米平板车', '17.5米平板': '17.5米平板车'
+  };
+  const VEH_SUB = {
+    '40HQ高柜': "40' HIGH CUBE CONTAINER STOWAGE PLAN",
+    '40GP标准': "40' GENERAL PURPOSE CONTAINER STOWAGE PLAN",
+    '20GP标准': "20' GENERAL PURPOSE CONTAINER STOWAGE PLAN",
+    '45HQ超高柜': "45' HIGH CUBE CONTAINER STOWAGE PLAN",
+    '13米平板': '13 m FLATBED TRUCK LOADING PLAN',
+    '17.5米平板': '17.5 m FLATBED TRUCK LOADING PLAN'
+  };
+
+  function blankRow() {
+    return { name: '', spec: '', packType: '木箱', mode: 'packed',
+             l: '', w: '', h: '', qty: 1, unitGross: '', unitNet: '', perBox: '' };
+  }
+  function todayStr() {
+    const d = new Date(), p = n => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+  }  function toast(msg, type) {
+    const box = $('msg');
+    const cur = box.querySelector('.msg');
+    if (cur) cur.remove();
+    const d = document.createElement('div');
+    d.className = 'msg ' + (type || 'info');
+    d.innerHTML = msg;
+    box.insertBefore(d, box.firstChild);
+    if (type !== 'bad') setTimeout(() => { if (d.parentNode) d.remove(); }, 6000);
+  }
+
+  /* ------------------------------ 参数存取 ------------------------------ */
+  const PARAM_IDS = ['proj', 'projNo', 'date', 'scale', 'cPreset', 'cPayload', 'cL', 'cW', 'cH',
+    'cMax', 'kStackW', 'kWoodH', 'kCogBand', 'kCenterStack', 'kRotate', 'kTilt'];
+  function collectParams() {
+    const p = {};
+    PARAM_IDS.forEach(id => {
+      const el = $(id);
+      if (!el) return;
+      p[id] = el.type === 'checkbox' ? el.checked : el.value;
+    });
+    p.obj = getObjective();
+    p.stackTypes = Array.from(document.querySelectorAll('#stackTypes input:checked')).map(i => i.value);
+    p.vehType = state.vehType;
+    return p;
+  }
+  function applyParams(p) {
+    if (!p) return;
+    PARAM_IDS.forEach(id => {
+      const el = $(id);
+      if (!el || p[id] == null) return;
+      if (el.type === 'checkbox') el.checked = !!p[id];
+      else el.value = p[id];
+    });
+    if (p.vehType) state.vehType = p.vehType;
+    else if (S.FLATBED_PRESETS[p.cPreset]) state.vehType = 'flatbed';
+    syncVehLabels();
+    if (p.obj) {
+      const r = document.querySelector(`input[name=obj][value="${p.obj}"]`);
+      if (r) r.checked = true;
+    }
+    if (p.stackTypes) {
+      document.querySelectorAll('#stackTypes input').forEach(i => { i.checked = p.stackTypes.indexOf(i.value) >= 0; });
+    }
+  }
+
+  /* ------------------------------ 本地自动保存 ------------------------------ */
+  let saveTimer = null;
+  function saveState() {
+    try {
+      localStorage.setItem(LS_KEY, JSON.stringify({
+        rows: state.rows, params: collectParams(), ts: Date.now()
+      }));
+      // 静默保存: 平时不占视线, 只在"清除缓存"等需要告知时才显示
+    } catch (e) { /* 隐私模式等场景忽略 */ }
+  }
+  function scheduleSave() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(saveState, 400);
+  }
+  function loadState() {
+    try { return JSON.parse(localStorage.getItem(LS_KEY) || 'null'); } catch (e) { return null; }
+  }
+  function clearSaved() {
+    try { localStorage.removeItem(LS_KEY); } catch (e) {}
+    const s = $('saveHint'); if (s) s.textContent = '本地缓存已清除';
+  }
+
+  /* ------------------------------ 逐行校验 ------------------------------ */
+  function validateRow(r, C) {
+    const w = [];
+    const l = +r.l, ww = +r.w, h = +r.h;
+    if (!r.name && !r.l) return w;                       // 空行不提示
+    if (!(l > 0 && ww > 0 && h > 0)) w.push('尺寸缺失');
+    else {
+      if (l > C.L || ww > C.W || h > C.H) w.push(C.type === 'flatbed' ? '尺寸超车厢' : '尺寸超柜');
+      if (r.mode !== 'loose' && l * ww * h / 1e9 > 60) w.push('单件体积偏大');
+    }
+    if (!(+r.qty >= 1)) w.push('件数无效');
+    if (r.unitGross === '' || r.unitGross == null) w.push('缺毛重');
+    else if (+r.unitGross > C.payload) w.push('单件超载重');
+    if (r.mode === 'loose' && (r.perBox === '' || r.perBox == null)) w.push('散货未填每箱件');
+    return w;
+  }
+
+  /* ------------------------------ 表格 ------------------------------ */
+  function renderRows() {
+    const tb = $('rows');
+    const C = getContainer();
+    tb.innerHTML = '';
+    state.rows.forEach((r, i) => {
+      const tr = document.createElement('tr');
+      const warn = validateRow(r, C);
+      if (warn.length) tr.classList.add('rwarn');
+      tr.innerHTML =
+        `<td><input type="text" data-k="name" value="${escAttr(r.name)}" placeholder="例：xx 设备名" title="${escAttr(r.name)}"></td>` +
+        `<td><input type="text" data-k="spec" value="${escAttr(r.spec)}" placeholder="例：xx-xx"></td>` +
+        `<td><select data-k="packType">${PACK_OPTIONS.map(o =>
+            `<option${o === r.packType ? ' selected' : ''}>${o}</option>`).join('')}</select></td>` +
+        `<td><select data-k="mode">${MODE_OPTIONS.map(([v, t]) =>
+            `<option value="${v}"${r.mode === v ? ' selected' : ''}>${t}</option>`).join('')}</select></td>` +
+        `<td><input type="number" data-k="l" value="${r.l}" min="1" placeholder="例：1200"></td>` +
+        `<td><input type="number" data-k="w" value="${r.w}" min="1" placeholder="例：800"></td>` +
+        `<td><input type="number" data-k="h" value="${r.h}" min="1" placeholder="例：1000"></td>` +
+        `<td><input type="number" data-k="qty" value="${r.qty}" min="1" placeholder="例：1"></td>` +
+        `<td><input type="number" data-k="unitGross" value="${r.unitGross}" min="0" placeholder="例：500"></td>` +
+        `<td><input type="number" data-k="unitNet" value="${r.unitNet}" min="0" placeholder="例：450"></td>` +
+        `<td><input type="number" data-k="perBox" value="${r.perBox}" min="1" placeholder="例：5"></td>` +
+        `<td class="warncell">${warn.length ? '⚠ ' + escHtml(warn.join('、')) : ''}</td>` +
+        `<td class="rowdel" title="删除该行">×</td>`;
+      tr.querySelectorAll('[data-k]').forEach(el => {
+        const upd = () => {
+          const k = el.dataset.k;
+          state.rows[i][k] = (el.type === 'number') ? (el.value === '' ? '' : +el.value) : el.value;
+          scheduleSave();
+        };
+        el.addEventListener('input', upd);
+        el.addEventListener('change', upd);
+      });
+      tr.querySelector('.rowdel').addEventListener('click', () => {
+        state.rows.splice(i, 1); renderRows(); scheduleSave();
+      });
+      tb.appendChild(tr);
+    });
+  }
+
+  /* ------------------------------ 粘贴导入 ------------------------------ */
+  const COL_KEYS = ['name', 'spec', 'packType', 'mode', 'l', 'w', 'h', 'qty', 'unitGross', 'unitNet', 'perBox'];
+  // 表头别名: 命中 3 个以上即认定首行是表头, 按表头名取列(列序可任意);
+  // 否则退回默认列序(品名/规格/包装/模式/长/宽/高/件数/单毛重/单净重/每箱件)
+  const HEADER_ALIAS = {
+    '品名': 'name', '名称': 'name', '物料': 'name', '物料名称': 'name', '货名': 'name',
+    '规格': 'spec', '规格型号': 'spec', '型号': 'spec',
+    '包装': 'packType', '包装方式': 'packType', '包装型式': 'packType',
+    '模式': 'mode', '装载模式': 'mode',
+    '长': 'l', '长度': 'l', '长mm': 'l', '长(mm)': 'l',
+    '宽': 'w', '宽度': 'w', '宽mm': 'w', '宽(mm)': 'w',
+    '高': 'h', '高度': 'h', '高mm': 'h', '高(mm)': 'h',
+    '件数': 'qty', '数量': 'qty', '箱数': 'qty',
+    '单毛重': 'unitGross', '毛重': 'unitGross', '单件毛重': 'unitGross',
+    '单净重': 'unitNet', '净重': 'unitNet', '单件净重': 'unitNet',
+    '每箱件': 'perBox', '每箱数量': 'perBox'
+  };
+  function parseTsv(text) {
+    return String(text).replace(/\r\n?/g, '\n').split('\n')
+      .filter(l => l.trim() !== '')
+      .map(l => l.split('\t'));
+  }
+  /** 探测首行是否为表头, 是则返回 {列名→列号} 映射 */
+  function headerMap(cells) {
+    const map = {}; let hits = 0;
+    (cells || []).forEach((c, i) => {
+      const t = String(c == null ? '' : c).trim().replace(/\s+/g, '').toLowerCase();
+      const k = HEADER_ALIAS[t];
+      if (k && map[k] === undefined) { map[k] = i; hits++; }
+    });
+    return hits >= 3 ? map : null;
+  }
+  function rowsFromGrid(grid) {
+    const out = [];
+    if (!grid.length) return out;
+    const hmap = headerMap(grid[0]);
+    const start = hmap ? 1 : 0;
+    for (let ri = start; ri < grid.length; ri++) {
+      const cells = grid[ri];
+      const r = blankRow();
+      COL_KEYS.forEach((k, i) => {
+        const idx = hmap ? (hmap[k] !== undefined ? hmap[k] : -1) : i;
+        if (idx < 0) return;
+        let v = (cells[idx] == null ? '' : String(cells[idx])).trim();
+        if (!v) return;
+        if (k === 'packType') {
+          const hit = PACK_OPTIONS.find(o => o === v) ||
+            (v.indexOf('木') >= 0 ? '木箱' : v.indexOf('托') >= 0 ? '铁托' :
+             v.indexOf('架') >= 0 ? '铁架' : v.indexOf('纸') >= 0 ? '纸箱' :
+             v.indexOf('散') >= 0 ? '散货' : '其他');
+          r.packType = hit;
+        } else if (k === 'mode') {
+          r.mode = (v.indexOf('散') >= 0 || v === 'loose') ? 'loose' : 'packed';
+        } else if (['l', 'w', 'h', 'qty', 'unitGross', 'unitNet', 'perBox'].indexOf(k) >= 0) {
+          const n = parseFloat(v.replace(/[^\d.\-]/g, ''));
+          r[k] = isNaN(n) ? '' : n;
+        } else r[k] = v;
+      });
+      out.push(r);
+    }
+    return out;
+  }
+  function handlePaste(e) {
+    const cd = e.clipboardData || window.clipboardData;
+    if (!cd) return;
+    const text = cd.getData('text/plain');
+    if (!text || text.indexOf('\t') < 0) return;          // 非表格数据, 交给浏览器默认处理
+    e.preventDefault();
+    const grid = parseTsv(text);
+    const rows = rowsFromGrid(grid);
+    if (!rows.length) { toast('剪贴板里没有可识别的表格数据', 'bad'); return; }
+    state.rows = state.rows.filter(r => r.name || r.l).concat(rows);
+    renderRows(); scheduleSave();
+    toast(`已从剪贴板导入 <b>${rows.length}</b> 行`, 'ok');
+  }
+
+  /* ------------------------------ 载具预设(集装箱 / 平板车) ------------------------------ */
+  function applyPreset() {
+    const p = $('cPreset').value;
+    const c = S.CONTAINER_PRESETS[p] || S.FLATBED_PRESETS[p];
+    if (c) {
+      $('cL').value = c.L; $('cW').value = c.W; $('cH').value = c.H; $('cPayload').value = c.payload;
+      state.vehType = S.FLATBED_PRESETS[p] ? 'flatbed' : 'container';
+    }
+    syncVehLabels();
+  }
+  /** 载具类型决定界面与图纸措辞: 集装箱 / 平板车 */
+  function syncVehLabels() {
+    const V = vehOf(state.vehType);
+    const set = (id, s) => { const e = $(id); if (e) e.textContent = s; };
+    set('labL', V.long + ' (mm)');
+    set('labW', V.wide + ' (mm)');
+    set('labH', V.high + ' (mm)');
+    set('labMax', (state.vehType === 'flatbed' ? '车数上限' : '柜数上限') + ' (0=不限)');
+  }
+  function getContainer() {
+    const p = $('cPreset').value;
+    const type = state.vehType || (S.FLATBED_PRESETS[p] ? 'flatbed' : 'container');
+    const V = vehOf(type);
+    let name, short;
+    if (p === 'custom') {
+      name = (type === 'flatbed' ? '自定义平板车' : '自定义集装箱');
+      short = name;
+    } else {
+      const opt = $('cPreset').options[$('cPreset').selectedIndex];
+      name = opt ? opt.text : '40HQ';
+      short = VEH_SHORT[p] || '40HQ';
+    }
+    return {
+      type, L: +$('cL').value || 12032, W: +$('cW').value || 2352, H: +$('cH').value || 2698,
+      payload: +$('cPayload').value || 26000,
+      name, short, sub: VEH_SUB[p] || V.sub, V
+    };
+  }
+  function getCons() {
+    const types = [];
+    document.querySelectorAll('#stackTypes input:checked').forEach(i => types.push(i.value));
+    const cogBandRaw = $('kCogBand') ? +$('kCogBand').value : 10;
+    return {
+      stackableTypes: types,
+      stackWeightLimit: +$('kStackW').value || 0,
+      woodStackMax: +$('kWoodH').value || 2500,
+      cogBand: (isFinite(cogBandRaw) && cogBandRaw >= 0 ? cogBandRaw : 10) / 100,   // 百分比 → 比例
+      centerBlock: $('kCenterBlock').checked,
+      centerStack: $('kCenterStack').checked,
+      allowRotateY: $('kRotate').checked,
+      allowTilt: $('kTilt').checked,
+      maxContainers: +$('cMax').value || 0,
+      boxTareDensity: 120
+    };
+  }
+  function getObjective() {
+    const r = document.querySelector('input[name=obj]:checked');
+    return r ? r.value : 'cnt';
+  }
+  /** 按目标挑方案: cnt=柜数优先, flat=平铺优先 */
+  function pickByObjective(sols, obj) {
+    if (!sols.length) return 0;
+    let bi = 0;
+    if (obj === 'flat') {
+      sols.forEach((s, i) => {
+        if (s.stacked < sols[bi].stacked) bi = i;
+        else if (s.stacked === sols[bi].stacked && s.containers.length < sols[bi].containers.length) bi = i;
+      });
+    } else {
+      sols.forEach((s, i) => {
+        if (s.containers.length < sols[bi].containers.length) bi = i;
+        else if (s.containers.length === sols[bi].containers.length && s.stacked < sols[bi].stacked) bi = i;
+      });
+    }
+    return bi;
+  }
+
+  /* ------------------------------ 求解 ------------------------------ */
+  function solve() {
+    const rows = state.rows.filter(r => r.name || r.l);
+    if (!rows.length) { toast('请先录入货物明细，或点工具栏「载入演示数据」看效果。', 'bad'); return; }
+    if (!$('date').value) $('date').value = todayStr();
+    const C = getContainer(), cons = getCons();
+    const bad = [];
+    rows.forEach(r => { const w = validateRow(r, C); if (w.length) bad.push((r.name || '未命名') + '：' + w.join('、')); });
+    if (bad.length) toast('以下行存在问题，请先修正：<br>' + bad.map(escHtml).join('<br>'), 'bad');
+
+    const btn = $('btnSolve');
+    btn.disabled = true;
+    $('btnSolve2').disabled = true;
+    $('engineBadge').hidden = false;
+    $('engineBadge').textContent = '计算中…';
+    toast('<span class="spin"></span> 正在计算装箱方案…', 'info');
+    // 用 setTimeout 让浏览器先绘制"计算中"提示, 再执行同步求解
+    setTimeout(() => {
+      try {
+        const t0 = performance.now();
+        // 求解时限按货物件数自动给, 不暴露给操作者
+        // 落位策略变多后单件耗时上升, 故按件数放宽(最多 10 s), 避免大清单被截断成"无解"
+        const pkgCount = rows.reduce((s, r) => s + Math.max(1, Math.round(+r.qty || 0)), 0);
+        const budget = Math.min(10000, Math.max(2000, 1500 + pkgCount * 200));
+        const res = S.solve(rows, C, cons, { timeBudgetMs: budget });
+        state.result = res;
+        state.picked = pickByObjective(res.solutions, getObjective());
+        state.svgs = [];
+        state.dt = performance.now() - t0;
+        renderResult(C, cons, res);
+      } catch (e) {
+        toast('计算失败：' + escHtml(e.message || e), 'bad');
+        $('cards').innerHTML = ''; $('sheets').innerHTML = '';
+        $('altBox').innerHTML = ''; $('checkBox').innerHTML = ''; $('exportBar').style.display = 'none';
+      } finally {
+        btn.disabled = false;
+        $('btnSolve2').disabled = false;
+        $('engineBadge').hidden = true;      // 算完了就不再占位置
+        $('engineBadge').textContent = '';
+      }
+    }, 30);
+  }
+
+  /* ------------------------------ 结果渲染 ------------------------------ */
+  function planOf(c) {
+    return c.placements.map(p => ({
+      pkg: { uid: p.pkg.uid, name: p.pkg.name, packType: p.pkg.packType,
+             gross: p.pkg.gross, cbm: p.pkg.l * p.pkg.w * p.pkg.h / 1e9 },
+      x: p.x, y: p.y, z: p.z, l: p.l, w: p.w, h: p.h, rot: p.rot
+    }));
+  }
+  /** 图纸元信息: 载具类型决定标题栏与页眉措辞; idx/total 出页码 */
+  function sheetMeta(C, tag, idx, total) {
+    const V = vehOf(C.type);
+    return {
+      project: $('proj').value, projectNo: $('projNo').value, date: $('date').value,
+      tag, drawingNo: 'LD-' + tag + '-01', scale: +$('scale').value,
+      containerName: C.name,
+      vehType: C.type,
+      vehShort: C.short,
+      vehTitle: (C.short || '载具') + ' ' + V.title,
+      vehSub: C.sub,
+      sheetIndex: idx || 1, sheetTotal: total || 1
+    };
+  }
+  function renderResult(C, cons, res) {
+    const V = vehOf(C.type);
+    if (!res.best) {
+      toast('在当前约束下<b>无解</b>。可尝试：放宽叠放规则、提高叠放重量上限、减小包装尺寸，或换更大规格的载具。', 'bad');
+      $('cards').innerHTML = ''; $('sheets').innerHTML = ''; $('altBox').innerHTML = '';
+      $('checkBox').innerHTML = ''; $('exportBar').style.display = 'none';
+      return;
+    }
+    const sol = res.solutions[state.picked] || res.best;
+    const g = sol.containers.reduce((s, c) => s + S.metrics(c, cons).gross, 0);
+    const v = sol.containers.reduce((s, c) => s + S.metrics(c, cons).vol, 0);
+    const stackN = sol.stacked;
+    const usedRatio = sol.containers.reduce((s, c) => s + S.metrics(c, cons).usedL, 0) /
+                     (sol.containers.length * C.L);
+    const volRatio = v / ((sol.containers.length * C.L * C.W * C.H) / 1e9);   // v 为 m³
+
+    // 成功提示不再重复摘要卡片上的数字 —— 数字看卡片即可, 横幅只说一句
+    $('msg').innerHTML = `<div class="msg ok">✓ 已生成方案</div>`;
+
+    // 摘要卡片只放"全局一眼要看"的量; 分柜明细在下面的分柜指标卡里, 不重复
+    $('cards').innerHTML = [
+      [V.countLabel, sol.containers.length, '个'],
+      ['总毛重', g.toFixed(0), 'kg'],
+      ['总体积', v.toFixed(2), 'm³'],
+      ['叠放件数', stackN, stackN === 0 ? '（全平铺）' : '件'],
+      [V.util, (usedRatio * 100).toFixed(1), '%'],
+      ['体积利用率', (volRatio * 100).toFixed(1), '%']
+    ].map(([k, val, u]) =>
+      `<div class="card"><div class="k">${k}</div><div class="v">${val}<small>${u}</small></div></div>`).join('');
+
+    // 分柜指标卡
+    $('cbox').innerHTML = `<div class="sec noprint"><h2>分${V.short}指标</h2><div class="ctabs">` +
+      sol.containers.map(c => {
+        const m = S.metrics(c, cons);
+        return `<div class="ctab">
+          <div class="ctab-hd"><b>${c.tag} ${V.short}</b><span>${c.placements.length} 件 · ${m.stacked === 0 ? '全平铺' : '叠放 ' + m.stacked + ' 件'}</span></div>
+          <table><tbody>
+            <tr><td>${V.occ}</td><td>${m.usedL.toFixed(0)} / ${C.L} mm</td><td>${V.head}空档</td><td>${m.headGap.toFixed(0)} mm</td></tr>
+            <tr><td>${V.gross}</td><td>${m.gross.toFixed(0)} / ${C.payload} kg</td><td>${V.tail}</td><td>${m.tail.toFixed(0)} mm</td></tr>
+            <tr><td>${V.top}</td><td>${m.maxTop.toFixed(0)} / ${C.H} mm</td><td>木箱堆高</td><td>${m.woodMax > 0 ? m.woodMax.toFixed(0) + ' / ' + cons.woodStackMax + ' mm' : '无叠放'}</td></tr>
+            <tr><td>横向重心偏中线</td><td colspan="3" class="${Math.abs(m.cogOffset) > 300 ? 'bad' : 'ok'}">${m.cogOffset.toFixed(0)} mm</td></tr>
+            <tr><td>纵向重心偏中线</td><td colspan="3" class="${m.cogXOk ? 'ok' : 'bad'}">${m.cogXOffset.toFixed(0)} mm（容差 ±${m.cogBand.toFixed(0)} mm）${m.cogXOk ? ' ✓' : ' ✗'}</td></tr>
+          </tbody></table></div>`;
+      }).join('') + `</div></div>`;
+
+    // 方案对比
+    const alts = res.solutions;
+    $('altBox').innerHTML = alts.length >= 2 ? `
+      <div class="sec noprint"><h2>备选方案对比 <span class="hint" style="font-weight:400">（点击行切换当前方案）</span></h2>
+      <table class="seltab">
+        <thead><tr><th>方案</th><th>${V.countLabel}</th><th>叠放件数</th><th>总毛重 kg</th><th>${V.tail} mm</th><th>选择</th></tr></thead>
+        <tbody>${alts.map((s, i) => {
+          const gg = s.containers.reduce((a, c) => a + S.metrics(c, cons).gross, 0);
+          const tt = s.containers.reduce((a, c) => a + S.metrics(c, cons).tail, 0);
+          return `<tr data-i="${i}" class="${i === state.picked ? 'on' : ''}">
+            <td>方案 ${String.fromCharCode(65 + i)}</td><td>${s.containers.length}</td>
+            <td>${s.stacked}</td><td>${gg.toFixed(0)}</td><td>${tt.toFixed(0)}</td>
+            <td>${i === state.picked ? '<span class="tagpill">当前</span>' : '点击切换'}</td></tr>`;
+        }).join('')}</tbody>
+      </table></div>` : '';
+
+    // 校验
+    const checks = sol.checks || [];
+    const bad = checks.filter(c => !c.ok);
+    $('checkBox').innerHTML = `<div class="sec noprint">
+      <h2>数据校验</h2>
+      <div class="chkwrap"><ul class="chklist">${checks.map(c =>
+        `<li><span class="${c.ok ? 'ok' : 'bad'}">${c.ok ? '✓' : '✗'}</span> ${escHtml(c.name)}
+         ${c.detail ? `<span style="color:var(--ink3)">（${escHtml(c.detail)}）</span>` : ''}</li>`).join('')}</ul></div></div>`;
+
+    // 工程图
+    $('sheets').innerHTML = '';
+    state.svgs = [];
+    sol.containers.forEach((c, ci) => {
+      const svg = D.drawSheet({
+        container: C, plan: planOf(c), cons,
+        meta: sheetMeta(C, c.tag, ci + 1, sol.containers.length)
+      });
+      state.svgs.push({ tag: c.tag, svg });
+      const m = S.metrics(c, cons);
+      const div = document.createElement('div');
+      div.className = 'sheet';
+      div.innerHTML = `<div class="hd"><h3>${c.tag} ${V.short} 工程图</h3>
+        <span class="spacer"></span>
+        <span class="meta">${c.placements.length} 件 · ${V.occ} ${m.usedL.toFixed(0)}/${C.L} mm ·
+          毛重 ${m.gross.toFixed(0)} kg · 纵向重心偏 ${m.cogXOffset.toFixed(0)} mm（±${m.cogBand.toFixed(0)}）${m.cogXOk ? '✓' : '✗'}</span>
+        <button class="btn" data-act="zoom" data-svg="${c.tag}">放大查看</button>
+        <button class="btn" data-act="svg" data-svg="${c.tag}">SVG</button>
+        <button class="btn" data-act="png" data-svg="${c.tag}">PNG</button></div>
+        <div class="bd">${svg}</div>`;
+      $('sheets').appendChild(div);
+    });
+    document.querySelectorAll('#sheets .bd svg').forEach(s => {
+      s.removeAttribute('width'); s.removeAttribute('height');
+      s.style.width = '100%'; s.style.height = 'auto';
+    });
+    document.querySelectorAll('#sheets .bd').forEach(bd => {
+      bd.addEventListener('click', e => {
+        if (e.target.closest('button')) return;
+        const svg = bd.querySelector('svg');
+        if (svg) openLightbox(svg.outerHTML);
+      });
+    });
+    document.querySelectorAll('#sheets button[data-act]').forEach(b =>
+      b.addEventListener('click', () => {
+        const it = state.svgs.find(x => x.tag === b.dataset.svg);
+        if (!it) return;
+        if (b.dataset.act === 'svg') download(`${V.fileTag}_${it.tag}_工程标准.svg`, it.svg, 'image/svg+xml');
+        else if (b.dataset.act === 'png') exportPng(it.svg, `${V.fileTag}_${it.tag}_工程标准.png`);
+        else openLightbox(it.svg);
+      }));
+    document.querySelectorAll('#altBox tr[data-i]').forEach(tr =>
+      tr.addEventListener('click', () => {
+        state.picked = +tr.dataset.i;
+        renderResult(C, cons, res);
+      }));
+
+    $('exportBar').style.display = 'flex';
+    buildPrintArea(sol, C, cons);
+  }
+
+  function buildPrintArea(sol, C, cons) {
+    const pa = $('printArea');
+    pa.innerHTML = '';
+    // 记录本次打印区的口径, 供 ensurePrintAreaFresh 判断是否过期
+    state.printAreaKey = printAreaKey(sol);
+    // 图纸页 (A3 横向原图 420×297)
+    sol.containers.forEach((c, ci) => {
+      const svg = D.drawSheet({
+        container: C, plan: planOf(c), cons,
+        meta: sheetMeta(C, c.tag, ci + 1, sol.containers.length)
+      });
+      const d = document.createElement('div');
+      d.className = 'printpage sheetpage';
+      d.innerHTML = svg;
+      pa.appendChild(d);
+    });
+    // 装柜明细表页 (随所选纸张尺寸, 铺满整页)
+    // 明细表页是"附加产物": 万一它生成失败, 不能连累上面的图纸页一起没掉
+    try {
+      buildTablePages(sol, C, cons, pa);
+    } catch (e) {
+      console.error('明细表页生成失败：', e);
+      toast('明细表页生成失败，图纸不受影响：' + escHtml(e.message || e), 'bad');
+    }
+    pa.querySelectorAll('.printpage.sheetpage svg').forEach(s => {
+      s.removeAttribute('width'); s.removeAttribute('height');
+      s.style.width = '420mm'; s.style.height = '297mm';
+    });
+    pa.querySelectorAll('.printpage.tablepage svg').forEach(s => {
+      s.removeAttribute('width'); s.removeAttribute('height');
+      const vb = (s.getAttribute('viewBox') || '').split(/\s+/).map(Number);
+      s.style.width = (vb[2] || 210) + 'mm';
+      s.style.height = (vb[3] || 297) + 'mm';
+    });
+  }
+
+  /** 装柜明细表: 每柜一份, 件数多时自动分页 */
+  function buildTablePages(sol, C, cons, pa) {
+    const V = vehOf(C.type);
+    const pk = ($('prPaper') && $('prPaper').value) || 'A3L';
+    const P = PAPER[pk] || PAPER.A3L;
+    // 先算每柜的明细行数与每页行数, 得到全册页序(页眉要标"本柜第 N/M 页"和"全册第 K/T 页")
+    const perPage = D.tableRowsPerPage({ w: P.wMm, h: P.hMm });
+    const pageCounts = sol.containers.map(c => Math.max(1, Math.ceil(c.placements.length / perPage)));
+    const bookTotal = pageCounts.reduce((a, b) => a + b, 0);
+    let bookIndex = 0;
+    sol.containers.forEach((c, ci) => {
+      const m = S.metrics(c, cons);
+      const order = c.placements.slice().sort((a, b) => b.x - a.x || a.z - b.z || a.y - b.y);
+      const rows = order.map((p, i) => ({
+        no: i + 1,
+        uid: p.pkg.uid + 1,
+        name: p.pkg.name || '—',
+        spec: p.pkg.spec || '',
+        pack: p.pkg.packType,
+        dim: `${p.l}×${p.w}×${p.h}`,
+        x: p.x, y: p.y, z: p.z,
+        gross: p.pkg.gross,
+        cbm: (p.pkg.l * p.pkg.w * p.pkg.h / 1e9).toFixed(2),
+        mode: (p.z > 0 ? '叠放' : '平铺') + ((p.l === p.pkg.w && p.w === p.pkg.l) ? ' 旋转' : '')
+      }));
+      const summary = [
+        `${c.tag} ${V.short}：${c.placements.length} 件，${V.occ} ${m.usedL.toFixed(0)}/${C.L} mm，` +
+        `${V.tail} ${m.tail.toFixed(0)} mm，${V.gross} ${m.gross.toFixed(0)}/${C.payload} kg，` +
+        `${V.top} ${m.maxTop.toFixed(0)}/${C.H} mm`,
+        `纵向重心偏中线 ${m.cogXOffset.toFixed(0)} mm（容差 ±${m.cogBand.toFixed(0)} mm，${m.cogXOk ? '合格' : '超差'}）　` +
+        `横向重心偏中线 ${m.cogOffset.toFixed(0)} mm　体积 ${m.vol.toFixed(2)} m³　叠放 ${m.stacked} 件`
+      ];
+      const pages = D.drawTableSheets({
+        rows,
+        size: { w: P.wMm, h: P.hMm },
+        meta: {
+          title: `${c.tag} ${V.short} ${V.tbl}`,
+          project: $('proj').value, projectNo: $('projNo').value, date: $('date').value,
+          vehName: C.name, summary,
+          pageIndex: ci + 1, pageTotal: sol.containers.length,
+          bookIndex, bookTotal
+        }
+      });
+      bookIndex += pageCounts[ci];
+      pages.forEach(svg => {
+        const d = document.createElement('div');
+        d.className = 'printpage tablepage';
+        d.innerHTML = svg;
+        pa.appendChild(d);
+      });
+    });
+  }
+
+  /* ------------------------------ 打印 / 导出 PDF ------------------------------ */
+  const PAPER = {
+    A3L: { cls: 'pr-A3L', page: 'A3 landscape', wMm: 420, hMm: 297, label: 'A3 横向' },
+    A4L: { cls: 'pr-A4L', page: 'A4 landscape', wMm: 297, hMm: 210, label: 'A4 横向' },
+    A4P: { cls: 'pr-A4P', page: 'A4 portrait', wMm: 210, hMm: 297, label: 'A4 纵向' }
+  };
+  /** 按选择切换纸张与内容; 打印前调用 */
+  function applyPrintMode() {
+    ensurePrintAreaFresh();
+    const pk = ($('prPaper') && $('prPaper').value) || 'A3L';
+    const ck = ($('prContent') && $('prContent').value) || 'sheets';
+    const P = PAPER[pk] || PAPER.A3L;
+    const body = document.body;
+    body.classList.remove('pr-A3L', 'pr-A4L', 'pr-A4P');
+    body.classList.add(P.cls);
+    body.classList.remove('pr-sheets', 'pr-tables', 'pr-both');
+    body.classList.add(ck === 'sheets' ? 'pr-sheets' : ck === 'tables' ? 'pr-tables' : 'pr-both');
+    // @page 尺寸必须按纸张切换: 动态改写一段 <style>
+    let st = document.getElementById('printPageSize');
+    if (!st) {
+      st = document.createElement('style');
+      st.id = 'printPageSize';
+      document.head.appendChild(st);
+    }
+    st.textContent = `@media print{@page{size:${P.page};margin:0}}`;
+    updateScaleNotes(P);
+    return { P, ck };
+  }
+  /** A4 缩印时附比例说明: 打印件不再是 1:S, 不得据以量取尺寸 */
+  function updateScaleNotes(P) {
+    const pa = $('printArea');
+    pa.querySelectorAll('.printnote').forEach(n => n.remove());
+    const on = $('prScaleNote') && $('prScaleNote').checked;
+    if (!on || P.cls === 'pr-A3L') return;
+    const S = Math.max(1, +$('scale').value || 45);
+    const factor = P.cls === 'pr-A4L' ? 270 / 420 : 186 / 420;   // 缩印后图纸占位宽 / A3 原宽
+    const realS = Math.round(S / factor);
+    const note = document.createElement('div');
+    note.className = 'printnote';
+    note.textContent = `本图由 A3 原图（比例 1:${S}）缩印于 ${P.label}，` +
+      `打印件实际比例约 1:${realS}，不得据打印件量取尺寸；尺寸请以 A3 原图为准。`;
+    pa.querySelectorAll('.printpage.sheetpage').forEach(pg => pg.appendChild(note));
+  }
+  /** 打印区口径标识: 纸张 + 内容 + 所选方案 + 载具 —— 任一变化都要重建 */
+  function printAreaKey(sol) {
+    const pk = ($('prPaper') && $('prPaper').value) || 'A3L';
+    const ck = ($('prContent') && $('prContent').value) || 'sheets';
+    const C = getContainer();
+    return [pk, ck, state.picked, C.type, C.L, C.W, C.H, sol ? sol.containers.length : 0].join('|');
+  }
+  /** 若打印区与当前口径不符, 重建一次 */
+  function ensurePrintAreaFresh() {
+    if (!state.result) return;
+    const sol = state.result.solutions[state.picked] || state.result.best;
+    if (!sol) return;
+    if (state.printAreaKey === printAreaKey(sol)) return;
+    buildPrintArea(sol, getContainer(), getCons());
+  }
+
+  /** 收集要导出的页面 (按内容选择); 图纸按所选纸张摆放, 明细表铺满整页 */
+  function collectPdfPages() {
+    // 明细表页的版面随纸张尺寸变化, 所以导出前必须保证打印区是按当前纸张重建过的。
+    // 下拉框的 change 事件会重建, 但程序化改值(如自动化脚本/预设恢复)可能不触发,
+    // 这里按 (纸张, 内容, 方案) 比对, 发现过期就重建一次。
+    ensurePrintAreaFresh();
+    const ck = ($('prContent') && $('prContent').value) || 'sheets';
+    const pk = ($('prPaper') && $('prPaper').value) || 'A3L';
+    const P = PAPER[pk] || PAPER.A3L;
+    const wantSheets = ck !== 'tables';
+    const wantTables = ck !== 'sheets';
+    const out = [];
+    if (wantSheets) {
+      // 图纸为 A3 横向原图; A4 时按比例缩印居中
+      const w = P.cls === 'pr-A3L' ? 420 : (P.cls === 'pr-A4L' ? 270 : 186);
+      const h = w * 297 / 420;
+      const place = {
+        x: (P.wMm - w) / 2,
+        y: P.cls === 'pr-A3L' ? 0 : (P.hMm - h) / 2,
+        w, h
+      };
+      state.svgs.forEach(s => out.push({
+        svg: s.svg, svgWmm: 420, svgHmm: 297,
+        pageWmm: P.wMm, pageHmm: P.hMm, place
+      }));
+    }
+    if (wantTables) {
+      const pa = $('printArea');
+      pa.querySelectorAll('.printpage.tablepage svg').forEach(svg => {
+        const vb = (svg.getAttribute('viewBox') || '').split(/\s+/).map(Number);
+        const w = vb[2] || 210, h = vb[3] || 297;
+        out.push({
+          svg: svg.outerHTML, svgWmm: w, svgHmm: h,
+          pageWmm: w, pageHmm: h, place: { x: 0, y: 0, w, h }
+        });
+      });
+    }
+    return out;
+  }
+  function openLightbox(svgStr) {
+    const inner = $('lbInner');
+    inner.innerHTML = svgStr;
+    const svg = inner.querySelector('svg');
+    if (svg) {
+      svg.removeAttribute('width'); svg.removeAttribute('height');
+      svg.style.width = '420mm'; svg.style.height = '297mm';
+    }
+    state.lb = { scale: 1, x: 0, y: 0, drag: null };
+    $('lightbox').classList.add('show');   // 先显示再测量, 否则量不到尺寸
+    fitLightbox();
+  }
+  function closeLightbox() { $('lightbox').classList.remove('show'); }
+  function fitLightbox() {
+    const inner = $('lbInner');
+    const svg = inner && inner.querySelector('svg');
+    if (!svg) return;
+    const r = svg.getBoundingClientRect();
+    const w = r.width || 1587, h = r.height || 1123;
+    const box = $('lbBody').getBoundingClientRect();
+    if (!box.width || !box.height) return;
+    const s = Math.min(box.width / w, box.height / h) * 0.94;
+    state.lb.scale = s;
+    state.lb.x = (box.width - w * s) / 2;
+    state.lb.y = (box.height - h * s) / 2;
+    applyLb();
+  }
+  function applyLb() {
+    const s = state.lb;
+    $('lbInner').style.transform = `translate(${s.x}px, ${s.y}px) scale(${s.scale})`;
+    $('lbScale').textContent = Math.round(s.scale * 100) + '%';
+  }
+  /**
+   * 以指定屏幕点为锚点缩放: 锚点下的图像内容保持不动, 其余部分向锚点收放。
+   * anchor = {x, y} 相对 #lbBody 左上角; 缺省用视口中心。
+   */
+  function zoomLightbox(f, anchor) {
+    const s = state.lb;
+    const box = $('lbBody').getBoundingClientRect();
+    const ax = anchor ? anchor.x : box.width / 2;
+    const ay = anchor ? anchor.y : box.height / 2;
+    const ns = Math.min(8, Math.max(0.15, s.scale * f));
+    if (ns === s.scale) return;
+    // 锚点下的图像坐标(未缩放空间)
+    const ix = (ax - s.x) / s.scale;
+    const iy = (ay - s.y) / s.scale;
+    s.scale = ns;
+    s.x = ax - ix * ns;
+    s.y = ay - iy * ns;
+    applyLb();
+  }
+
+  /* ------------------------------ 导出 ------------------------------ */
+  function download(name, content, mime) {
+    const blob = new Blob(['﻿' + content], { type: mime + ';charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+  function exportPng(svgStr, filename) {
+    const MM = 96 / 25.4;                      // px per mm
+    const scale = 2;                           // 2 倍分辨率
+    const w = 420 * MM * scale, h = 297 * MM * scale;
+    const blob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const img = new Image();
+    img.onload = () => {
+      const cv = document.createElement('canvas');
+      cv.width = w; cv.height = h;
+      const ctx = cv.getContext('2d');
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0, w, h);
+      cv.toBlob(b => {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(b); a.download = filename;
+        document.body.appendChild(a); a.click();
+        setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+        URL.revokeObjectURL(url);
+      }, 'image/png');
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); toast('PNG 导出失败，请改用 SVG 或打印 PDF', 'bad'); };
+    img.src = url;
+  }
+  function exportCsv() {
+    if (!state.result) return;
+    const cons = getCons();
+    const C = getContainer(), V = vehOf(C.type);
+    const sol = state.result.solutions[state.picked] || state.result.best;
+    const lines = [[V.idName, '箱号', '品名/内容物', '包装方式', '长mm', '宽mm', '高mm',
+      '起点x(mm)', '起点y(mm)', '起点z(mm)', '毛重kg', '体积m3', '摆放方式', V.order]];
+    sol.containers.forEach(c => {
+      const order = c.placements.slice().sort((a, b) => b.x - a.x || a.z - b.z || a.y - b.y);
+      order.forEach((p, i) => {
+        const rot = (p.l === p.pkg.w && p.w === p.pkg.l) ? '长宽旋转' : '原姿态';
+        lines.push([c.tag, p.pkg.uid + 1, p.pkg.name, p.pkg.packType,
+          p.l, p.w, p.h, p.x, p.y, p.z, p.pkg.gross,
+          (p.pkg.l * p.pkg.w * p.pkg.h / 1e9).toFixed(2),
+          (p.z > 0 ? '叠放' : '平铺(落地)') + ' ' + rot, i + 1]);
+      });
+    });
+    download(V.csvName, lines.map(r => r.join(',')).join('\r\n'), 'text/csv');
+  }
+  function exportReport() {
+    if (!state.result) return;
+    const C = getContainer(), cons = getCons(), V = vehOf(C.type);
+    const sol = state.result.solutions[state.picked] || state.result.best;
+    const L = [];
+    const bar = '='.repeat(78);
+    L.push(bar);
+    L.push(V.reportTitle);
+    L.push(`项目: ${$('proj').value}    载具: ${C.name} ${V.long} ${C.L}×${V.wide} ${C.W}×${V.high} ${C.H} mm, 载重 ${C.payload} kg`);
+    L.push(bar, '');
+    L.push(`[1] 方案汇总 (共 ${sol.containers.length} ${V.unit})`);
+    sol.containers.forEach(c => {
+      const m = S.metrics(c, cons);
+      L.push(`  ${c.tag} ${V.short}: ${c.placements.length} 件 | ${V.occ} ${m.usedL.toFixed(0)}/${C.L} mm | ` +
+        `${V.head}空档 ${m.headGap.toFixed(0)} mm | 尾留 ${m.tail.toFixed(0)} mm | ` +
+        `${V.gross} ${m.gross.toFixed(0)}/${C.payload} kg | ` +
+        `体积 ${m.vol.toFixed(2)} m³ | 叠放 ${m.stacked} 件 | ${V.top} ${m.maxTop.toFixed(0)} mm | ` +
+        `木箱堆高 ${m.woodMax > 0 ? m.woodMax.toFixed(0) + '/' + cons.woodStackMax + ' mm' : '无叠放'} | 横向重心偏中线 ${m.cogOffset.toFixed(0)} mm | ` +
+        `纵向重心偏中线 ${m.cogXOffset.toFixed(0)} mm (容差 ±${m.cogBand.toFixed(0)} mm, ${m.cogXOk ? 'PASS' : 'FAIL'})`);
+    });
+    L.push('', '[2] 逐项校验');
+    (sol.checks || []).forEach(c => L.push(`  [${c.ok ? 'PASS' : 'FAIL'}] ${c.name}` + (c.detail ? `  (${c.detail})` : '')));
+    L.push('', '[3] 几何方案声明');
+    L.push('  本报告仅为几何装载方案 (位置 / 体积 / 重量 / 重心坐标)，不含绑扎强度、轴荷分配与');
+    L.push('  重心稳定性验算。装车前须另行核算，并按当地规定与承运人要求绑扎加固。');
+    L.push('', `[校验结论] 通过 ${(sol.checks || []).filter(c => c.ok).length} 项, ` +
+      `失败 ${(sol.checks || []).filter(c => !c.ok).length} 项`);
+    L.push(bar);
+    download(V.reportName, L.join('\n'), 'text/plain');
+  }
+
+  /* ------------------------------ 初始化 ------------------------------ */
+  function init() {
+    // 升级清理: 旧版本缓存可能存有真实客户数据, 一律删除, 不再自动恢复
+    try { localStorage.removeItem('packing_app_state_v1'); } catch (e) {}
+
+    const box = $('stackTypes');
+    box.innerHTML = ['木箱', '铁托', '铁架', '纸箱'].map(t =>
+      `<label class="chk" style="margin:0"><input type="checkbox" value="${t}"${t === '木箱' ? ' checked' : ''}>${t}</label>`).join('');
+
+    // 恢复上次录入 (无缓存时保持空白, 不预填任何内容)
+    const saved = loadState();
+    if (saved && saved.rows && saved.rows.length) {
+      state.rows = saved.rows;
+      applyParams(saved.params);
+      renderRows();
+      $('saveHint').textContent = '已恢复上次录入 (' + new Date(saved.ts).toLocaleString('zh-CN', { hour12: false }) + ')';
+      toast('已恢复上次录入的货物明细与参数，可直接点「计算装箱方案」。', 'info');
+    } else {
+      state.rows = [blankRow()];
+      renderRows();
+    }
+
+    // 参数联动
+    $('cPreset').addEventListener('change', () => { applyPreset(); renderRows(); scheduleSave(); });
+    ['cL', 'cW', 'cH', 'cPayload'].forEach(id =>
+      $(id).addEventListener('input', () => { $('cPreset').value = 'custom'; renderRows(); scheduleSave(); }));
+    PARAM_IDS.forEach(id => { const el = $(id); if (el) el.addEventListener('input', scheduleSave); });
+    document.querySelectorAll('#stackTypes input').forEach(i => i.addEventListener('change', scheduleSave));
+
+    // 表格操作
+    $('btnAdd').addEventListener('click', () => { state.rows.push(blankRow()); renderRows(); scheduleSave(); });
+    $('btnClear').addEventListener('click', () => {
+      if (!confirm('确定清空当前货物明细？（本地缓存也会被清除）')) return;
+      state.rows = [blankRow()]; renderRows(); clearSaved();
+      $('cards').innerHTML = ''; $('sheets').innerHTML = ''; $('cbox').innerHTML = '';
+      $('altBox').innerHTML = ''; $('checkBox').innerHTML = ''; $('exportBar').style.display = 'none';
+      $('msg').innerHTML = '';
+    });
+    $('btnDemo').addEventListener('click', () => {
+      state.rows = DEMO.map(d => Object.assign({}, d));
+      if (!$('date').value) $('date').value = todayStr();
+      renderRows(); scheduleSave(); solve();
+    });
+    $('btnSolve').addEventListener('click', solve);
+    $('btnSolve2').addEventListener('click', solve);
+    $('btnReset').addEventListener('click', () => {
+      state.rows = [blankRow()]; renderRows(); clearSaved();
+      toast('已清空明细与本地缓存', 'ok');
+    });
+
+    // 粘贴导入
+    $('tableWrap').addEventListener('paste', handlePaste);
+    $('btnPaste').addEventListener('click', async () => {
+      try {
+        const txt = await navigator.clipboard.readText();
+        const grid = parseTsv(txt);
+        if (!grid.length) { toast('剪贴板里没有表格数据', 'bad'); return; }
+        const rows = rowsFromGrid(grid);
+        state.rows = state.rows.filter(r => r.name || r.l).concat(rows);
+        renderRows(); scheduleSave();
+        toast(`已从剪贴板导入 <b>${rows.length}</b> 行`, 'ok');
+      } catch (e) { toast('浏览器不允许直接读剪贴板，请在表格中按 Ctrl+V 粘贴', 'bad'); }
+    });
+
+    // 目标切换
+    document.querySelectorAll('input[name=obj]').forEach(r =>
+      r.addEventListener('change', () => {
+        scheduleSave();
+        if (!state.result || !state.result.solutions.length) return;
+        const C = getContainer(), cons = getCons();
+        state.picked = pickByObjective(state.result.solutions, getObjective());
+        renderResult(C, cons, state.result);
+      }));
+
+    // 打印选项: 纸张/内容/说明变化 → 重建明细表页 (明细表随纸张尺寸变化)
+    ['prPaper', 'prContent', 'prScaleNote'].forEach(id => {
+      const el = $(id);
+      if (!el) return;
+      el.addEventListener('change', () => {
+        if (!state.result) return;
+        const sol = state.result.solutions[state.picked] || state.result.best;
+        if (!sol) return;
+        const C = getContainer(), cons = getCons();
+        buildPrintArea(sol, C, cons);
+        applyPrintMode();
+      });
+    });
+
+    // 导出
+    $('btnPrint').addEventListener('click', () => { applyPrintMode(); window.print(); });
+    $('btnPdf').addEventListener('click', async () => {
+      if (!state.svgs.length) { toast('请先计算装箱方案', 'bad'); return; }
+      const btn = $('btnPdf');
+      btn.disabled = true;
+      const old = btn.textContent;
+      btn.textContent = '生成中…';
+      try {
+        const pages = collectPdfPages();
+        const V0 = vehOf(getContainer().type);
+        const r = await window.AtlasPdf.exportPdf(pages, `${V0.fileTag}_工程图与明细表.pdf`);
+        toast(`已导出 <b>${r.pages}</b> 页 PDF（${(r.bytes / 1024 / 1024).toFixed(2)} MB）`, 'ok');
+      } catch (e) {
+        toast('PDF 导出失败：' + escHtml(e.message || e), 'bad');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = old;
+      }
+    });
+    $('btnCsv').addEventListener('click', exportCsv);
+    $('btnReport').addEventListener('click', exportReport);
+    $('btnPngAll').addEventListener('click', () => {
+      if (!state.svgs.length) return;
+      const V0 = vehOf(getContainer().type);
+      state.svgs.forEach((s, i) => setTimeout(() => exportPng(s.svg, `${V0.fileTag}_${s.tag}_工程标准.png`), i * 800));
+    });
+
+    // 灯箱
+    $('lbClose').addEventListener('click', closeLightbox);
+    $('lightbox').addEventListener('click', e => { if (e.target === $('lightbox')) closeLightbox(); });
+    $('lbZoomIn').addEventListener('click', () => zoomLightbox(1.25));
+    $('lbZoomOut').addEventListener('click', () => zoomLightbox(1 / 1.25));
+    $('lbFit').addEventListener('click', fitLightbox);
+    $('lbOne').addEventListener('click', () => {
+      state.lb.scale = 1;
+      const box = $('lbBody').getBoundingClientRect();
+      const inner = $('lbInner').querySelector('svg');
+      const r = inner ? inner.getBoundingClientRect() : null;
+      const w = (r ? r.width / state.lb.scale : 0) || 1587;
+      const h = (r ? r.height / state.lb.scale : 0) || 1123;
+      state.lb.x = (box.width - w) / 2;
+      state.lb.y = (box.height - h) / 2;
+      applyLb();
+    });
+    $('lbPng').addEventListener('click', () => {
+      const svg = $('lbInner').querySelector('svg');
+      if (svg) exportPng(svg.outerHTML, `${vehOf(getContainer().type).fileTag}_工程标准.png`);
+    });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') closeLightbox();
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); solve(); }
+    });
+    // 滚轮以鼠标所在位置为锚点缩放
+    $('lbBody').addEventListener('wheel', e => {
+      e.preventDefault();
+      const box = $('lbBody').getBoundingClientRect();
+      zoomLightbox(e.deltaY < 0 ? 1.12 : 1 / 1.12, { x: e.clientX - box.left, y: e.clientY - box.top });
+    }, { passive: false });
+    $('lbInner').addEventListener('mousedown', e => {
+      state.lb.drag = { x: e.clientX, y: e.clientY, ox: state.lb.x, oy: state.lb.y };
+      e.preventDefault();
+    });
+    window.addEventListener('mousemove', e => {
+      const d = state.lb.drag;
+      if (!d) return;
+      state.lb.x = d.ox + (e.clientX - d.x);
+      state.lb.y = d.oy + (e.clientY - d.y);
+      applyLb();
+    });
+    window.addEventListener('mouseup', () => { state.lb.drag = null; });
+
+    // 侧栏折叠
+    $('btnFold').addEventListener('click', () => {
+      document.body.classList.toggle('folded');
+      $('btnFold').textContent = document.body.classList.contains('folded') ? '展开参数' : '收起参数';
+    });
+
+    window.addEventListener('beforeunload', saveState);
+
+    // ?demo=1 载入演示数据并自动计算 (便于无头截图 / 快速预览)
+    if (/[?&]demo=1/.test(location.search)) {
+      state.rows = DEMO.map(d => Object.assign({}, d));
+      renderRows();
+      applyPreset();
+      setTimeout(solve, 80);
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+
+  /* 暴露内部接口: 供自动化测试与无头浏览器验证使用(不影响界面) */
+  window.Atlas = { state, solve, renderRows, applyPrintMode, collectPdfPages, buildPrintArea, buildTablePages, updateScaleNotes, PAPER };
+})();
