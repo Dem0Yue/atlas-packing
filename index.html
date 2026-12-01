@@ -331,6 +331,10 @@ body.pr-tables .printpage.sheetpage{display:none!important}
           <label title="只印在图纸标题栏上，留空也可以"><span>货号</span><input type="text" id="projNo" placeholder="例：xxx-000" autocomplete="off"></label>
           <label title="只印在图纸标题栏上，留空也可以；留空时自动取当天"><span>日期</span><input type="text" id="date" placeholder="例：2026-01-01" autocomplete="off"></label>
         </div>
+        <div class="grid">
+          <label title="只印在图纸标题栏「编制」栏，留空也可以"><span>编制</span><input type="text" id="preparedBy" placeholder="例：xx" autocomplete="off"></label>
+          <label title="只印在图纸标题栏「审核」栏，留空也可以"><span>审核</span><input type="text" id="checkedBy" placeholder="例：xx" autocomplete="off"></label>
+        </div>
         <label title="图纸标注比例；版面放不下时会自动降级"><span>出图比例</span><select id="scale">
           <option value="45" selected>1:45</option><option value="40">1:40</option>
           <option value="50">1:50</option><option value="60">1:60</option></select></label>
@@ -447,8 +451,8 @@ body.pr-tables .printpage.sheetpage{display:none!important}
         </label>
         <label class="chk"><input type="checkbox" id="prScaleNote" checked>附缩印比例说明</label>
       </div>
-      <button class="btn" id="btnPrint">打印</button>
-      <button class="btn" id="btnPdf">导出 PDF</button>
+      <button class="btn" id="btnPrint" title="走浏览器打印引擎，输出矢量 PDF（文字可选可搜）。需要矢量就选它">打印</button>
+      <button class="btn" id="btnPdf" title="直接下载 PDF 文件，300 dpi 无损图片版，文字不可选中">导出 PDF</button>
       <button class="btn" id="btnPngAll">导出全部图纸 PNG</button>
       <button class="btn" id="btnCsv">导出装载位置表 CSV</button>
       <button class="btn" id="btnReport">导出校验报告 TXT</button>
