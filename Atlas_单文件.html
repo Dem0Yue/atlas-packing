@@ -331,6 +331,10 @@ body.pr-tables .printpage.sheetpage{display:none!important}
           <label title="只印在图纸标题栏上，留空也可以"><span>货号</span><input type="text" id="projNo" placeholder="例：xxx-000" autocomplete="off"></label>
           <label title="只印在图纸标题栏上，留空也可以；留空时自动取当天"><span>日期</span><input type="text" id="date" placeholder="例：2026-01-01" autocomplete="off"></label>
         </div>
+        <div class="grid">
+          <label title="只印在图纸标题栏「编制」栏，留空也可以"><span>编制</span><input type="text" id="preparedBy" placeholder="例：xx" autocomplete="off"></label>
+          <label title="只印在图纸标题栏「审核」栏，留空也可以"><span>审核</span><input type="text" id="checkedBy" placeholder="例：xx" autocomplete="off"></label>
+        </div>
         <label title="图纸标注比例；版面放不下时会自动降级"><span>出图比例</span><select id="scale">
           <option value="45" selected>1:45</option><option value="40">1:40</option>
           <option value="50">1:50</option><option value="60">1:60</option></select></label>
@@ -447,8 +451,8 @@ body.pr-tables .printpage.sheetpage{display:none!important}
         </label>
         <label class="chk"><input type="checkbox" id="prScaleNote" checked>附缩印比例说明</label>
       </div>
-      <button class="btn" id="btnPrint">打印</button>
-      <button class="btn" id="btnPdf">导出 PDF</button>
+      <button class="btn" id="btnPrint" title="走浏览器打印引擎，输出矢量 PDF（文字可选可搜）。需要矢量就选它">打印</button>
+      <button class="btn" id="btnPdf" title="直接下载 PDF 文件，300 dpi 无损图片版，文字不可选中">导出 PDF</button>
       <button class="btn" id="btnPngAll">导出全部图纸 PNG</button>
       <button class="btn" id="btnCsv">导出装载位置表 CSV</button>
       <button class="btn" id="btnReport">导出校验报告 TXT</button>
@@ -589,16 +593,32 @@ body.pr-tables .printpage.sheetpage{display:none!important}
    */
   function normalizeItems(rows, cons) {
     const out = [];
-    for (const r of rows) {
+    // 被丢弃的录入行 —— 必须回传给界面显式列出。
+    // 旧版在这里静默 continue, 导致"录入 20 行、错 2 行 → 只装 18 行 →
+    // 校验清单仍全绿 → 现场少两件货", 现场事故就是从这条缝里出来的。
+    const rejected = [];
+    for (let ri = 0; ri < rows.length; ri++) {
+      const r = rows[ri];
       const qty = Math.max(1, Math.round(+r.qty || 0));
       if (r.mode === 'loose') {
-        out.push(...boxLoose(r, cons));
+        const boxed = boxLoose(r, cons);
+        if (!boxed.length) {
+          rejected.push({ rowIndex: ri, name: r.name || '未命名', reason: '散货无法打包成任何一箱', qty });
+          continue;
+        }
+        out.push(...boxed);
       } else {
         const l = +r.l, w = +r.w, h = +r.h;
-        if (!(l > 0 && w > 0 && h > 0)) continue;
+        if (!(l > 0 && w > 0 && h > 0)) {
+          rejected.push({ rowIndex: ri, name: r.name || '未命名', reason: '长宽高须为正数', qty });
+          continue;
+        }
         const gross = +r.unitGross;
         // 毛重必须是正数: 负毛重会让"总毛重 ≤ 载重上限"恒成立, 载重上限形同虚设
-        if (!(gross > 0)) continue;
+        if (!(gross > 0)) {
+          rejected.push({ rowIndex: ri, name: r.name || '未命名', reason: '单毛重须大于 0', qty });
+          continue;
+        }
         const net = r.unitNet === '' || r.unitNet == null ? gross : Math.max(0, +r.unitNet || 0);
         for (let i = 0; i < qty; i++) {
           out.push({
@@ -612,6 +632,10 @@ body.pr-tables .printpage.sheetpage{display:none!important}
       }
     }
     out.forEach((p, i) => { p.uid = i; });
+    // 挂在数组上, 老调用点(S.normalizeItems(...))拿到的仍是数组, 不破坏既有契约
+    out.rejected = rejected;
+    // 被丢弃的件数(按行展开): 校验清单要能看见"少装了多少"
+    out.rejectedCount = rejected.reduce((s, r) => s + r.qty, 0);
     return out;
   }
 
@@ -773,9 +797,18 @@ body.pr-tables .printpage.sheetpage{display:none!important}
     }
     c.free = pruneRects(next);
     if (c.free.length > MAX_FREE) {
-      // 保留"最有价值"的若干块: 面积大且短边大者优先
-      c.free.sort((a, b) => (b.l * b.w) - (a.l * a.w));
-      c.free.length = MAX_FREE;
+      // 保留"最有价值"的若干块: 面积大且短边大者优先。
+      // 旧版纯按面积排序截尾 —— 窄长空当(如 2000×150)必然先于大块(2000×2000)被删,
+      // 而"把小件塞进大件旁的窄空当"正是 MaxRects 的核心价值, 删掉等于自废武功。
+      // 改为: 面积前 3/4 名 + 短边最大的 1/4 名(窄条保底名额), 取并集。
+      const keepArea = Math.floor(MAX_FREE * 0.75);
+      const keepStrip = MAX_FREE - keepArea;
+      const byArea = c.free.slice().sort((a, b) => (b.l * b.w) - (a.l * a.w));
+      const byShort = c.free.slice().sort((a, b) => Math.min(b.l, b.w) - Math.min(a.l, a.w));
+      const keep = new Set();
+      byArea.slice(0, keepArea).forEach(r => keep.add(r));
+      byShort.slice(0, keepStrip).forEach(r => keep.add(r));
+      c.free = Array.from(keep).slice(0, MAX_FREE);
     }
     c.placements.push({ pkg, uid: pkg.uid, x: P.x, y: P.y, z: 0,
                         l: P.l, w: P.w, h: spot.h != null ? spot.h : pkg.h, rot: rot });
@@ -1148,7 +1181,14 @@ body.pr-tables .printpage.sheetpage{display:none!important}
     // 覆盖
     const uids = all.map(p => p.pkg.uid).sort((a, b) => a - b);
     const uniq = Array.from(new Set(uids));
-    add(`全部货物均已装${V.loaded}`, uniq.length === sol.packageCount, `${uniq.length}/${sol.packageCount} 件`);
+    // 分母必须是"应装件数", 不能是"过滤后的件数" —— 否则非法行被静默丢弃后,
+    // 这条校验会拿过滤后的数跟自己比, 永远通过, 现场少装货却全绿。
+    // expected = 实际落位的包装件数 + 被丢弃行展开的件数。
+    const dropped = (sol.rejectedCount || 0);
+    const expected = uniq.length + dropped;
+    add(`全部货物均已装${V.loaded}`, uniq.length === expected && dropped === 0,
+        dropped ? `${uniq.length}/${expected} 件（${dropped} 件因录入非法未装）`
+                : `${uniq.length}/${expected} 件`);
     const g = all.reduce((s, p) => s + p.pkg.gross, 0);
     add('总毛重与录入一致', Math.abs(g - sol.totalGross) < 0.5, `${g.toFixed(1)} / ${sol.totalGross.toFixed(1)} kg`);
     return out;
@@ -1512,6 +1552,8 @@ body.pr-tables .printpage.sheetpage{display:none!important}
     return {
       containers, stacked,
       packageCount: pkgs.length,
+      // 因录入非法被丢弃的件数 —— 校验清单与界面都要据此显式提示, 不能默默少装
+      rejectedCount: pkgs.rejectedCount || 0,
       totalGross: pkgs.reduce((s, p) => s + p.gross, 0),
       totalVol: pkgs.reduce((s, p) => s + p.l * p.w * p.h / 1e9, 0)
     };
@@ -1526,7 +1568,10 @@ body.pr-tables .printpage.sheetpage{display:none!important}
     // 载具内空交给归一化环节: 散货自动装箱要据此校验"箱外廓装得进载具"
     cons.C = { L: C.L, W: C.W, H: C.H };
     const pkgs = normalizeItems(rows, cons);
-    if (!pkgs.length) return { packages: [], solutions: [], all: [], best: null, checks: [] };
+    if (!pkgs.length) return {
+      packages: [], solutions: [], all: [], best: null, checks: [],
+      rejected: pkgs.rejected || [], rejectedCount: pkgs.rejectedCount || 0, truncated: false
+    };
     const t0 = Date.now();
     const timeLeft = t0 + (opts && opts.timeBudgetMs ? opts.timeBudgetMs : 2500);
     // 保底预算: 预算耗尽时如果一个完整方案都还没拿到, 允许再花一段时间继续往上试柜数 ——
@@ -1654,7 +1699,14 @@ body.pr-tables .printpage.sheetpage{display:none!important}
       for (const s of okSol) if (!bestOk || cmpSol(s, bestOk) < 0) bestOk = s;
       best = bestOk;
     }
-    return { packages: pkgs, solutions: uniq, all: raw, best, checks: best ? best.checks : [] };
+    return {
+      packages: pkgs, solutions: uniq, all: raw, best, checks: best ? best.checks : [],
+      // 被丢弃的录入行明细(行号 + 原因 + 件数) —— 界面必须显式列出
+      rejected: pkgs.rejected || [],
+      rejectedCount: pkgs.rejectedCount || 0,
+      // 搜索是否因时限被截断: 截断意味着"柜数可能非最优", 必须告诉用户
+      truncated: Date.now() > timeLeft
+    };
   }
 
   return {
@@ -2090,11 +2142,33 @@ body.pr-tables .printpage.sheetpage{display:none!important}
     }
     const S = 1 / scale;
     // 比例自动降级不写进图面 —— 图面只呈现最终比例(标题栏「比例」栏), 不暴露内部排版过程
+    // 但必须回传给调用方: 下拉框里的"用户请求比例"与"实际出图比例"可能不同,
+    // 缩印说明、UI 提示都要用实际值, 否则三者会互相矛盾。
+    if (meta) meta.actualScale = scale;
 
     /* ---------- 图框 ---------- */
+    // 只画一条图框线: 左边 25 mm 装订边、其余 10 mm 边距 (GB/T 14689)。
+    // 旧版多套了一圈 10 mm 的整圈内框, 视觉上像"两层框", 且与图框线重复。
     O.push(rect({ x: 0, y: 0, w: PW, h: PH, a: { fill: '#fff', stroke: '#000', sw: 1.8 } }));
-    O.push(rect({ x: 10, y: 10, w: PW - 20, h: PH - 20, a: { stroke: '#000', sw: 0.9 } }));
     O.push(rect({ x: L.bindL, y: 10, w: PW - 10 - L.bindL, h: PH - 20, a: { stroke: '#000', sw: 0.9 } }));
+    // 分区标记 (GB/T 14689): 横向 1~8 区画在图框上边外侧, 纵向 A~D 区画在左侧装订边内 ——
+    // 便于图纸互相引用 (如"见 C3")。
+    {
+      const fx = L.bindL, fw = PW - 10 - L.bindL, fy = 10, fh = PH - 20;
+      const zoneCol = 8, zoneRow = 4;
+      for (let i = 1; i < zoneCol; i++) {
+        const x = fx + fw * i / zoneCol;
+        O.push(line({ x1: x, y1: fy + fh, x2: x, y2: fy + fh + 2.2, a: { sw: 0.35 } }));
+        O.push(text({ x: x, y: fy + fh + 3.6, s: String(i),
+          a: { size: FS.legend, anchor: 'middle', baseline: 'middle' } }));
+      }
+      for (let i = 0; i < zoneRow; i++) {
+        const y = fy + fh * i / zoneRow;
+        O.push(line({ x1: fx - 2.2, y1: y, x2: fx, y2: y, a: { sw: 0.35 } }));
+        O.push(text({ x: fx - 3.8, y: y, s: 'ABCD'[i],
+          a: { size: FS.legend, anchor: 'middle', baseline: 'middle' } }));
+      }
+    }
 
     /* ================= 俯视图 ================= */
     const planX = L.viewX, planTop = L.viewTop;
@@ -2882,8 +2956,11 @@ body.pr-tables .printpage.sheetpage{display:none!important}
       `1. ${shortName} 长×宽×高 ${CL}×${CW}×${CH} mm，载重 ${C.payload} kg；${T.gross} ${f(gross, 0)} kg。`,
       `2. 纵向合成重心偏中线 ${f(cogXOff, 0)} mm（容差 ±${f(cogBand, 0)} mm，${cogXOk ? '合格' : '超差'}）；横向偏心 ${f(cogY - CW / 2, 0)} mm。`,
       '3. 圈内数字即件号，与明细表件号一致；圈号带引出线时，斜线加水平段指向所属件；长/宽可水平互换（高度不变）。',
-      '4. ' + T.tip,
-      '5. 本图为几何方案，不含绑扎强度、轴荷分配与重心稳定性验算，装车前须另行核算并按规定绑扎。'
+      // 坐标起算约定: 明细表直接给起点 x/y/z, 但 Y 从近侧还是远侧起算、Z 从底板还是货面起算,
+      // 图上不写清楚, 现场照着装很容易把 Y 方向镜像一整条。
+      `4. 坐标约定：X 自${T.head}内壁起算，Y 自俯视图下侧壁起算，Z 自载具底板起算；明细表起点坐标依此口径。`,
+      '5. ' + T.tip,
+      '6. 本图为几何方案，不含绑扎强度、轴荷分配与重心稳定性验算，装车前须另行核算并按规定绑扎。'
     ];
     // 单柜件数超过图面可读上限时, 图上只标得出位置, 认不出号 —— 说明栏要讲清这件事。
     // 上限取 60 件/柜: 再密件号(哪怕引出标注)就已经糊成一片, 超出图面呈现能力。
@@ -2951,9 +3028,9 @@ body.pr-tables .printpage.sheetpage{display:none!important}
     if (pageTxt) O.push(text({ x: tbx + tbw - 1.8, y: tby + 41.0, s: pageTxt,
       a: { size: FS.tbKey, anchor: 'end', baseline: 'center' } }));
     const tbRows = [
-      [[0, '比  例', '1:' + scale], [1, '日  期', meta.date || ''], [2, '编  制', ''], [3, '货  号', meta.projectNo || '']],
-      [[0, '图  号', meta.drawingNo || ''], [1, '审  核', ''], [2, '体  积', f(cbm, 2) + ' m³'], [3, T.id.replace('号', ' 号'), meta.tag]],
-      [[0, '单  位', 'mm'], [1, '货  重', f(gross, 0) + ' kg'], [2, '件  数', plan.length + ' 件'], [3, '毛重/限', f(utilW, 1) + '%']]
+      [[0, '比  例', '1:' + scale], [1, '日  期', meta.date || ''], [2, '编  制', meta.preparedBy || ''], [3, '货  号', meta.projectNo || '']],
+      [[0, '图  号', meta.drawingNo || ''], [1, '审  核', meta.checkedBy || ''], [2, '体  积', f(cbm, 2) + ' m³'], [3, T.id.replace('号', ' 号'), meta.tag]],
+      [[0, '单  位', 'mm'], [1, '货  重', f(gross, 0) + ' kg'], [2, '件  数', plan.length + ' 件'], [3, '载重利用', f(utilW, 1) + '%']]
     ];
     tbRows.forEach((cells, ri) => cells.forEach(([ci, k, v]) => {
       const left = COLX[ci];
@@ -3006,7 +3083,9 @@ ${O.join('\n')}
 
   /* ===================== 装柜明细表页 (随纸张尺寸自适应) ===================== */
   const TCOLS = [
-    { t: '序号', w: 8, k: 'no' },
+    // 「排列序」只是表内行序(按落位排序), 不是装载顺序 —— 图纸圈号与明细表件号才是唯一权威编号。
+    // 旧版列名「序号」看着像装载顺序, 与件号两套编号并存, 容易误读。
+    { t: '排列序', w: 10, k: 'no' },
     { t: '件号', w: 10, k: 'uid' },
     { t: '品名', w: 34, k: 'name' },
     { t: '规格', w: 20, k: 'spec' },
@@ -3073,6 +3152,9 @@ ${O.join('\n')}
       O.push(t2(TW - TM, TM + 4, meta.project || '', 10, { anchor: 'end', weight: 'bold' }));
       O.push(t2(TM, TM + 12.5, `载具 ${meta.vehName || ''}   货号 ${meta.projectNo || '—'}   日期 ${meta.date || ''}`,
         8.5, { fill: '#333' }));
+      // 编号口径说明: "排列序"是表内行序, 不是装载顺序; 件号才是与图纸圈号一致的权威编号
+      O.push(t2(TM, TM + 20.5, '件号与图纸圈号一致；排列序仅为表内行序，不代表装载顺序',
+        7.5, { fill: '#666' }));
       // 页码: 本柜第 N/M 页 + 全册页序。
       // 一柜明细跨多页时, 各页页眉必须能区分 —— 否则分出来的页看起来完全一样。
       // meta.pageIndex/pageTotal 是"第几柜/共几柜"; 本页在柜内的分页由 p/total 给出。
@@ -3184,9 +3266,14 @@ ${O.join('\n')}
 <!-- ===== pdf.js ===== -->
 /* ============================================================================
  * pdf.js —— 纯前端 PDF 生成 (无第三方库, 不联网)
- *  · 把 SVG 图纸栅格化为高分辨率位图, 按 PDF 原生多页结构打包
+ *  · 把 SVG 图纸栅格化为高分辨率**无损**位图, 按 PDF 原生多页结构打包
  *  · 支持一页一种纸张尺寸 (A3 横向图纸 + A4 纵向明细表 混排)
  *  · 依赖浏览器 Canvas, 仅在浏览器环境可用
+ *
+ * 【为什么不是矢量】本工具不内嵌任何字体文件(单文件离线、不带二进制资源),
+ * 文字无法在 PDF 内以矢量字形落地, 强行做矢量只能得到"线是矢量的、字是空白的"。
+ * 因此这里走"高分辨率无损"路线: 300 dpi + 无损压缩, 细线不糊、文字边缘不毛刺。
+ * 需要真正矢量(可搜索/可再编辑)的 PDF, 用界面上的「打印」走浏览器打印引擎。
  * ==========================================================================*/
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
@@ -3196,40 +3283,80 @@ ${O.join('\n')}
 
   const PT_PER_MM = 72 / 25.4;          // 1mm = 2.83465 pt
 
-  /* ------------------------------ SVG → JPEG ------------------------------ */
-  /** 把 SVG 字符串渲染到 canvas, 输出 JPEG 的 Uint8Array 与像素尺寸 */
-  function rasterize(svgText, pxW, pxH) {
+  /* ------------------------------ SVG → 位图 ------------------------------ */
+  /**
+   * 把 SVG 渲染到 canvas, 输出无损的 RGB 预测流(deflate 后可直接嵌入 PDF)。
+   * 用 PDF 的 /Predictor 2 (TIFF 水平差分, 等价于 PNG 的 Sub 滤波):
+   * 白底线条图压缩率极高, 且不像 JPEG 那样在细线旁产生振铃毛刺。
+   */
+  async function rasterize(svgText, pxW, pxH) {
+    const url = await svgToUrl(svgText, pxW, pxH);
+    try {
+      const img = await loadImage(url);
+      const cv = document.createElement('canvas');
+      cv.width = pxW; cv.height = pxH;
+      const ctx = cv.getContext('2d');
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, pxW, pxH);
+      ctx.drawImage(img, 0, 0, pxW, pxH);
+      const data = ctx.getImageData(0, 0, pxW, pxH).data;
+      const raw = deflate ? await deflate(subFilter(data, pxW, pxH)) : null;
+      if (raw) return { raw, w: pxW, h: pxH, predictor: 2 };
+      // 降级: 浏览器不支持 CompressionStream 时用 JPEG
+      const durl = cv.toDataURL('image/jpeg', 0.95);
+      const bin = atob(durl.split(',')[1]);
+      const out = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      return { jpeg: out, w: pxW, h: pxH };
+    } finally { URL.revokeObjectURL(url); }
+  }
+
+  /** 逐行做 Sub 滤波 (水平差分), 与 PDF /Predictor 2 口径一致 */
+  function subFilter(data, w, h) {
+    const bpp = 3;
+    const stride = w * bpp;
+    const out = new Uint8Array(stride * h);
+    for (let y = 0; y < h; y++) {
+      const ro = y * stride, so = y * stride;
+      for (let x = 0; x < bpp; x++) out[ro + x] = data[so + x];
+      for (let x = bpp; x < stride; x++) {
+        out[ro + x] = (data[so + x] - data[so + x - bpp]) & 0xff;
+      }
+    }
+    return out;
+  }
+
+  async function deflate(bytes) {
+    if (typeof CompressionStream === 'undefined') return null;
+    try {
+      const cs = new CompressionStream('deflate');     // zlib 包装, 正是 PDF /FlateDecode 需要的
+      const stream = new Blob([bytes]).stream().pipeThrough(cs);
+      const buf = await new Response(stream).arrayBuffer();
+      return new Uint8Array(buf);
+    } catch (e) { return null; }
+  }
+
+  function svgToUrl(svgText, pxW, pxH) {
+    const doc = new DOMParser().parseFromString(svgText, 'image/svg+xml');
+    const el = doc.documentElement;
+    if (!el || el.nodeName === 'parsererror') throw new Error('SVG 解析失败');
+    // 明确指定像素尺寸, 避免浏览器按 mm 固有尺寸换算出错
+    el.setAttribute('width', String(pxW));
+    el.setAttribute('height', String(pxH));
+    const str = new XMLSerializer().serializeToString(el);
+    const blob = new Blob([str], { type: 'image/svg+xml;charset=utf-8' });
+    return URL.createObjectURL(blob);
+  }
+
+  function loadImage(url) {
     return new Promise((resolve, reject) => {
-      const doc = new DOMParser().parseFromString(svgText, 'image/svg+xml');
-      const el = doc.documentElement;
-      if (!el || el.nodeName === 'parsererror') { reject(new Error('SVG 解析失败')); return; }
-      // 明确指定像素尺寸, 避免浏览器按 mm 固有尺寸换算出错
-      el.setAttribute('width', String(pxW));
-      el.setAttribute('height', String(pxH));
-      const str = new XMLSerializer().serializeToString(el);
-      const blob = new Blob([str], { type: 'image/svg+xml;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
       const img = new Image();
-      img.onload = () => {
-        try {
-          const cv = document.createElement('canvas');
-          cv.width = pxW; cv.height = pxH;
-          const ctx = cv.getContext('2d');
-          ctx.fillStyle = '#fff';
-          ctx.fillRect(0, 0, pxW, pxH);
-          ctx.drawImage(img, 0, 0, pxW, pxH);
-          URL.revokeObjectURL(url);
-          const durl = cv.toDataURL('image/jpeg', 0.92);
-          const bin = atob(durl.split(',')[1]);
-          const out = new Uint8Array(bin.length);
-          for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
-          resolve({ jpeg: out, w: pxW, h: pxH });
-        } catch (e) { URL.revokeObjectURL(url); reject(e); }
-      };
+      img.onload = () => resolve(img);
       img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('SVG 渲染失败')); };
       img.src = url;
     });
   }
+
 
   /* ------------------------------ 字节流拼装 ------------------------------ */
   function Builder() {
@@ -3291,9 +3418,18 @@ ${O.join('\n')}
       b.push(`${contId} 0 obj\n<< /Length ${cs.length} >>\nstream\n${cs}\nendstream\nendobj\n`);
 
       offsets[imgId] = b.len;
-      b.push(`${imgId} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${p.wPx} /Height ${p.hPx} ` +
-        `/ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.jpeg.length} >>\nstream\n`);
-      b.push(p.jpeg);
+      if (p.raw) {
+        // 无损路径: /FlateDecode + /Predictor 2 (TIFF 水平差分)
+        b.push(`${imgId} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${p.wPx} /Height ${p.hPx} ` +
+          `/ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode ` +
+          `/DecodeParms << /Predictor 2 /Colors 3 /BitsPerComponent 8 /Columns ${p.wPx} >> ` +
+          `/Length ${p.raw.length} >>\nstream\n`);
+        b.push(p.raw);
+      } else {
+        b.push(`${imgId} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${p.wPx} /Height ${p.hPx} ` +
+          `/ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.jpeg.length} >>\nstream\n`);
+        b.push(p.jpeg);
+      }
       b.push('\nendstream\nendobj\n');
     }
 
@@ -3318,19 +3454,41 @@ ${O.join('\n')}
    *   dpi
    * }]
    */
-  async function exportPdf(pages, filename) {
+  /**
+   * 生成 PDF 字节(不触发下载) —— 便于自动化测试直接检查产物
+   */
+  async function buildPdfBytes(pages) {
     if (!pages.length) throw new Error('没有可导出的页面');
     const rendered = [];
     for (const p of pages) {
-      const dpi = p.dpi || 200;
+      // 300 dpi: 图纸上 0.3 mm 的细线在 200 dpi 下只有 2.4 px, 打印出来发灰;
+      // 300 dpi 下 3.5 px, 线条与 7 pt 小字都实。
+      const dpi = p.dpi || 300;
       const place = p.place || { x: 0, y: 0, w: p.pageWmm, h: p.pageHmm };
       // 按摆放后的实际尺寸栅格化, 保证文字清晰
       const pxW = Math.max(1, Math.round(place.w / 25.4 * dpi));
       const pxH = Math.max(1, Math.round(place.h / 25.4 * dpi));
       const r = await rasterize(p.svg, pxW, pxH);
-      rendered.push({ jpeg: r.jpeg, wPx: r.w, hPx: r.h, pageWmm: p.pageWmm, pageHmm: p.pageHmm, place });
+      rendered.push({
+        raw: r.raw, jpeg: r.jpeg, wPx: r.w, hPx: r.h,
+        pageWmm: p.pageWmm, pageHmm: p.pageHmm, place
+      });
     }
-    const bytes = buildPdf(rendered);
+    return { bytes: buildPdf(rendered), pageCount: rendered.length };
+  }
+
+  /**
+   * 导出 PDF 文件
+   * pages: [{
+   *   svg,                 // SVG 字符串
+   *   svgWmm, svgHmm,      // SVG 自身尺寸
+   *   pageWmm, pageHmm,    // 该 PDF 页的纸张尺寸
+   *   place: {x,y,w,h}     // SVG 在页内的摆放位置 (mm), 相对页面左上角
+   *   dpi
+   * }]
+   */
+  async function exportPdf(pages, filename) {
+    const { bytes, pageCount } = await buildPdfBytes(pages);
     const blob = new Blob([bytes], { type: 'application/pdf' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
@@ -3338,10 +3496,10 @@ ${O.join('\n')}
     document.body.appendChild(a);
     a.click();
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
-    return { pages: rendered.length, bytes: bytes.length };
+    return { pages: pageCount, bytes: bytes.length };
   }
 
-  return { exportPdf, buildPdf, rasterize };
+  return { exportPdf, buildPdf, rasterize, buildPdfBytes };
 });
 
 <!-- ===== ui.js ===== -->
@@ -3676,10 +3834,17 @@ ${O.join('\n')}
     const types = [];
     document.querySelectorAll('#stackTypes input:checked').forEach(i => types.push(i.value));
     const cogBandRaw = $('kCogBand') ? +$('kCogBand').value : 10;
+    // 0 语义必须逐字段判: 木箱堆码限高 0 = 不限(solver woodHeightOk 的口径),
+    // 叠放重量上限 0 = 完全禁止叠放 —— 两个相邻字段含义相反, 不能都用 || 兜底,
+    // 否则用户填 0 会被吞成默认 2500, 永远表达不了"不限"。
+    const woodRaw = $('kWoodH').value;
+    const woodMax = (woodRaw === '' || woodRaw == null) ? 2500 : Math.max(0, +woodRaw || 0);
+    const stackRaw = $('kStackW').value;
+    const stackLimit = (stackRaw === '' || stackRaw == null) ? 0 : Math.max(0, +stackRaw || 0);
     return {
       stackableTypes: types,
-      stackWeightLimit: +$('kStackW').value || 0,
-      woodStackMax: +$('kWoodH').value || 2500,
+      stackWeightLimit: stackLimit,
+      woodStackMax: woodMax,
       cogBand: (isFinite(cogBandRaw) && cogBandRaw >= 0 ? cogBandRaw : 10) / 100,   // 百分比 → 比例
       centerBlock: $('kCenterBlock').checked,
       centerStack: $('kCenterStack').checked,
@@ -3768,6 +3933,8 @@ ${O.join('\n')}
     return {
       project: $('proj').value, projectNo: $('projNo').value, date: $('date').value,
       tag, drawingNo: 'LD-' + tag + '-01', scale: +$('scale').value,
+      preparedBy: $('preparedBy') ? $('preparedBy').value : '',
+      checkedBy: $('checkedBy') ? $('checkedBy').value : '',
       containerName: C.name,
       vehType: C.type,
       vehShort: C.short,
@@ -3776,10 +3943,56 @@ ${O.join('\n')}
       sheetIndex: idx || 1, sheetTotal: total || 1
     };
   }
+  /**
+   * 无解原因分流: 旧版一律说"放宽叠放规则/换更大载具", 但零毛重、尺寸超柜这类
+   * 输入问题走的是同一句, 用户完全不知道该改哪 —— 这里按实际原因分类。
+   */
+  function diagnoseNoSolution(rows, C, cons, res) {
+    const reasons = [];
+    const bad = [];
+    rows.forEach((r, i) => {
+      const l = +r.l, w = +r.w, h = +r.h, g = +r.unitGross;
+      const nm = r.name || '未命名';
+      if (!(l > 0 && w > 0 && h > 0)) bad.push(`第 ${i + 1} 行「${nm}」尺寸缺失`);
+      else if (l > C.L || w > C.W || h > C.H) bad.push(`第 ${i + 1} 行「${nm}」尺寸超过${C.type === 'flatbed' ? '车厢' : '柜'}内空`);
+      if (!(g > 0)) bad.push(`第 ${i + 1} 行「${nm}」毛重非正数`);
+      else if (g > C.payload) bad.push(`第 ${i + 1} 行「${nm}」单件毛重超过载重上限`);
+    });
+    if (bad.length) reasons.push({ why: '录入数据本身不合法', fix: bad.slice(0, 6).join('；') });
+    // 体积/重量下界: 需要比当前允许更多的载具
+    const pkg = (res && res.packages) || [];
+    if (pkg.length) {
+      const vol = pkg.reduce((s, p) => s + p.l * p.w * p.h / 1e9, 0);
+      const capV = C.L * C.W * C.H / 1e9;
+      const needV = Math.ceil(vol / capV);
+      const grossSum = pkg.reduce((s, p) => s + p.gross, 0);
+      const needW = Math.ceil(grossSum / C.payload);
+      const need = Math.max(needV, needW);
+      const maxC = cons.maxContainers > 0 ? cons.maxContainers : Infinity;
+      if (need > maxC) {
+        reasons.push({ why: '货物总量超出允许的载具数量',
+          fix: `按体积/重量至少需 ${need} 个载具，当前上限 ${maxC === Infinity ? '不限' : maxC}` });
+      } else if (need > 1) {
+        reasons.push({ why: '单柜装不下全部货物',
+          fix: `按体积/重量至少需 ${need} 个载具（当前载具 ${C.name}）` });
+      }
+      // 单件就超过内空的
+      const over = pkg.filter(p => p.l > C.L || p.w > C.W || p.h > C.H);
+      if (over.length) reasons.push({ why: '有单件超过载具内空',
+        fix: `${over.length} 件的外廓大于 ${C.name} 内空 ${C.L}×${C.W}×${C.H} mm` });
+    }
+    if (!reasons.length) {
+      reasons.push({ why: '在当前约束下几何上装不下',
+        fix: '可尝试：放宽叠放规则、提高叠放重量上限、减小包装尺寸，或换更大规格的载具' });
+    }
+    return reasons;
+  }
   function renderResult(C, cons, res) {
     const V = vehOf(C.type);
     if (!res.best) {
-      toast('在当前约束下<b>无解</b>。可尝试：放宽叠放规则、提高叠放重量上限、减小包装尺寸，或换更大规格的载具。', 'bad');
+      const rs = diagnoseNoSolution(state.rows, C, cons, res);
+      toast('在当前约束下<b>无解</b>。<br>' + rs.map(r =>
+        `· <b>${escHtml(r.why)}</b>：${escHtml(r.fix)}`).join('<br>'), 'bad');
       $('cards').innerHTML = ''; $('sheets').innerHTML = ''; $('altBox').innerHTML = '';
       $('checkBox').innerHTML = ''; $('exportBar').style.display = 'none';
       return;
@@ -3795,6 +4008,19 @@ ${O.join('\n')}
     // 成功提示不再重复摘要卡片上的数字 —— 数字看卡片即可, 横幅只说一句
     $('msg').innerHTML = `<div class="msg ok">✓ 已生成方案</div>`;
 
+    // 被丢弃的录入行: 必须在结果区显式列出 —— 少了货却全绿是最贵的错
+    const rej = res.rejected || [];
+    if (rej.length) {
+      $('msg').innerHTML = `<div class="msg bad">⚠ 有 ${rej.length} 行录入未装柜，共 ${res.rejectedCount || 0} 件未装：
+        ${rej.map(r => `第 ${r.rowIndex + 1} 行「${escHtml(r.name)}」${escHtml(r.reason)}`).join('；')}
+        </div>` + $('msg').innerHTML;
+    }
+    // 求解被时限截断: 柜数可能非最优, 必须说明
+    if (res.truncated) {
+      $('msg').innerHTML = `<div class="msg warn">⚠ 本次搜索达到时限，载具数量可能非最优（已找到 ${sol.containers.length} 个）。可减少货物件数后重算。</div>` +
+        $('msg').innerHTML;
+    }
+
     // 摘要卡片只放"全局一眼要看"的量; 分柜明细在下面的分柜指标卡里, 不重复
     $('cards').innerHTML = [
       [V.countLabel, sol.containers.length, '个'],
@@ -3802,7 +4028,8 @@ ${O.join('\n')}
       ['总体积', v.toFixed(2), 'm³'],
       ['叠放件数', stackN, stackN === 0 ? '（全平铺）' : '件'],
       [V.util, (usedRatio * 100).toFixed(1), '%'],
-      ['体积利用率', (volRatio * 100).toFixed(1), '%']
+      ['体积利用率', (volRatio * 100).toFixed(1), '%'],
+      ['求解用时', state.dt ? (state.dt / 1000).toFixed(1) : '—', 's']
     ].map(([k, val, u]) =>
       `<div class="card"><div class="k">${k}</div><div class="v">${val}<small>${u}</small></div></div>`).join('');
 
@@ -3831,7 +4058,7 @@ ${O.join('\n')}
           const gg = s.containers.reduce((a, c) => a + S.metrics(c, cons).gross, 0);
           const tt = s.containers.reduce((a, c) => a + S.metrics(c, cons).tail, 0);
           return `<tr data-i="${i}" class="${i === state.picked ? 'on' : ''}">
-            <td>方案 ${String.fromCharCode(65 + i)}</td><td>${s.containers.length}</td>
+            <td>方案 ${'①②③④⑤⑥⑦⑧⑨⑩'[i] || (i + 1)}</td><td>${s.containers.length}</td>
             <td>${s.stacked}</td><td>${gg.toFixed(0)}</td><td>${tt.toFixed(0)}</td>
             <td>${i === state.picked ? '<span class="tagpill">当前</span>' : '点击切换'}</td></tr>`;
         }).join('')}</tbody>
@@ -3849,11 +4076,14 @@ ${O.join('\n')}
     // 工程图
     $('sheets').innerHTML = '';
     state.svgs = [];
+    state.actualScale = 0;
     sol.containers.forEach((c, ci) => {
+      const meta = sheetMeta(C, c.tag, ci + 1, sol.containers.length);
       const svg = D.drawSheet({
-        container: C, plan: planOf(c), cons,
-        meta: sheetMeta(C, c.tag, ci + 1, sol.containers.length)
+        container: C, plan: planOf(c), cons, meta
       });
+      // draw.js 会把实际出图比例回写进 meta (可能因版面降级而不同于用户请求值)
+      state.actualScale = meta.actualScale || state.actualScale;
       state.svgs.push({ tag: c.tag, svg });
       const m = S.metrics(c, cons);
       const div = document.createElement('div');
@@ -3904,10 +4134,11 @@ ${O.join('\n')}
     state.printAreaKey = printAreaKey(sol);
     // 图纸页 (A3 横向原图 420×297)
     sol.containers.forEach((c, ci) => {
+      const meta = sheetMeta(C, c.tag, ci + 1, sol.containers.length);
       const svg = D.drawSheet({
-        container: C, plan: planOf(c), cons,
-        meta: sheetMeta(C, c.tag, ci + 1, sol.containers.length)
+        container: C, plan: planOf(c), cons, meta
       });
+      state.actualScale = meta.actualScale || state.actualScale;
       const d = document.createElement('div');
       d.className = 'printpage sheetpage';
       d.innerHTML = svg;
@@ -4020,7 +4251,10 @@ ${O.join('\n')}
     pa.querySelectorAll('.printnote').forEach(n => n.remove());
     const on = $('prScaleNote') && $('prScaleNote').checked;
     if (!on || P.cls === 'pr-A3L') return;
-    const S = Math.max(1, +$('scale').value || 45);
+    // 必须用"实际出图比例", 不能用下拉框里的"用户请求比例" ——
+    // 版面放不下时 draw.js 会自动降级(如 45HQ: 请求 1:45 → 实际 1:50),
+    // 用请求值算出来的缩印比例两个数都会错。
+    const S = Math.max(1, Math.round(state.actualScale || +$('scale').value || 45));
     const factor = P.cls === 'pr-A4L' ? 270 / 420 : 186 / 420;   // 缩印后图纸占位宽 / A3 原宽
     const realS = Math.round(S / factor);
     const note = document.createElement('div');
@@ -4257,6 +4491,9 @@ ${O.join('\n')}
       $('msg').innerHTML = '';
     });
     $('btnDemo').addEventListener('click', () => {
+      // 已有录入内容时先确认: 旧版直接覆盖且写回 localStorage, 手滑一下就找不回来了
+      const hasData = state.rows.some(r => r.name || r.l);
+      if (hasData && !confirm('载入演示数据会覆盖当前已录入的货物明细，确定继续？')) return;
       state.rows = DEMO.map(d => Object.assign({}, d));
       if (!$('date').value) $('date').value = todayStr();
       renderRows(); scheduleSave(); solve();
