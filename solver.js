@@ -106,16 +106,32 @@
    */
   function normalizeItems(rows, cons) {
     const out = [];
-    for (const r of rows) {
+    // 被丢弃的录入行 —— 必须回传给界面显式列出。
+    // 旧版在这里静默 continue, 导致"录入 20 行、错 2 行 → 只装 18 行 →
+    // 校验清单仍全绿 → 现场少两件货", 现场事故就是从这条缝里出来的。
+    const rejected = [];
+    for (let ri = 0; ri < rows.length; ri++) {
+      const r = rows[ri];
       const qty = Math.max(1, Math.round(+r.qty || 0));
       if (r.mode === 'loose') {
-        out.push(...boxLoose(r, cons));
+        const boxed = boxLoose(r, cons);
+        if (!boxed.length) {
+          rejected.push({ rowIndex: ri, name: r.name || '未命名', reason: '散货无法打包成任何一箱', qty });
+          continue;
+        }
+        out.push(...boxed);
       } else {
         const l = +r.l, w = +r.w, h = +r.h;
-        if (!(l > 0 && w > 0 && h > 0)) continue;
+        if (!(l > 0 && w > 0 && h > 0)) {
+          rejected.push({ rowIndex: ri, name: r.name || '未命名', reason: '长宽高须为正数', qty });
+          continue;
+        }
         const gross = +r.unitGross;
         // 毛重必须是正数: 负毛重会让"总毛重 ≤ 载重上限"恒成立, 载重上限形同虚设
-        if (!(gross > 0)) continue;
+        if (!(gross > 0)) {
+          rejected.push({ rowIndex: ri, name: r.name || '未命名', reason: '单毛重须大于 0', qty });
+          continue;
+        }
         const net = r.unitNet === '' || r.unitNet == null ? gross : Math.max(0, +r.unitNet || 0);
         for (let i = 0; i < qty; i++) {
           out.push({
@@ -129,6 +145,10 @@
       }
     }
     out.forEach((p, i) => { p.uid = i; });
+    // 挂在数组上, 老调用点(S.normalizeItems(...))拿到的仍是数组, 不破坏既有契约
+    out.rejected = rejected;
+    // 被丢弃的件数(按行展开): 校验清单要能看见"少装了多少"
+    out.rejectedCount = rejected.reduce((s, r) => s + r.qty, 0);
     return out;
   }
 
@@ -290,9 +310,18 @@
     }
     c.free = pruneRects(next);
     if (c.free.length > MAX_FREE) {
-      // 保留"最有价值"的若干块: 面积大且短边大者优先
-      c.free.sort((a, b) => (b.l * b.w) - (a.l * a.w));
-      c.free.length = MAX_FREE;
+      // 保留"最有价值"的若干块: 面积大且短边大者优先。
+      // 旧版纯按面积排序截尾 —— 窄长空当(如 2000×150)必然先于大块(2000×2000)被删,
+      // 而"把小件塞进大件旁的窄空当"正是 MaxRects 的核心价值, 删掉等于自废武功。
+      // 改为: 面积前 3/4 名 + 短边最大的 1/4 名(窄条保底名额), 取并集。
+      const keepArea = Math.floor(MAX_FREE * 0.75);
+      const keepStrip = MAX_FREE - keepArea;
+      const byArea = c.free.slice().sort((a, b) => (b.l * b.w) - (a.l * a.w));
+      const byShort = c.free.slice().sort((a, b) => Math.min(b.l, b.w) - Math.min(a.l, a.w));
+      const keep = new Set();
+      byArea.slice(0, keepArea).forEach(r => keep.add(r));
+      byShort.slice(0, keepStrip).forEach(r => keep.add(r));
+      c.free = Array.from(keep).slice(0, MAX_FREE);
     }
     c.placements.push({ pkg, uid: pkg.uid, x: P.x, y: P.y, z: 0,
                         l: P.l, w: P.w, h: spot.h != null ? spot.h : pkg.h, rot: rot });
@@ -665,7 +694,14 @@
     // 覆盖
     const uids = all.map(p => p.pkg.uid).sort((a, b) => a - b);
     const uniq = Array.from(new Set(uids));
-    add(`全部货物均已装${V.loaded}`, uniq.length === sol.packageCount, `${uniq.length}/${sol.packageCount} 件`);
+    // 分母必须是"应装件数", 不能是"过滤后的件数" —— 否则非法行被静默丢弃后,
+    // 这条校验会拿过滤后的数跟自己比, 永远通过, 现场少装货却全绿。
+    // expected = 实际落位的包装件数 + 被丢弃行展开的件数。
+    const dropped = (sol.rejectedCount || 0);
+    const expected = uniq.length + dropped;
+    add(`全部货物均已装${V.loaded}`, uniq.length === expected && dropped === 0,
+        dropped ? `${uniq.length}/${expected} 件（${dropped} 件因录入非法未装）`
+                : `${uniq.length}/${expected} 件`);
     const g = all.reduce((s, p) => s + p.pkg.gross, 0);
     add('总毛重与录入一致', Math.abs(g - sol.totalGross) < 0.5, `${g.toFixed(1)} / ${sol.totalGross.toFixed(1)} kg`);
     return out;
@@ -1029,6 +1065,8 @@
     return {
       containers, stacked,
       packageCount: pkgs.length,
+      // 因录入非法被丢弃的件数 —— 校验清单与界面都要据此显式提示, 不能默默少装
+      rejectedCount: pkgs.rejectedCount || 0,
       totalGross: pkgs.reduce((s, p) => s + p.gross, 0),
       totalVol: pkgs.reduce((s, p) => s + p.l * p.w * p.h / 1e9, 0)
     };
@@ -1043,7 +1081,10 @@
     // 载具内空交给归一化环节: 散货自动装箱要据此校验"箱外廓装得进载具"
     cons.C = { L: C.L, W: C.W, H: C.H };
     const pkgs = normalizeItems(rows, cons);
-    if (!pkgs.length) return { packages: [], solutions: [], all: [], best: null, checks: [] };
+    if (!pkgs.length) return {
+      packages: [], solutions: [], all: [], best: null, checks: [],
+      rejected: pkgs.rejected || [], rejectedCount: pkgs.rejectedCount || 0, truncated: false
+    };
     const t0 = Date.now();
     const timeLeft = t0 + (opts && opts.timeBudgetMs ? opts.timeBudgetMs : 2500);
     // 保底预算: 预算耗尽时如果一个完整方案都还没拿到, 允许再花一段时间继续往上试柜数 ——
@@ -1171,7 +1212,14 @@
       for (const s of okSol) if (!bestOk || cmpSol(s, bestOk) < 0) bestOk = s;
       best = bestOk;
     }
-    return { packages: pkgs, solutions: uniq, all: raw, best, checks: best ? best.checks : [] };
+    return {
+      packages: pkgs, solutions: uniq, all: raw, best, checks: best ? best.checks : [],
+      // 被丢弃的录入行明细(行号 + 原因 + 件数) —— 界面必须显式列出
+      rejected: pkgs.rejected || [],
+      rejectedCount: pkgs.rejectedCount || 0,
+      // 搜索是否因时限被截断: 截断意味着"柜数可能非最优", 必须告诉用户
+      truncated: Date.now() > timeLeft
+    };
   }
 
   return {
