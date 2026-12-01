@@ -418,11 +418,33 @@
     }
     const S = 1 / scale;
     // 比例自动降级不写进图面 —— 图面只呈现最终比例(标题栏「比例」栏), 不暴露内部排版过程
+    // 但必须回传给调用方: 下拉框里的"用户请求比例"与"实际出图比例"可能不同,
+    // 缩印说明、UI 提示都要用实际值, 否则三者会互相矛盾。
+    if (meta) meta.actualScale = scale;
 
     /* ---------- 图框 ---------- */
+    // 只画一条图框线: 左边 25 mm 装订边、其余 10 mm 边距 (GB/T 14689)。
+    // 旧版多套了一圈 10 mm 的整圈内框, 视觉上像"两层框", 且与图框线重复。
     O.push(rect({ x: 0, y: 0, w: PW, h: PH, a: { fill: '#fff', stroke: '#000', sw: 1.8 } }));
-    O.push(rect({ x: 10, y: 10, w: PW - 20, h: PH - 20, a: { stroke: '#000', sw: 0.9 } }));
     O.push(rect({ x: L.bindL, y: 10, w: PW - 10 - L.bindL, h: PH - 20, a: { stroke: '#000', sw: 0.9 } }));
+    // 分区标记 (GB/T 14689): 横向 1~8 区画在图框上边外侧, 纵向 A~D 区画在左侧装订边内 ——
+    // 便于图纸互相引用 (如"见 C3")。
+    {
+      const fx = L.bindL, fw = PW - 10 - L.bindL, fy = 10, fh = PH - 20;
+      const zoneCol = 8, zoneRow = 4;
+      for (let i = 1; i < zoneCol; i++) {
+        const x = fx + fw * i / zoneCol;
+        O.push(line({ x1: x, y1: fy + fh, x2: x, y2: fy + fh + 2.2, a: { sw: 0.35 } }));
+        O.push(text({ x: x, y: fy + fh + 3.6, s: String(i),
+          a: { size: FS.legend, anchor: 'middle', baseline: 'middle' } }));
+      }
+      for (let i = 0; i < zoneRow; i++) {
+        const y = fy + fh * i / zoneRow;
+        O.push(line({ x1: fx - 2.2, y1: y, x2: fx, y2: y, a: { sw: 0.35 } }));
+        O.push(text({ x: fx - 3.8, y: y, s: 'ABCD'[i],
+          a: { size: FS.legend, anchor: 'middle', baseline: 'middle' } }));
+      }
+    }
 
     /* ================= 俯视图 ================= */
     const planX = L.viewX, planTop = L.viewTop;
@@ -1210,8 +1232,11 @@
       `1. ${shortName} 长×宽×高 ${CL}×${CW}×${CH} mm，载重 ${C.payload} kg；${T.gross} ${f(gross, 0)} kg。`,
       `2. 纵向合成重心偏中线 ${f(cogXOff, 0)} mm（容差 ±${f(cogBand, 0)} mm，${cogXOk ? '合格' : '超差'}）；横向偏心 ${f(cogY - CW / 2, 0)} mm。`,
       '3. 圈内数字即件号，与明细表件号一致；圈号带引出线时，斜线加水平段指向所属件；长/宽可水平互换（高度不变）。',
-      '4. ' + T.tip,
-      '5. 本图为几何方案，不含绑扎强度、轴荷分配与重心稳定性验算，装车前须另行核算并按规定绑扎。'
+      // 坐标起算约定: 明细表直接给起点 x/y/z, 但 Y 从近侧还是远侧起算、Z 从底板还是货面起算,
+      // 图上不写清楚, 现场照着装很容易把 Y 方向镜像一整条。
+      `4. 坐标约定：X 自${T.head}内壁起算，Y 自俯视图下侧壁起算，Z 自载具底板起算；明细表起点坐标依此口径。`,
+      '5. ' + T.tip,
+      '6. 本图为几何方案，不含绑扎强度、轴荷分配与重心稳定性验算，装车前须另行核算并按规定绑扎。'
     ];
     // 单柜件数超过图面可读上限时, 图上只标得出位置, 认不出号 —— 说明栏要讲清这件事。
     // 上限取 60 件/柜: 再密件号(哪怕引出标注)就已经糊成一片, 超出图面呈现能力。
@@ -1279,9 +1304,9 @@
     if (pageTxt) O.push(text({ x: tbx + tbw - 1.8, y: tby + 41.0, s: pageTxt,
       a: { size: FS.tbKey, anchor: 'end', baseline: 'center' } }));
     const tbRows = [
-      [[0, '比  例', '1:' + scale], [1, '日  期', meta.date || ''], [2, '编  制', ''], [3, '货  号', meta.projectNo || '']],
-      [[0, '图  号', meta.drawingNo || ''], [1, '审  核', ''], [2, '体  积', f(cbm, 2) + ' m³'], [3, T.id.replace('号', ' 号'), meta.tag]],
-      [[0, '单  位', 'mm'], [1, '货  重', f(gross, 0) + ' kg'], [2, '件  数', plan.length + ' 件'], [3, '毛重/限', f(utilW, 1) + '%']]
+      [[0, '比  例', '1:' + scale], [1, '日  期', meta.date || ''], [2, '编  制', meta.preparedBy || ''], [3, '货  号', meta.projectNo || '']],
+      [[0, '图  号', meta.drawingNo || ''], [1, '审  核', meta.checkedBy || ''], [2, '体  积', f(cbm, 2) + ' m³'], [3, T.id.replace('号', ' 号'), meta.tag]],
+      [[0, '单  位', 'mm'], [1, '货  重', f(gross, 0) + ' kg'], [2, '件  数', plan.length + ' 件'], [3, '载重利用', f(utilW, 1) + '%']]
     ];
     tbRows.forEach((cells, ri) => cells.forEach(([ci, k, v]) => {
       const left = COLX[ci];
@@ -1334,7 +1359,9 @@ ${O.join('\n')}
 
   /* ===================== 装柜明细表页 (随纸张尺寸自适应) ===================== */
   const TCOLS = [
-    { t: '序号', w: 8, k: 'no' },
+    // 「排列序」只是表内行序(按落位排序), 不是装载顺序 —— 图纸圈号与明细表件号才是唯一权威编号。
+    // 旧版列名「序号」看着像装载顺序, 与件号两套编号并存, 容易误读。
+    { t: '排列序', w: 10, k: 'no' },
     { t: '件号', w: 10, k: 'uid' },
     { t: '品名', w: 34, k: 'name' },
     { t: '规格', w: 20, k: 'spec' },
@@ -1401,6 +1428,9 @@ ${O.join('\n')}
       O.push(t2(TW - TM, TM + 4, meta.project || '', 10, { anchor: 'end', weight: 'bold' }));
       O.push(t2(TM, TM + 12.5, `载具 ${meta.vehName || ''}   货号 ${meta.projectNo || '—'}   日期 ${meta.date || ''}`,
         8.5, { fill: '#333' }));
+      // 编号口径说明: "排列序"是表内行序, 不是装载顺序; 件号才是与图纸圈号一致的权威编号
+      O.push(t2(TM, TM + 20.5, '件号与图纸圈号一致；排列序仅为表内行序，不代表装载顺序',
+        7.5, { fill: '#666' }));
       // 页码: 本柜第 N/M 页 + 全册页序。
       // 一柜明细跨多页时, 各页页眉必须能区分 —— 否则分出来的页看起来完全一样。
       // meta.pageIndex/pageTotal 是"第几柜/共几柜"; 本页在柜内的分页由 p/total 给出。
