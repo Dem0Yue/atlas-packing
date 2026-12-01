@@ -329,10 +329,17 @@
     const types = [];
     document.querySelectorAll('#stackTypes input:checked').forEach(i => types.push(i.value));
     const cogBandRaw = $('kCogBand') ? +$('kCogBand').value : 10;
+    // 0 语义必须逐字段判: 木箱堆码限高 0 = 不限(solver woodHeightOk 的口径),
+    // 叠放重量上限 0 = 完全禁止叠放 —— 两个相邻字段含义相反, 不能都用 || 兜底,
+    // 否则用户填 0 会被吞成默认 2500, 永远表达不了"不限"。
+    const woodRaw = $('kWoodH').value;
+    const woodMax = (woodRaw === '' || woodRaw == null) ? 2500 : Math.max(0, +woodRaw || 0);
+    const stackRaw = $('kStackW').value;
+    const stackLimit = (stackRaw === '' || stackRaw == null) ? 0 : Math.max(0, +stackRaw || 0);
     return {
       stackableTypes: types,
-      stackWeightLimit: +$('kStackW').value || 0,
-      woodStackMax: +$('kWoodH').value || 2500,
+      stackWeightLimit: stackLimit,
+      woodStackMax: woodMax,
       cogBand: (isFinite(cogBandRaw) && cogBandRaw >= 0 ? cogBandRaw : 10) / 100,   // 百分比 → 比例
       centerBlock: $('kCenterBlock').checked,
       centerStack: $('kCenterStack').checked,
@@ -421,6 +428,8 @@
     return {
       project: $('proj').value, projectNo: $('projNo').value, date: $('date').value,
       tag, drawingNo: 'LD-' + tag + '-01', scale: +$('scale').value,
+      preparedBy: $('preparedBy') ? $('preparedBy').value : '',
+      checkedBy: $('checkedBy') ? $('checkedBy').value : '',
       containerName: C.name,
       vehType: C.type,
       vehShort: C.short,
@@ -429,10 +438,56 @@
       sheetIndex: idx || 1, sheetTotal: total || 1
     };
   }
+  /**
+   * 无解原因分流: 旧版一律说"放宽叠放规则/换更大载具", 但零毛重、尺寸超柜这类
+   * 输入问题走的是同一句, 用户完全不知道该改哪 —— 这里按实际原因分类。
+   */
+  function diagnoseNoSolution(rows, C, cons, res) {
+    const reasons = [];
+    const bad = [];
+    rows.forEach((r, i) => {
+      const l = +r.l, w = +r.w, h = +r.h, g = +r.unitGross;
+      const nm = r.name || '未命名';
+      if (!(l > 0 && w > 0 && h > 0)) bad.push(`第 ${i + 1} 行「${nm}」尺寸缺失`);
+      else if (l > C.L || w > C.W || h > C.H) bad.push(`第 ${i + 1} 行「${nm}」尺寸超过${C.type === 'flatbed' ? '车厢' : '柜'}内空`);
+      if (!(g > 0)) bad.push(`第 ${i + 1} 行「${nm}」毛重非正数`);
+      else if (g > C.payload) bad.push(`第 ${i + 1} 行「${nm}」单件毛重超过载重上限`);
+    });
+    if (bad.length) reasons.push({ why: '录入数据本身不合法', fix: bad.slice(0, 6).join('；') });
+    // 体积/重量下界: 需要比当前允许更多的载具
+    const pkg = (res && res.packages) || [];
+    if (pkg.length) {
+      const vol = pkg.reduce((s, p) => s + p.l * p.w * p.h / 1e9, 0);
+      const capV = C.L * C.W * C.H / 1e9;
+      const needV = Math.ceil(vol / capV);
+      const grossSum = pkg.reduce((s, p) => s + p.gross, 0);
+      const needW = Math.ceil(grossSum / C.payload);
+      const need = Math.max(needV, needW);
+      const maxC = cons.maxContainers > 0 ? cons.maxContainers : Infinity;
+      if (need > maxC) {
+        reasons.push({ why: '货物总量超出允许的载具数量',
+          fix: `按体积/重量至少需 ${need} 个载具，当前上限 ${maxC === Infinity ? '不限' : maxC}` });
+      } else if (need > 1) {
+        reasons.push({ why: '单柜装不下全部货物',
+          fix: `按体积/重量至少需 ${need} 个载具（当前载具 ${C.name}）` });
+      }
+      // 单件就超过内空的
+      const over = pkg.filter(p => p.l > C.L || p.w > C.W || p.h > C.H);
+      if (over.length) reasons.push({ why: '有单件超过载具内空',
+        fix: `${over.length} 件的外廓大于 ${C.name} 内空 ${C.L}×${C.W}×${C.H} mm` });
+    }
+    if (!reasons.length) {
+      reasons.push({ why: '在当前约束下几何上装不下',
+        fix: '可尝试：放宽叠放规则、提高叠放重量上限、减小包装尺寸，或换更大规格的载具' });
+    }
+    return reasons;
+  }
   function renderResult(C, cons, res) {
     const V = vehOf(C.type);
     if (!res.best) {
-      toast('在当前约束下<b>无解</b>。可尝试：放宽叠放规则、提高叠放重量上限、减小包装尺寸，或换更大规格的载具。', 'bad');
+      const rs = diagnoseNoSolution(state.rows, C, cons, res);
+      toast('在当前约束下<b>无解</b>。<br>' + rs.map(r =>
+        `· <b>${escHtml(r.why)}</b>：${escHtml(r.fix)}`).join('<br>'), 'bad');
       $('cards').innerHTML = ''; $('sheets').innerHTML = ''; $('altBox').innerHTML = '';
       $('checkBox').innerHTML = ''; $('exportBar').style.display = 'none';
       return;
@@ -448,6 +503,19 @@
     // 成功提示不再重复摘要卡片上的数字 —— 数字看卡片即可, 横幅只说一句
     $('msg').innerHTML = `<div class="msg ok">✓ 已生成方案</div>`;
 
+    // 被丢弃的录入行: 必须在结果区显式列出 —— 少了货却全绿是最贵的错
+    const rej = res.rejected || [];
+    if (rej.length) {
+      $('msg').innerHTML = `<div class="msg bad">⚠ 有 ${rej.length} 行录入未装柜，共 ${res.rejectedCount || 0} 件未装：
+        ${rej.map(r => `第 ${r.rowIndex + 1} 行「${escHtml(r.name)}」${escHtml(r.reason)}`).join('；')}
+        </div>` + $('msg').innerHTML;
+    }
+    // 求解被时限截断: 柜数可能非最优, 必须说明
+    if (res.truncated) {
+      $('msg').innerHTML = `<div class="msg warn">⚠ 本次搜索达到时限，载具数量可能非最优（已找到 ${sol.containers.length} 个）。可减少货物件数后重算。</div>` +
+        $('msg').innerHTML;
+    }
+
     // 摘要卡片只放"全局一眼要看"的量; 分柜明细在下面的分柜指标卡里, 不重复
     $('cards').innerHTML = [
       [V.countLabel, sol.containers.length, '个'],
@@ -455,7 +523,8 @@
       ['总体积', v.toFixed(2), 'm³'],
       ['叠放件数', stackN, stackN === 0 ? '（全平铺）' : '件'],
       [V.util, (usedRatio * 100).toFixed(1), '%'],
-      ['体积利用率', (volRatio * 100).toFixed(1), '%']
+      ['体积利用率', (volRatio * 100).toFixed(1), '%'],
+      ['求解用时', state.dt ? (state.dt / 1000).toFixed(1) : '—', 's']
     ].map(([k, val, u]) =>
       `<div class="card"><div class="k">${k}</div><div class="v">${val}<small>${u}</small></div></div>`).join('');
 
@@ -484,7 +553,7 @@
           const gg = s.containers.reduce((a, c) => a + S.metrics(c, cons).gross, 0);
           const tt = s.containers.reduce((a, c) => a + S.metrics(c, cons).tail, 0);
           return `<tr data-i="${i}" class="${i === state.picked ? 'on' : ''}">
-            <td>方案 ${String.fromCharCode(65 + i)}</td><td>${s.containers.length}</td>
+            <td>方案 ${'①②③④⑤⑥⑦⑧⑨⑩'[i] || (i + 1)}</td><td>${s.containers.length}</td>
             <td>${s.stacked}</td><td>${gg.toFixed(0)}</td><td>${tt.toFixed(0)}</td>
             <td>${i === state.picked ? '<span class="tagpill">当前</span>' : '点击切换'}</td></tr>`;
         }).join('')}</tbody>
@@ -502,11 +571,14 @@
     // 工程图
     $('sheets').innerHTML = '';
     state.svgs = [];
+    state.actualScale = 0;
     sol.containers.forEach((c, ci) => {
+      const meta = sheetMeta(C, c.tag, ci + 1, sol.containers.length);
       const svg = D.drawSheet({
-        container: C, plan: planOf(c), cons,
-        meta: sheetMeta(C, c.tag, ci + 1, sol.containers.length)
+        container: C, plan: planOf(c), cons, meta
       });
+      // draw.js 会把实际出图比例回写进 meta (可能因版面降级而不同于用户请求值)
+      state.actualScale = meta.actualScale || state.actualScale;
       state.svgs.push({ tag: c.tag, svg });
       const m = S.metrics(c, cons);
       const div = document.createElement('div');
@@ -557,10 +629,11 @@
     state.printAreaKey = printAreaKey(sol);
     // 图纸页 (A3 横向原图 420×297)
     sol.containers.forEach((c, ci) => {
+      const meta = sheetMeta(C, c.tag, ci + 1, sol.containers.length);
       const svg = D.drawSheet({
-        container: C, plan: planOf(c), cons,
-        meta: sheetMeta(C, c.tag, ci + 1, sol.containers.length)
+        container: C, plan: planOf(c), cons, meta
       });
+      state.actualScale = meta.actualScale || state.actualScale;
       const d = document.createElement('div');
       d.className = 'printpage sheetpage';
       d.innerHTML = svg;
@@ -673,7 +746,10 @@
     pa.querySelectorAll('.printnote').forEach(n => n.remove());
     const on = $('prScaleNote') && $('prScaleNote').checked;
     if (!on || P.cls === 'pr-A3L') return;
-    const S = Math.max(1, +$('scale').value || 45);
+    // 必须用"实际出图比例", 不能用下拉框里的"用户请求比例" ——
+    // 版面放不下时 draw.js 会自动降级(如 45HQ: 请求 1:45 → 实际 1:50),
+    // 用请求值算出来的缩印比例两个数都会错。
+    const S = Math.max(1, Math.round(state.actualScale || +$('scale').value || 45));
     const factor = P.cls === 'pr-A4L' ? 270 / 420 : 186 / 420;   // 缩印后图纸占位宽 / A3 原宽
     const realS = Math.round(S / factor);
     const note = document.createElement('div');
@@ -910,6 +986,9 @@
       $('msg').innerHTML = '';
     });
     $('btnDemo').addEventListener('click', () => {
+      // 已有录入内容时先确认: 旧版直接覆盖且写回 localStorage, 手滑一下就找不回来了
+      const hasData = state.rows.some(r => r.name || r.l);
+      if (hasData && !confirm('载入演示数据会覆盖当前已录入的货物明细，确定继续？')) return;
       state.rows = DEMO.map(d => Object.assign({}, d));
       if (!$('date').value) $('date').value = todayStr();
       renderRows(); scheduleSave(); solve();
