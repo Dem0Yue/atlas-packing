@@ -370,13 +370,17 @@
   /** 全柜序号映射: 种类键 → 序号(按该种类在清单中首次出现的顺序), 并展开到 uid。
    *  工程图与三维视图必须用同一套号 —— 各自算一遍迟早漂移, 所以只此一处实现。 */
   function kindSeqMap(plan) {
-    const byKind = new Map(), byUid = new Map();
+    const byKind = new Map(), byUid = new Map(), rep = new Map(), qty = new Map();
     (plan || []).forEach(p => {
       const k = kindKeyOf(p);
       if (!byKind.has(k)) byKind.set(k, byKind.size + 1);
       byUid.set(p.pkg.uid, byKind.get(k));
+      const cur = rep.get(k);
+      if (cur === undefined || p.pkg.uid < cur) rep.set(k, p.pkg.uid);
+      qty.set(k, (qty.get(k) || 0) + 1);
     });
-    return { byKind: byKind, byUid: byUid, kinds: byKind.size };
+    // rep: 种类键 → 代表件 uid(最小者, 图上标号就标它); qty: 种类键 → 全柜件数
+    return { byKind: byKind, byUid: byUid, kinds: byKind.size, rep: rep, qty: qty };
   }
   /** 一柜的种类数(= 序号个数) */
   function countKinds(plan) {
@@ -634,23 +638,15 @@
       woodMax: woodStackMaxOf(plan), tailGap: container.L - mx
     };
     // 全柜统一的序号表: 序号 → 种类; 代表件 → 每种 uid 最小的那一件(图上标号就标它)
+    // 编号规则只有 kindSeqMap 一处实现 —— 工程图 / 明细表页 / 三维视图都从它取,
+    // 各自再算一遍迟早漂移(旧版这里、sheetCount、drawSheet 各有一份)。
+    const K = kindSeqMap(plan);
     const seqMap = {};
-    const repSet = {};
-    const seqByKind = new Map(), repByKind = new Map();
-    (plan || []).forEach(p => {
-      const k = kindKeyOf(p);
-      if (!seqByKind.has(k)) seqByKind.set(k, seqByKind.size + 1);
-      const cur = repByKind.get(k);
-      if (cur === undefined || p.pkg.uid < cur) repByKind.set(k, p.pkg.uid);
-    });
-    seqByKind.forEach((no, k) => { repSet[repByKind.get(k)] = true; });
-    plan.forEach(p => { seqMap[p.pkg.uid] = seqByKind.get(kindKeyOf(p)); });
+    (plan || []).forEach(p => { seqMap[p.pkg.uid] = K.byUid.get(p.pkg.uid); });
     // 每个序号的**全柜**件数 —— 图上明细栏的「数量」列必须报全柜数,
     // 否则分区图的「数量 2」与明细表页的「数量 5」会互相打架。
     const kindQty = {};
-    const kindCnt = new Map();
-    plan.forEach(p => { const k = kindKeyOf(p); kindCnt.set(k, (kindCnt.get(k) || 0) + 1); });
-    seqByKind.forEach((no, k) => { kindQty[no] = kindCnt.get(k); });
+    K.byKind.forEach((no, k) => { kindQty[no] = K.qty.get(k); });
     // 整柜口径的比例: 判断"件框在纸上有多小"必须用整柜比例(段图与整柜同一比例)
     const sheetScale = pickScale(container.L, container.W, container.H, +(metaBase.scale || 45), false);
     const out = [];
@@ -725,13 +721,9 @@
   function sheetCount(container, plan, maxSeq, userScale) {
     const segs = planSegments(plan, maxSeq || 60);
     const scale = pickScale(container.L, container.W, container.H, +(userScale || 45), false);
+    const K = kindSeqMap(plan);
     const seqMap = {};
-    const byKind = new Map();
-    (plan || []).forEach(p => {
-      const k = kindKeyOf(p);
-      if (!byKind.has(k)) byKind.set(k, byKind.size + 1);
-      seqMap[p.pkg.uid] = byKind.get(k);
-    });
+    (plan || []).forEach(p => { seqMap[p.pkg.uid] = K.byUid.get(p.pkg.uid); });
     let n = segs.length;
     segs.forEach(sg => { n += detectDetailZones(sg.items, seqMap, scale).length; });
     return n;
@@ -779,14 +771,9 @@
        图上**每个件框都带号**, 同规格重复件标同一个序号(标准的「必要时允许重复标注」);
        逐件起点坐标另由明细表页的坐标表给出。 */
     const KIND_KEY = kindKeyOf;          // 与 planSegments 用同一口径, 避免两处漂移
-    const kindSeq = new Map();          // 种类键 → 序号 (1 起, 按首次出现顺序)
-    const kindRep = new Map();          // 种类键 → 代表件 uid (uid 最小者, 图上标号就标在它身上)
-    plan.forEach(p => {
-      const k = KIND_KEY(p);
-      if (!kindSeq.has(k)) kindSeq.set(k, kindSeq.size + 1);
-      const cur = kindRep.get(k);
-      if (cur === undefined || p.pkg.uid < cur) kindRep.set(k, p.pkg.uid);
-    });
+    const K = kindSeqMap(plan);         // 编号规则只此一处实现(工程图/明细表页/三维视图共用)
+    const kindSeq = K.byKind;           // 种类键 → 序号 (1 起, 按首次出现顺序)
+    const kindRep = K.rep;              // 种类键 → 代表件 uid (uid 最小者, 图上标号就标在它身上)
     // 序号必须全柜统一: 拆成分区图时各段共用同一套号, 否则第 2 段会从 1 重新开始,
     // 与明细表页的序号对不上。调用方(渲染多张图时)用 meta.seqMap/meta.repSet 传入全柜编号。
     const seqMapExt = meta.seqMap || null;
@@ -810,25 +797,9 @@
     const used = blkLen;
     const gzmax = plan.length ? Math.max(...plan.map(p => p.z + p.h)) : 0;
     const stackN = plan.filter(p => p.z > 0).length;
-    let woodMax = 0;
-    (function () {
-      // 木箱堆码总高: 只统计真正叠起来的竖列 (组内 ≥2 件) —— 与求解器 metrics() 同口径
-      const woods = plan.filter(p => p.pkg.packType === '木箱');
-      const par = woods.map((_, i) => i);
-      const find = i => { while (par[i] !== i) { par[i] = par[par[i]]; i = par[i]; } return i; };
-      for (let i = 0; i < woods.length; i++) for (let j = i + 1; j < woods.length; j++) {
-        const a = woods[i], b = woods[j];
-        if (a.x < b.x + b.l && b.x < a.x + a.l && a.y < b.y + b.w && b.y < a.y + a.w) {
-          const ra = find(i), rb = find(j); if (ra !== rb) par[rb] = ra;
-        }
-      }
-      const grp = {};
-      woods.forEach((p, i) => { (grp[find(i)] = grp[find(i)] || []).push(p); });
-      Object.values(grp).forEach(g => {
-        if (g.length < 2) return;
-        woodMax = Math.max(woodMax, Math.max(...g.map(p => p.z + p.h)) - Math.min(...g.map(p => p.z)));
-      });
-    })();
+    // 木箱堆码总高: 只统计真正叠起来的竖列 (组内 ≥2 件) —— 与求解器 metrics() 同口径。
+    // 口径实现只有 woodStackMaxOf 一处(旧版这里另抄了一份并查集)。
+    const woodMax = woodStackMaxOf(plan);
 
     /* ---------- 全柜统计口径 ----------
        单柜序号(种类)过多时, 一张图只画柜内一段(见 planSegments)。
@@ -1960,7 +1931,8 @@
           // 任何一列都不得越过本列右边界压到相邻列 —— 兜底: 超出则截断并加省略号
           const safe = (c.k === 'name' || c.k === 'size' || c.k === 'pos')
             ? txt : ellipsize(txt, maxW, fsTbl);
-          O.push(text({ x: xs2[i] + 1.1, y: y - rowH / 2, s: safe,
+          // 空单元格不出空 <text>: 空标签是死输出, 还会让「图上有几个文字」的统计口径变脏
+          if (safe !== '') O.push(text({ x: xs2[i] + 1.1, y: y - rowH / 2, s: safe,
             a: { size: fsTbl, weight: isTot ? 'bold' : null, baseline: 'center' } }));
         });
         y -= rowH;
