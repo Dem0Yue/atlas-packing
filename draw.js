@@ -2107,7 +2107,8 @@
       const avail = COLX[i + 1] - vx - 1.0;
       let fs = FS.tbValBig;
       while (fs > 7 && textW(String(v), fs) > avail) fs -= 0.5;
-      const s = (fs >= FS.tbValBig) ? ellipsize(String(v), avail, FS.tbValBig) : String(v);
+      // 即便降到 7pt 仍放不下(极端长值), 也要截断, 否则会压到右侧列
+      const s = (textW(String(v), fs) <= avail) ? String(v) : ellipsize(String(v), avail, fs);
       O.push(text({ x: left + 1.6, y: tby + 4.8, s: k, a: { size: FS.tbKey, baseline: 'center' } }));
       O.push(text({ x: vx, y: tby + 4.8, s, a: { size: fs, weight: 'bold', baseline: 'center' } }));
     });
