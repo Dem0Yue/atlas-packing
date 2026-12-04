@@ -51,6 +51,12 @@
   /* ------------------------------ 版面常量 ------------------------------ */
   /** 单柜序号(种类)数的图面可读上限: 超过后序号只能定位、认不出号, 说明栏会提示以明细表为准 */
   const LABEL_READABLE_MAX = 60;
+  /* 单张 A3 上允许的**件数**上限 —— 决定"这张图还能不能标清"的真正上限。
+     图上每个件都要一个圈号, 圈号直径 3.5~6.6 mm; 件数越多, 圈号越挤, 叠压越严重。
+     超过此数就沿柜长拆成多张图 (planSegments), 每张图件数回到上限内。
+     60 件/张 是按"每件一个圈号、圈号直径约 5 mm、图面宽度 356 mm"估的:
+     沿柜长方向排 60 个圈号约需 300 mm, 加上引出标注的余量, 已接近满页。 */
+  const PIECES_PER_SHEET_MAX = 60;
   const L = {
     frameL: 25, frameR: 410, frameT: 287, frameB: 10,   // 图框内边界
     bindL: 25,                                          // 装订边
@@ -373,7 +379,14 @@
     const items = (plan || []).slice();
     if (!items.length) return [];
     const limit = Math.max(1, maxKinds || 60);
-    if (countKinds(items) <= limit) {
+    /* 拆图判据有两个, 谁先到谁拆:
+       ① 种类数 ≤ limit —— 序号位数(圈径)由此确定, 种类多了圈就变粗;
+       ② 件数 ≤ PIECES_PER_SHEET_MAX —— 图上**每个件都要一个圈号**,
+          一张图上圈号总数 = 件数。圈号直径 3.5~6.6 mm, 挤在一起必然叠压,
+          故真正决定"这张图还能不能标清"的是件数, 不是种类数。
+          (早期只按种类数拆: 同种 60 件只画 18 个号, 大量箱体在图上无号。) */
+    const piecesLimit = PIECES_PER_SHEET_MAX;
+    if (countKinds(items) <= limit && items.length <= piecesLimit) {
       return [{ items: items, x0: Math.min(...items.map(p => p.x)),
                 x1: Math.max(...items.map(p => p.x + p.l)), kinds: countKinds(items) }];
     }
@@ -382,7 +395,9 @@
     let cur = [], kinds = new Set();
     sorted.forEach(p => {
       const k = kindKeyOf(p);
-      if (!kinds.has(k) && cur.length && kinds.size >= limit) {
+      const overKinds = !kinds.has(k) && cur.length && kinds.size >= limit;
+      const overPieces = cur.length && cur.length >= piecesLimit;
+      if (overKinds || overPieces) {
         segs.push(cur); cur = []; kinds = new Set();
       }
       cur.push(p); kinds.add(k);
@@ -886,6 +901,7 @@
     // 反而会被误当成全柜重心(全柜重心在主图上)。
     const cogPt = (tw > 0 && !DETAIL) ? { x: planX + cogX * S, y: planBot + cogY * S, r: 4.6 } : null;
     const planTexts = [];                                   // 俯视图已排文字的包围盒
+    const namedKinds = new Set();                           // 已写过品名的序号组合(同种只写一次品名)
     const unlabeled = [];                                   // 俯视图排不下件号的件(进索引表)
     const clashLabels = [];                                 // 实在避不开、件号与邻号局部叠压的件
     const labelRecs = [];                                   // 全部件号定位结果(最后统一出图并做冲突修复)
@@ -938,8 +954,8 @@
       !(x1 <= r.x0 || x0 >= r.x1 || y1 <= r.y0 || y0 >= r.y1));
     /* 引出标注(乐高说明书式): 件框边锚点 → 45° 斜线 → 水平段 → 圈号。
        斜线长 / 水平段长逐档加大, 圈号落在水平段末端之外, 引线指向所属件。 */
-    const LEADER_L = [2.2, 3.6, 5.0];                       // 斜线段长度(mm)
-    const LEADER_S = [1.4, 2.6];                             // 水平段长度(mm)
+    const LEADER_L = [2.2, 3.0, 3.6, 4.4, 5.0, 6.0, 7.2];   // 斜线段长度(mm)
+    const LEADER_S = [1.4, 2.0, 2.6, 3.4];                    // 水平段长度(mm)
     const leaderCands = (X, Y, W, H, g) => {
       const out = [];
       const mk = (ax, ay, dx, dy, L, S) => {
@@ -948,7 +964,9 @@
         out.push({ cx: dx < 0 ? hx - g.w / 2 : hx + g.w / 2, cy: ey,
                    seg: [[ax, ay], [ex, ey], [hx, ey]] });
       };
-      const ts = [0.5, 0.3, 0.7];
+      /* 锚点取 7 档: 密集工况下相邻件的引出位高度重叠, 锚点太少就会撞在一起
+         (实测 vTiny_A-4 圈圈叠压 9 对, 圆心距最小仅 1.37 mm)。 */
+      const ts = [0.5, 0.2, 0.35, 0.65, 0.8, 0.1, 0.9];
       for (const L of LEADER_L) for (const S of LEADER_S) {
         ts.forEach(t => {                                    // 左右侧锚点
           const ay = Y + H * t;
@@ -1007,18 +1025,31 @@
       const hits = (x0, x1, y0, y1) => cogHit(x0, x1, y0, y1);
       // 局部放大区: 主图上只画件框, 圈号改到局部放大图去标 ——
       // 件框比圈号还小的时候, 在主图上怎么排都是一团叠压, 属物理上不可能清晰。
-      if (inZone) return;
-      // 序号: 只标代表件 —— 每个种类全图只标一次 (GB/T 4458.4「相同件只编一个序号」)。
-      // 本组若没有代表件(同种箱体的其它件), 不标号也不标品名, 靠明细表坐标定位。
-      const seqs = items.filter(isRep).map(seqOf);
+      if (inZone) {
+        // 埋点: 该件被移交到局部放大图, 号在放大图上标 —— 覆盖率核对时不算漏标
+        (meta.deferredCover || (meta.deferredCover = [])).push(
+          items.map(p => p.pkg.uid));
+        return;
+      }
+      /* 序号: 每个件都标 —— 不再只标「代表件」。
+         GB/T 4458.4 前半句「相同零、部件只编一个序号」管的是**明细栏**的编号口径
+         (一个种类一行, 数量另列); 后半句「必要时多处出现的相同零、部件允许重复标注」
+         管的是**图面**: 同一个序号可以在多处重复写出。
+         早期只标全局代表件, 于是同种规格的其它件在图上一个号都没有 ——
+         读图的人看到大片无号箱体, 根本认不出是哪一件 (实测 container_A 俯视
+         43 个件框只有 18 个号)。故改为: 每个件框都带号, 同种重复标同一个号。 */
+      const seqs = [...new Set(items.map(seqOf))].sort((a, b) => a - b);
       const badges = badgeOf(seqs);
       const label = seqs.join('+');                          // 说明栏/索引用
       const bg = badgeGroup(badges);                         // 圈号组占位尺寸
       const fits = (x0, x1, y0, y1) =>
         x0 >= X + 0.2 && x1 <= X + W - 0.2 && y0 >= Y + 0.2 && y1 <= Y + H - 0.2;
-      // 品名先排, 件号再避让 —— 两者不得叠字, 也都不得压在角标/重心上
+      // 品名先排, 件号再避让 —— 两者不得叠字, 也都不得压在角标/重心上。
+      // 品名仍只在**该种第一次出现**的件框上写: 同一个名字重复写满全图既密又无信息量。
       let nameBox = null;
-      if (seqs.length && W >= 22 && H >= 11) {
+      const nmKey = seqs.join('+');
+      const firstOfKind = !namedKinds.has(nmKey);
+      if (firstOfKind && seqs.length && W >= 22 && H >= 11) {
         const nm = ellipsize(items[0].pkg.name || '', W - 2.0, FS.name);
         const nw = textW(nm || '', FS.name), nh = mm(FS.name) / 2;
         if (nm && nw <= W - 1.6) {
@@ -1032,6 +1063,7 @@
             O.push(text({ x: X + W / 2, y: ny, s: nm,
               a: { size: FS.name, anchor: 'middle', baseline: 'center', bbox: true, bboxW: 1.7 } }));
             nameBox = bb; planTexts.push(bb);
+            namedKinds.add(nmKey);
             break;
           }
         }
@@ -1046,6 +1078,16 @@
       const bgFree = (b) => !planTexts.some(q => q.lbl
         ? lblHit(b.x0, b.x1, b.y0, b.y1, q, BADGE_GAP)
         : nameHit(b.x0, b.x1, b.y0, b.y1, q, BADGE_GAP));
+      /* 圈与圈的**圆心距**判定: 引出号的水平段很短, 相邻两件的引出号挨在一起时,
+         外接框可能不重叠, 但两个圈在视觉上已经压住 (实测 vTiny_A-1 叠压 11 对,
+         圆心距 3.08 mm < 直径和 4.00 mm)。
+         故凡本组是圈号, 候选位还须与已排圈号满足: 圆心距 >= 半径和 + 余量。 */
+      const bgR = Math.max(bg.w, bg.h) / 2;              // 组内最大圈半径
+      const bgCircleFree = (cx, cy) => !planTexts.some(q => {
+        if (!q.lbl || !q.badgeR) return false;
+        const d = Math.hypot(q.cx - cx, q.cy - cy);
+        return d < (bgR + q.badgeR) - 0.05;
+      });
       const inCands = [];
       {
         const cx0 = X + W / 2, cy0 = Y + H / 2;
@@ -1062,6 +1104,7 @@
         if (cogHit(b.x0, b.x1, b.y0, b.y1)) continue;
         if (markHit(b.x0, b.x1, b.y0, b.y1)) continue;   // 避开局部放大区索引圈
         if (!bgFree(b)) continue;
+        if (!bgCircleFree(cd.cx, cd.cy)) continue;        // 圈与圈不许叠压
         lab = { kind: 'in', cd, box: b };
         break;
       }
@@ -1074,6 +1117,7 @@
           if (b.y0 < planBot + 0.4 || b.y1 > planTop - 0.4) continue;
           if (cogHit(b.x0, b.x1, b.y0, b.y1)) continue;
           if (markHit(b.x0, b.x1, b.y0, b.y1)) continue;   // 避开局部放大区索引圈
+          if (!bgCircleFree(cd.cx, cd.cy)) continue;        // 圈与圈不许叠压
           const conf = conflictArea(b.x0, b.x1, b.y0, b.y1, BADGE_GAP);
           const over = cargoOverlapArea(b);
           const sc = conf * 1000 + over;
@@ -1090,6 +1134,7 @@
         for (const dy of dys) {
           const b = bgBox(cxo, Y + H / 2 + dy);
           if (markHit(b.x0, b.x1, b.y0, b.y1)) continue;   // 兜底位也不能压住索引圈
+          if (!bgCircleFree(cxo, Y + H / 2 + dy)) continue; // 兜底位也不能压住别的圈
           const conf = conflictArea(b.x0, b.x1, b.y0, b.y1, BADGE_GAP);
           if (conf < cyoConf) { cyoConf = conf; cyo = Y + H / 2 + dy; }
           if (conf === 0) break;
@@ -1101,9 +1146,12 @@
       // 件号只定位、最后统一出图: 这样才能在全部件号定位后做一轮"冲突修复",
       // 把仍与邻号相压的件号挪到别的候选位 —— 逐个就地排版必然出现"后放的号把先放的号挤掉"。
       const rec = { kind: lab.kind, cd: lab.cd, box: lab.box, seg: lab.cd.seg || null,
-                    X, Y, W, H, label, badges, halo: BADGE_GAP };
+                    X, Y, W, H, label, badges, halo: BADGE_GAP,
+                    // 埋点: 该件框的 uid 与它拿到的序号 —— 供 check_coverage 核对覆盖率
+                    uids: items.map(p => p.pkg.uid), seqs: seqs.slice() };
       labelRecs.push(rec);
-      planTexts.push({ x0: lab.box.x0, x1: lab.box.x1, y0: lab.box.y0, y1: lab.box.y1, lbl: true, halo: BADGE_GAP, rec });
+      planTexts.push({ x0: lab.box.x0, x1: lab.box.x1, y0: lab.box.y0, y1: lab.box.y1, lbl: true, halo: BADGE_GAP, rec,
+                        cx: lab.cd.cx, cy: lab.cd.cy, badgeR: bgR });
     });
 
     /* ============ 件号冲突修复 ============
@@ -1122,17 +1170,37 @@
         ix = Math.min(box.x1 + mo, b.x1 + mb) - Math.max(box.x0 - mo, b.x0 - mb);
         iy = Math.min(box.y1 + mo, b.y1 + mb) - Math.max(box.y0 - mo, b.y0 - mb);
         if (ix > 0 && iy > 0) t += ix * iy;
+        /* 圈与圈的叠压必须单独算: 外接框对"横向并排的多个圈"不准确
+           (框很宽但圈心其实分得很开), 而两个圈真的压住时外接框又不一定相交。
+           判据: 圆心距 < 两者半径和 ⇒ 判为叠压。 */
+        if (b.lbl && b.badgeR) {
+          const rRec = Math.max(box.x1 - box.x0, box.y1 - box.y0) / 2;
+          const d = Math.hypot(b.cx - (box.x0 + box.x1) / 2, b.cy - (box.y0 + box.y1) / 2);
+          if (d < rRec + b.badgeR - 0.05) t += (rRec + b.badgeR - d) * 10;
+        }
       }
       return t;
     };
     const applyMove = (rec, kind, cd, b, seg) => {
       rec.kind = kind; rec.cd = cd; rec.box = b; rec.seg = seg;
       const ent = planTexts.find(x => x.rec === rec);
-      if (ent) { ent.x0 = b.x0; ent.x1 = b.x1; ent.y0 = b.y0; ent.y1 = b.y1; }
+      if (ent) {
+        ent.x0 = b.x0; ent.x1 = b.x1; ent.y0 = b.y0; ent.y1 = b.y1;
+        // 圆心/半径同步更新 —— 否则后续的"圈与圈圆心距"判定用的是旧位置
+        ent.cx = cd.cx; ent.cy = cd.cy;
+        ent.badgeR = Math.max(b.x1 - b.x0, b.y1 - b.y0) / 2;
+      }
     };
     const tryMove = (rec) => {
       const g = badgeGroup(rec.badges);
       const boxOf = (cx, cy) => ({ x0: cx - g.w / 2, x1: cx + g.w / 2, y0: cy - g.h / 2, y1: cy + g.h / 2 });
+      // 移动后同样不得与别的圈叠压(圆心距 >= 半径和)
+      const rThis = Math.max(g.w, g.h) / 2;
+      const circleFreeAt = (cx, cy) => !planTexts.some(q => {
+        if (!q.lbl || !q.badgeR || q.rec === rec) return false;
+        const d = Math.hypot(q.cx - cx, q.cy - cy);
+        return d < (rThis + q.badgeR) - 0.05;
+      });
       const cx0 = rec.X + rec.W / 2, cy0 = rec.Y + rec.H / 2;
       const ins = [
         { cx: cx0, cy: cy0 }, { cx: cx0, cy: cy0 + 3.8 }, { cx: cx0, cy: cy0 - 3.8 },
@@ -1151,6 +1219,7 @@
                 b.y0 >= rec.Y + 0.2 && b.y1 <= rec.Y + rec.H - 0.2)) continue;
           if (cogHit(b.x0, b.x1, b.y0, b.y1)) continue;
           if (markHit(b.x0, b.x1, b.y0, b.y1)) continue;
+          if (!circleFreeAt(cd.cx, cd.cy)) continue;
           if (conflictWithOthers(rec, b) > 0) continue;
           applyMove(rec, 'in', cd, b, null);
           return true;
@@ -1161,6 +1230,7 @@
           if (b.y0 < planBot + 0.4 || b.y1 > planTop - 0.4) continue;
           if (cogHit(b.x0, b.x1, b.y0, b.y1)) continue;
           if (markHit(b.x0, b.x1, b.y0, b.y1)) continue;
+          if (!circleFreeAt(cd.cx, cd.cy)) continue;
           if (!allowCargo && cargoOverlapArea(b) > 0) continue;
           if (conflictWithOthers(rec, b) > 0) continue;
           applyMove(rec, 'lead', cd, b, cd.seg);
@@ -1174,6 +1244,16 @@
       .filter(o => o.c > 0).sort((a, b) => b.c - a.c);
     let moved = 0;
     conflicted.forEach(o => { if (tryMove(o.r)) moved++; });
+    // 第一轮修完仍叠压的, 再修一轮: 第一轮挪动会改变彼此的位置关系,
+    // 修好的号可能又把别的号挤到叠压位(实测 vTiny_A-1: 一轮后仍叠压 5 对)。
+    for (let pass = 0; pass < 3; pass++) {
+      const again = labelRecs.map(r => ({ r, c: conflictWithOthers(r, r.box) }))
+        .filter(o => o.c > 0).sort((a, b) => b.c - a.c);
+      if (!again.length) break;
+      let fixed = 0;
+      again.forEach(o => { if (tryMove(o.r)) fixed++; });
+      if (!fixed) break;
+    }
     // 挪不动的记入说明栏(件号不丢, 只是局部叠压)
     clashLabels.length = 0;
     labelRecs.forEach(r => { if (conflictWithOthers(r, r.box) > 0) clashLabels.push(r.label); });
@@ -1188,6 +1268,10 @@
         }
       }
       drawBadges(O, rec.badges, rec.cd.cx, rec.cd.cy, rec.kind !== 'in');
+      // 埋点: 记录"这个件框拿到了号" —— 覆盖率门槛的数据源
+      (meta.labelCover || (meta.labelCover = [])).push({
+        uids: rec.uids, seqs: rec.seqs, kind: rec.kind
+      });
     });
 
 
@@ -1231,6 +1315,8 @@
         if (y0 < planBot + 0.4 || y1 > planTop - 0.4) continue;
         // 按「字形 + 白描边」的实际占位判定(与 check_overlap.py 同口径)
         if (planTexts.some(b => lblHit(x0, x1, y0, y1, b, 1.7))) continue;
+        // 也要避开局部放大区的索引圈(实测 vTiny_A-2: 「重心」压住索引圈「D」)
+        if (markHit(x0, x1, y0, y1)) continue;
         gp = c; break;
       }
       // 无处安放时**不画文字** —— 旧版兜底硬塞到第一个候选位, 必然压住件号。
@@ -1297,8 +1383,11 @@
       secBars.push({ z: Z, top: Z + H, gi });
       secVLines.push({ x: X, gi }, { x: X + W, gi });
       secBoxes.push({ X, Z, W, H, gi, area: W * H });
-      // 序号只标代表件 (GB/T 4458.4「相同件只编一个序号」); 同种其余箱体不标
-      const seqs = items.filter(isRep).map(seqOf);
+      /* 序号: 该投影组内**实际出现**的种类都标出来, 不只标"代表件"。
+         纵剖面里一格 = 同 x 同长度的一组件(沿宽度方向投影后叠在一起),
+         若只取"全局代表件", 代表件恰好落在别组时, 这一格就一个号都没有 ——
+         图上出现大片无号箱体。改为取组内实际出现的种类, 每个可见箱格都有号。 */
+      const seqs = [...new Set(items.map(seqOf))].sort((a, b) => a - b);
       const badges = badgeOf(seqs);
       const bgS = badgeGroup(badges);
       if (seqs.length && bgS.w <= W - 1.0 && bgS.h <= H - 1.0)
@@ -1310,11 +1399,20 @@
        ③ 尽量不压箱体边线 —— 纵剖面里不同横向位置的箱体会投影重叠, 别的箱体的竖边线
           常正好落在本箱体中心, 故候选位加横向偏移; 边线碰撞按光晕外扩后计算,
           并跳过自身箱体的边线; 实在避不开时保件号(轻微压线优于丢件号)。 */
-    const secHits = (x, y, w, hh, m) => secPlaced.some(q => {
-      const hx = w / 2 + m + q.w / 2 + q.m;                  // 横向: 字形宽 + 两侧白描边
-      const hy = hh + m + q.hh + q.m;                        // 纵向: 字高折半 + 白描边
-      return Math.abs(q.x - x) < hx && Math.abs(q.y - y) < hy;
-    });
+    /* 圈号互斥必须按**圆的外接框**判, 不能按字形宽高:
+       2 位圈号的数字字形宽只有约 2.3 mm, 但圈径 4.5 mm ——
+       按字形判"不重叠"的两个号, 圈却实打实压在一起 (实测 vTiny_A-1 圈圈叠压 11 对)。
+       圈号组是横向并排的多个圆, 故互斥判定一律取**最大圆半径**作各向同性半径:
+       任一方向上两个组的中心距 >= 各自最大半径之和, 才算不叠压。 */
+    const secHits = (x, y, w, hh, m) => {
+      const r1 = Math.max(w, hh * 2) / 2;
+      return secPlaced.some(q => {
+        const r2 = Math.max(q.w, q.hh * 2) / 2;
+        const hx = r1 + m + r2 + q.m;
+        const hy = r1 + m + r2 + q.m;
+        return Math.abs(q.x - x) < hx && Math.abs(q.y - y) < hy;
+      });
+    };
     const lineScore = (c, x, y, w, hh, m) => {
       let n = 0;
       const hw = w / 2 + m, hh2 = hh + m;                     // 白描边外扩后的实际占位
@@ -1435,10 +1533,18 @@
       const hitsOtherBox = (b, uid) => secRects.some(r => r.uid !== uid &&
         b.x1 > r.x + 0.05 && r.x + r.w > b.x0 + 0.05 &&
         b.y1 > r.y + 0.05 && r.y + r.h > b.y0 + 0.05);
+      /* 断面上每个**可见箱格**都要有号。
+         断面是 x 向切片: 同一 (y,z) 位置的件在图上完全重合, 那只需标一次;
+         但不同 (y,z) 位置的同种件各自是一个可见箱格, 也都要标出来 ——
+         早期只标"全局代表件", 于是断面上大片箱格无号。
+         故按 (y,z,w,h) 去重: 每个可见箱格标一次, 同种件在不同位置重复标同一号。 */
+      const seenCell = new Set();
       items.forEach(p => {
         const X = xs + p.y * S, Z = bot + p.z * S, W = p.w * S, H = p.h * S;
         hatchedBox(O, X, Z, W, H, hatchOf(p.pkg), 'cx');
-        if (!isRep(p)) return;                          // 同种其余箱体不标号
+        const cellKey = [f(p.y, 1), f(p.z, 1), f(p.w, 1), f(p.h, 1)].join('_');
+        if (seenCell.has(cellKey)) return;               // 与前面某件完全重合 → 不重复标
+        seenCell.add(cellKey);
         if (inZoneItem(p)) return;                      // 放大区的件: 圈号在放大图上标
         const badges = badgeOf([seqOf(p)]);
         const g = badgeGroup(badges);
