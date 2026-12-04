@@ -57,6 +57,13 @@
      60 件/张 是按"每件一个圈号、圈号直径约 5 mm、图面宽度 356 mm"估的:
      沿柜长方向排 60 个圈号约需 300 mm, 加上引出标注的余量, 已接近满页。 */
   const PIECES_PER_SHEET_MAX = 60;
+  /* 图框分区标记 (GB/T 14689 的「图框分区代号」: 横向 1~8 区、纵向 A~D 区,
+     供多张图纸互相引用, 如「见 C3」)。
+     属于**可选**约定, 不是强制条款; 且它画在图框外的页边距里,
+     在屏幕上会让整张图看着「最外面一圈刻度」, 反而干扰读图。
+     本工具的图纸靠图号(LD-A-01 / -DA)互相引用, 不靠分区代号,
+     故默认关闭; 需要时把这里改成 true 即可恢复。 */
+  const FRAME_ZONE_MARKS = false;
   const L = {
     frameL: 25, frameR: 410, frameT: 287, frameB: 10,   // 图框内边界
     bindL: 25,                                          // 装订边
@@ -758,7 +765,8 @@
          · 序号应与明细栏中的序号一致。
        旧版给每个物理箱一个号(uid), 与「相同件只编一号」相抵触, 且件数一多图面必然糊。
        现改为按种类编号: 种类键 = 品名 + 规格 + 包装 + 毛重 + 长宽高(长宽取小/大, 旋转不拆类)。
-       图上每个种类只标一次(标在 uid 最小的那件上), 其余同种箱体靠明细表的坐标定位。 */
+       图上**每个件框都带号**, 同规格重复件标同一个序号(标准的「必要时允许重复标注」);
+       逐件起点坐标另由明细表页的坐标表给出。 */
     const KIND_KEY = kindKeyOf;          // 与 planSegments 用同一口径, 避免两处漂移
     const kindSeq = new Map();          // 种类键 → 序号 (1 起, 按首次出现顺序)
     const kindRep = new Map();          // 种类键 → 代表件 uid (uid 最小者, 图上标号就标在它身上)
@@ -866,8 +874,8 @@
     O.push(rect({ x: 0, y: 0, w: PW, h: PH, a: { fill: '#fff', stroke: '#000', sw: 1.8 } }));
     O.push(rect({ x: L.bindL, y: 10, w: PW - 10 - L.bindL, h: PH - 20, a: { stroke: '#000', sw: 0.9 } }));
     // 分区标记 (GB/T 14689): 横向 1~8 区画在图框上边外侧, 纵向 A~D 区画在左侧装订边内 ——
-    // 便于图纸互相引用 (如"见 C3")。
-    {
+    // 便于图纸互相引用 (如"见 C3")。默认关闭(见 FRAME_ZONE_MARKS)。
+    if (FRAME_ZONE_MARKS) {
       const fx = L.bindL, fw = PW - 10 - L.bindL, fy = 10, fh = PH - 20;
       const zoneCol = 8, zoneRow = 4;
       for (let i = 1; i < zoneCol; i++) {
@@ -1741,9 +1749,9 @@
        「相同零、部件只编一个序号, 数量填明细栏」严格对应。 */
     const COLS = [
       { k: 'no', t: '序号', w: 10 },
-      { k: 'name', t: '品名 / 规格', w: 48 },
+      { k: 'name', t: '品名 / 规格', w: 56 },
       { k: 'pack', t: '包装', w: 12 },
-      { k: 'size', t: '长×宽×高 (mm)', w: 32 },
+      { k: 'size', t: '长×宽×高 (mm)', w: 26 },
       { k: 'qty', t: '数量', w: 11 },
       { k: 'gross', t: '单毛重 kg', w: 15 },
       { k: 'vol', t: '体积 m³', w: 13 },
@@ -1753,8 +1761,8 @@
     // 序号列必须放得下最长序号 —— 截断后既认不出是哪种, 又会溢出压到相邻品名列上。
     const NARROW = [
       { k: 'no', t: '序号', w: 10 },
-      { k: 'name', t: '品名 / 规格', w: 28 },
-      { k: 'size', t: '长×宽×高', w: 24 },
+      { k: 'name', t: '品名 / 规格', w: 34 },
+      { k: 'size', t: '长×宽×高', w: 21 },
       { k: 'qty', t: '数量', w: 10 },
       { k: 'pos', t: '首件起点 x/y/z', w: 26 }
     ];
@@ -1856,14 +1864,19 @@
       });
       const iName = cols.findIndex(c => c.k === 'name');
       const iSize = cols.findIndex(c => c.k === 'size');
-      const NAME_MIN = 13, SIZE_MIN = 12;           // 可截断两列的最低宽度(mm)
+      const NAME_MIN = 14, SIZE_MIN = 13;           // 可截断两列的最低宽度(mm)
       const mustFixed = cols.reduce((s, c, i) => s + (c.k === 'name' || c.k === 'size' ? 0 : want[i]), 0);
       const rest = bw - mustFixed;                  // 可分配给品名列与尺寸列的宽度
-      // 品名列优先(它是"这是哪种件"的唯一线索), 尺寸列拿剩余; 都不给够时按需求比例分配
-      const wantName = Math.max(NAME_MIN, Math.min(want[iName], 26));
-      let nameW = Math.max(NAME_MIN, Math.min(wantName, rest - SIZE_MIN));
-      let sizeW = rest - nameW;
-      if (sizeW < SIZE_MIN) { sizeW = Math.max(0, rest - NAME_MIN); nameW = rest - sizeW; }
+      /* 分配原则(2026-12-05 改):
+         「长×宽×高」只放 "1060×1280×700" 这种定长数字, 实际占位窄 ——
+         旧版把两列的余量几乎全给了尺寸列, 于是品名列被压到 26 mm 截断成
+         「EPE 缓冲材料 EPE-…」(实测截图即如此)。
+         现在: 尺寸列只按「表头实测宽」给够, 余下的全给品名列(它是"这是哪种件"
+         的唯一线索)。品名列仍可被截断(全量数据在明细表页), 但尽量显示完整。 */
+      const sizeNeed = Math.max(SIZE_MIN, want[iSize]);
+      let sizeW = Math.min(sizeNeed, Math.max(SIZE_MIN, rest - NAME_MIN));
+      let nameW = rest - sizeW;
+      if (nameW < NAME_MIN) { nameW = NAME_MIN; sizeW = Math.max(0, rest - NAME_MIN); }
       cols = cols.map((c, i) => {
         let w = want[i];
         if (c.k === 'name') w = nameW;
@@ -1872,14 +1885,37 @@
       });
     }
     if (blocks === 1) {
-      // 单块宽表还有余量 → 把「起点 x/y/z」列按实测宽度加宽, 保证坐标永不截断
+      // 单块宽表还有余量 → 按优先级分给三列:
+      //   ①「起点 x/y/z」补足 —— 坐标被截断 = 现场定位信息丢失, 最严重;
+      //   ②「长×宽×高」补足 —— 合计行的「占柜长 877 / 12032」也在这列,
+      //     截成「占柜长 877 / 120…」会让人误读柜长;
+      //   ③「品名 / 规格」拿最后的余量 —— 名称要尽量看得全, 但可被截断
+      //     (全量名称在明细表页), 优先级低于前两者。
+      const iname = cols.findIndex(c => c.k === 'name');
+      const isize = cols.findIndex(c => c.k === 'size');
       const ip = cols.findIndex(c => c.k === 'pos');
+      let slack = availW - cols.reduce((s, c) => s + c.w, 0);
+      const grow = (idx, need) => {
+        if (idx < 0 || slack <= 0) return;
+        const add = Math.max(0, Math.min(need - cols[idx].w, slack));
+        cols[idx].w = f(cols[idx].w + add, 2);
+        slack -= add;
+      };
       if (ip >= 0) {
         let need = 0;
         for (const r of rowsAll) need = Math.max(need, textWa(String(r.pos || ''), fsTbl) * 1.03);
-        need += 2.6;
-        const slack = availW - cols.reduce((s, c) => s + c.w, 0);
-        cols[ip].w = f(cols[ip].w + Math.max(0, Math.min(need - cols[ip].w, slack)), 2);
+        grow(ip, need + 2.6);
+      }
+      if (isize >= 0) {
+        let need = 0;
+        for (const r of rowsAll) need = Math.max(need, textWa(String(r.size || ''), fsTbl) * 1.03);
+        need = Math.max(need, textWa(String(totalRow.size || ''), fsTbl) * 1.03);
+        grow(isize, need + 2.6);
+      }
+      if (iname >= 0) {
+        let need = 0;
+        for (const r of rowsAll) need = Math.max(need, textWa(String(r.name || ''), fsTbl) * 1.03);
+        grow(iname, need + 2.6);
       }
     }
     const blkW = blocks === 1 ? cols.reduce((s, c) => s + c.w, 0)
@@ -1947,7 +1983,7 @@
       `1. ${shortName} 长×宽×高 ${CL}×${CW}×${CH} mm，载重 ${C.payload} kg；${T.gross} ${f(gross, 0)} kg。`,
       `2. 纵向合成重心偏中线 ${f(cogXOff, 0)} mm（容差 ±${f(cogBand, 0)} mm，${cogXOk ? '合格' : '超差'}）；横向偏心 ${f(cogY - CW / 2, 0)} mm。`,
       `3. 圈内数字为序号，按规格种类编号（GB/T 4458.4：规格相同的箱体只编一个序号，数量见明细表）；` +
-      `同种箱体图上只标一次，其余各件的起点坐标见明细表页坐标表；明细栏「数量」为该序号的全柜件数；` +
+      `同种箱体在图上重复标同一序号，明细栏「数量」为该序号的全柜件数，逐件起点坐标见明细表页坐标表；` +
       `圈号带引出线时，斜线加水平段指向所属件。`,
       // 坐标起算约定: 明细表直接给起点 x/y/z, 但 Y 从近侧还是远侧起算、Z 从底板还是货面起算,
       // 图上不写清楚, 现场照着装很容易把 Y 方向镜像一整条。
