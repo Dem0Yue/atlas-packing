@@ -1,0 +1,821 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="420mm" height="297mm" viewBox="0 0 420 297">
+<defs>
+  <pattern id="hIron" width="1.6" height="1.6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+    <line x1="0" y1="0" x2="0" y2="1.6" stroke="#000" stroke-width="0.35"/></pattern>
+  <pattern id="hWood" width="1.6" height="1.6" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
+    <line x1="0" y1="0" x2="0" y2="1.6" stroke="#000" stroke-width="0.35"/></pattern>
+  <pattern id="hFrame" width="1.8" height="1.8" patternUnits="userSpaceOnUse">
+    <path d="M0,0 L1.8,1.8 M1.8,0 L0,1.8" stroke="#000" stroke-width="0.3"/></pattern>
+  <marker id="arrowBlue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+    <path d="M0,0 L10,5 L0,10 z" fill="#2c3e50"/></marker>
+</defs>
+<rect x="0" y="0" width="420" height="297" fill="#fff" stroke="#000" stroke-width="1.8"/>
+<rect x="25" y="10" width="385" height="277" fill="none" stroke="#000" stroke-width="0.9"/>
+<line x1="73.13" y1="10" x2="73.13" y2="7.8" stroke="#000" stroke-width="0.35"/>
+<text x="73.13" y="6.4" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="middle" dominant-baseline="alphabetic">1</text>
+<line x1="121.25" y1="10" x2="121.25" y2="7.8" stroke="#000" stroke-width="0.35"/>
+<text x="121.25" y="6.4" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="middle" dominant-baseline="alphabetic">2</text>
+<line x1="169.38" y1="10" x2="169.38" y2="7.8" stroke="#000" stroke-width="0.35"/>
+<text x="169.38" y="6.4" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="middle" dominant-baseline="alphabetic">3</text>
+<line x1="217.5" y1="10" x2="217.5" y2="7.8" stroke="#000" stroke-width="0.35"/>
+<text x="217.5" y="6.4" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="middle" dominant-baseline="alphabetic">4</text>
+<line x1="265.63" y1="10" x2="265.63" y2="7.8" stroke="#000" stroke-width="0.35"/>
+<text x="265.63" y="6.4" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="middle" dominant-baseline="alphabetic">5</text>
+<line x1="313.75" y1="10" x2="313.75" y2="7.8" stroke="#000" stroke-width="0.35"/>
+<text x="313.75" y="6.4" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="middle" dominant-baseline="alphabetic">6</text>
+<line x1="361.88" y1="10" x2="361.88" y2="7.8" stroke="#000" stroke-width="0.35"/>
+<text x="361.88" y="6.4" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="middle" dominant-baseline="alphabetic">7</text>
+<line x1="22.8" y1="287" x2="25" y2="287" stroke="#000" stroke-width="0.35"/>
+<text x="21.2" y="287" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="middle" dominant-baseline="alphabetic">A</text>
+<line x1="22.8" y1="217.75" x2="25" y2="217.75" stroke="#000" stroke-width="0.35"/>
+<text x="21.2" y="217.75" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="middle" dominant-baseline="alphabetic">B</text>
+<line x1="22.8" y1="148.5" x2="25" y2="148.5" stroke="#000" stroke-width="0.35"/>
+<text x="21.2" y="148.5" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="middle" dominant-baseline="alphabetic">C</text>
+<line x1="22.8" y1="79.25" x2="25" y2="79.25" stroke="#000" stroke-width="0.35"/>
+<text x="21.2" y="79.25" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="middle" dominant-baseline="alphabetic">D</text>
+<rect x="46" y="33" width="267.38" height="52.27" fill="none" stroke="#000" stroke-width="1.1"/>
+<rect x="67.47" y="45.24" width="13.33" height="40" fill="#efefef" stroke="#000" stroke-width="0.8"/>
+<rect x="80.8" y="45.24" width="13.33" height="40" fill="#efefef" stroke="#000" stroke-width="0.8"/>
+<rect x="94.13" y="51.91" width="20" height="33.33" fill="#efefef" stroke="#000" stroke-width="0.8"/>
+<rect x="114.13" y="51.91" width="20" height="33.33" fill="#efefef" stroke="#000" stroke-width="0.8"/>
+<rect x="67.47" y="35.24" width="20" height="10" fill="#efefef" stroke="#000" stroke-width="0.8"/>
+<rect x="87.47" y="35.24" width="20" height="10" fill="#efefef" stroke="#000" stroke-width="0.8"/>
+<rect x="107.47" y="41.91" width="20" height="10" fill="#efefef" stroke="#000" stroke-width="0.8"/>
+<rect x="134.13" y="65.24" width="10" height="20" fill="#efefef" stroke="#000" stroke-width="0.8"/>
+<rect x="134.13" y="45.24" width="10" height="20" fill="#efefef" stroke="#000" stroke-width="0.8"/>
+<rect x="144.13" y="60.8" width="15.56" height="24.44" fill="#efefef" stroke="#000" stroke-width="0.8"/>
+<rect x="144.13" y="36.36" width="15.56" height="24.44" fill="#efefef" stroke="#000" stroke-width="0.8"/>
+<rect x="159.69" y="58.58" width="13.33" height="26.67" fill="#efefef" stroke="#000" stroke-width="0.8"/>
+<rect x="159.69" y="45.24" width="26.67" height="13.33" fill="#efefef" stroke="#000" stroke-width="0.8"/>
+<rect x="173.02" y="58.58" width="13.33" height="26.67" fill="#efefef" stroke="#000" stroke-width="0.8"/>
+<rect x="186.36" y="63.02" width="15.56" height="22.22" fill="#efefef" stroke="#000" stroke-width="0.8"/>
+<rect x="186.36" y="40.8" width="15.56" height="22.22" fill="#efefef" stroke="#000" stroke-width="0.8"/>
+<rect x="127.47" y="33.02" width="10" height="12.22" fill="#efefef" stroke="#000" stroke-width="0.8"/>
+<rect x="159.69" y="33.02" width="10" height="12.22" fill="#efefef" stroke="#000" stroke-width="0.8"/>
+<rect x="201.91" y="56.8" width="23.56" height="28.44" fill="#efefef" stroke="#000" stroke-width="0.8"/>
+<text x="213.69" y="74.82" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="middle" dominant-baseline="central" paint-order="stroke" stroke="#fff" stroke-width="1.7" stroke-linejoin="round">EPE 缓冲材料</text>
+<rect x="201.91" y="43.47" width="26.67" height="13.33" fill="#efefef" stroke="#000" stroke-width="0.8"/>
+<text x="215.24" y="53.93" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="middle" dominant-baseline="central" paint-order="stroke" stroke="#fff" stroke-width="1.7" stroke-linejoin="round">恒温水浴槽</text>
+<rect x="225.47" y="58.58" width="13.33" height="26.67" fill="#efefef" stroke="#000" stroke-width="0.8"/>
+<rect x="228.58" y="40.8" width="17.78" height="17.78" fill="#efefef" stroke="#000" stroke-width="0.8"/>
+<rect x="169.69" y="33.02" width="15.56" height="12.22" fill="#efefef" stroke="#000" stroke-width="0.8"/>
+<rect x="238.8" y="69.69" width="12.22" height="15.56" fill="#efefef" stroke="#000" stroke-width="0.8"/>
+<rect x="246.36" y="54.13" width="12.22" height="15.56" fill="#efefef" stroke="#000" stroke-width="0.8"/>
+<rect x="246.36" y="43.02" width="11.11" height="11.11" fill="#efefef" stroke="#000" stroke-width="0.8"/>
+<rect x="251.02" y="74.13" width="11.11" height="11.11" fill="#efefef" stroke="#000" stroke-width="0.8"/>
+<rect x="257.47" y="43.02" width="11.11" height="11.11" fill="#efefef" stroke="#000" stroke-width="0.8"/>
+<rect x="258.58" y="63.02" width="11.11" height="11.11" fill="#efefef" stroke="#000" stroke-width="0.8"/>
+<rect x="201.91" y="33.47" width="13.33" height="10" fill="#efefef" stroke="#000" stroke-width="0.8"/>
+<rect x="215.24" y="33.47" width="13.33" height="10" fill="#efefef" stroke="#000" stroke-width="0.8"/>
+<rect x="107.47" y="34.36" width="7.11" height="7.56" fill="#efefef" stroke="#000" stroke-width="0.8"/>
+<rect x="114.58" y="34.36" width="7.11" height="7.56" fill="#efefef" stroke="#000" stroke-width="0.8"/>
+<rect x="185.24" y="33.24" width="7.11" height="7.56" fill="#efefef" stroke="#000" stroke-width="0.8"/>
+<rect x="192.36" y="33.24" width="7.11" height="7.56" fill="#efefef" stroke="#000" stroke-width="0.8"/>
+<rect x="268.58" y="40.8" width="22.22" height="22.22" fill="#efefef" stroke="#000" stroke-width="0.8"/>
+<text x="279.69" y="55.71" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="middle" dominant-baseline="central" paint-order="stroke" stroke="#fff" stroke-width="1.7" stroke-linejoin="round">亚克力灯箱面板</text>
+<rect x="269.69" y="63.02" width="22.22" height="22.22" fill="#efefef" stroke="#000" stroke-width="0.8"/>
+<rect x="228.58" y="34.13" width="26.67" height="6.67" fill="#efefef" stroke="#000" stroke-width="0.8"/>
+<rect x="255.24" y="34.13" width="26.67" height="6.67" fill="#efefef" stroke="#000" stroke-width="0.8"/>
+<rect x="94.13" y="45.24" width="8.89" height="6.67" fill="#efefef" stroke="#000" stroke-width="0.8"/>
+<rect x="137.47" y="36.36" width="6.67" height="8.89" fill="#efefef" stroke="#000" stroke-width="0.8"/>
+<rect x="238.8" y="60.8" width="6.67" height="8.89" fill="#efefef" stroke="#000" stroke-width="0.8"/>
+<rect x="258.58" y="54.13" width="6.67" height="8.89" fill="#efefef" stroke="#000" stroke-width="0.8"/>
+<rect x="262.13" y="76.36" width="6.67" height="8.89" fill="#efefef" stroke="#000" stroke-width="0.8"/>
+<rect x="281.91" y="34.13" width="8.89" height="6.67" fill="#efefef" stroke="#000" stroke-width="0.8"/>
+<circle cx="74.13" cy="65.24" r="1.75" fill="#fff" stroke="#000" stroke-width="0.3" class="badge"/>
+<text x="74.13" y="65.24" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="3.18" class="bnum" fill="#000" text-anchor="middle" dominant-baseline="central" font-weight="bold">1</text>
+<circle cx="104.13" cy="68.58" r="1.75" fill="#fff" stroke="#000" stroke-width="0.3" class="badge"/>
+<text x="104.13" y="68.58" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="3.18" class="bnum" fill="#000" text-anchor="middle" dominant-baseline="central" font-weight="bold">2</text>
+<circle cx="77.47" cy="40.24" r="1.75" fill="#fff" stroke="#000" stroke-width="0.3" class="badge"/>
+<text x="77.47" y="40.24" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="3.18" class="bnum" fill="#000" text-anchor="middle" dominant-baseline="central" font-weight="bold">3</text>
+<circle cx="151.91" cy="73.02" r="1.75" fill="#fff" stroke="#000" stroke-width="0.3" class="badge"/>
+<text x="151.91" y="73.02" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="3.18" class="bnum" fill="#000" text-anchor="middle" dominant-baseline="central" font-weight="bold">4</text>
+<circle cx="166.36" cy="71.91" r="1.75" fill="#fff" stroke="#000" stroke-width="0.3" class="badge"/>
+<text x="166.36" y="71.91" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="3.18" class="bnum" fill="#000" text-anchor="middle" dominant-baseline="central" font-weight="bold">5</text>
+<circle cx="194.13" cy="74.13" r="1.75" fill="#fff" stroke="#000" stroke-width="0.3" class="badge"/>
+<text x="194.13" y="74.13" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="3.18" class="bnum" fill="#000" text-anchor="middle" dominant-baseline="central" font-weight="bold">6</text>
+<circle cx="132.47" cy="39.13" r="1.75" fill="#fff" stroke="#000" stroke-width="0.3" class="badge"/>
+<text x="132.47" y="39.13" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="3.18" class="bnum" fill="#000" text-anchor="middle" dominant-baseline="central" font-weight="bold">7</text>
+<circle cx="213.69" cy="67.22" r="1.75" fill="#fff" stroke="#000" stroke-width="0.3" class="badge"/>
+<text x="213.69" y="67.22" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="3.18" class="bnum" fill="#000" text-anchor="middle" dominant-baseline="central" font-weight="bold">8</text>
+<circle cx="215.24" cy="46.33" r="1.75" fill="#fff" stroke="#000" stroke-width="0.3" class="badge"/>
+<text x="215.24" y="46.33" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="3.18" class="bnum" fill="#000" text-anchor="middle" dominant-baseline="central" font-weight="bold">9</text>
+<circle cx="237.47" cy="49.69" r="2.25" fill="#fff" stroke="#000" stroke-width="0.3" class="badge"/>
+<text x="237.47" y="49.69" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.82" class="bnum" fill="#000" text-anchor="middle" dominant-baseline="central" font-weight="bold">10</text>
+<circle cx="177.47" cy="39.13" r="2.25" fill="#fff" stroke="#000" stroke-width="0.3" class="badge"/>
+<text x="177.47" y="39.13" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.82" class="bnum" fill="#000" text-anchor="middle" dominant-baseline="central" font-weight="bold">11</text>
+<circle cx="251.91" cy="48.58" r="2.25" fill="#fff" stroke="#000" stroke-width="0.3" class="badge"/>
+<text x="251.91" y="48.58" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.82" class="bnum" fill="#000" text-anchor="middle" dominant-baseline="central" font-weight="bold">12</text>
+<circle cx="208.58" cy="38.47" r="2.25" fill="#fff" stroke="#000" stroke-width="0.3" class="badge"/>
+<text x="208.58" y="38.47" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.82" class="bnum" fill="#000" text-anchor="middle" dominant-baseline="central" font-weight="bold">13</text>
+<circle cx="111.02" cy="38.13" r="2.25" fill="#fff" stroke="#000" stroke-width="0.3" class="badge"/>
+<text x="111.02" y="38.13" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.82" class="bnum" fill="#000" text-anchor="middle" dominant-baseline="central" font-weight="bold">14</text>
+<circle cx="279.69" cy="48.11" r="2.25" fill="#fff" stroke="#000" stroke-width="0.3" class="badge"/>
+<text x="279.69" y="48.11" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.82" class="bnum" fill="#000" text-anchor="middle" dominant-baseline="central" font-weight="bold">15</text>
+<circle cx="241.91" cy="37.47" r="2.25" fill="#fff" stroke="#000" stroke-width="0.3" class="badge"/>
+<text x="241.91" y="37.47" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.82" class="bnum" fill="#000" text-anchor="middle" dominant-baseline="central" font-weight="bold">16</text>
+<circle cx="98.58" cy="48.58" r="2.25" fill="#fff" stroke="#000" stroke-width="0.3" class="badge"/>
+<text x="98.58" y="48.58" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.82" class="bnum" fill="#000" text-anchor="middle" dominant-baseline="central" font-weight="bold">17</text>
+<circle cx="161.24" cy="62.05" r="2.1" fill="#fff" stroke="#8b0000" stroke-width="0.7"/>
+<line x1="159.14" y1="62.05" x2="163.34" y2="62.05" stroke="#8b0000" stroke-width="0.5"/>
+<line x1="161.24" y1="64.15" x2="161.24" y2="59.95" stroke="#8b0000" stroke-width="0.5"/>
+<line x1="156.84" y1="62.05" x2="158.44" y2="62.05" stroke="#8b0000" stroke-width="0.5"/>
+<line x1="164.04" y1="62.05" x2="165.64" y2="62.05" stroke="#8b0000" stroke-width="0.5"/>
+<line x1="161.24" y1="66.45" x2="161.24" y2="64.85" stroke="#8b0000" stroke-width="0.5"/>
+<line x1="161.24" y1="59.25" x2="161.24" y2="57.65" stroke="#8b0000" stroke-width="0.5"/>
+<text x="166.64" y="62.05" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#8b0000" text-anchor="start" dominant-baseline="central" font-weight="bold" paint-order="stroke" stroke="#fff" stroke-width="1.7" stroke-linejoin="round">重心</text>
+<polygon points="46.6,28 49,28 47.8,30.8" fill="#8b0000" stroke="none"/>
+<text x="50.2" y="29.4" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.82" fill="#8b0000" text-anchor="start" dominant-baseline="central" font-weight="bold" paint-order="stroke" stroke="#fff" stroke-width="1.4" stroke-linejoin="round">柜门端</text>
+<line x1="46" y1="89.27" x2="67.47" y2="89.27" stroke="#000" stroke-width="0.45"/>
+<line x1="46" y1="89.87" x2="46.8" y2="88.67" stroke="#000" stroke-width="0.7"/>
+<line x1="67.47" y1="89.87" x2="68.27" y2="88.67" stroke="#000" stroke-width="0.7"/>
+<text x="56.73" y="88.07" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="middle" dominant-baseline="alphabetic" paint-order="stroke" stroke="#fff" stroke-width="1.2" stroke-linejoin="round">966</text>
+<line x1="67.47" y1="89.27" x2="80.8" y2="89.27" stroke="#000" stroke-width="0.45"/>
+<line x1="67.47" y1="89.87" x2="68.27" y2="88.67" stroke="#000" stroke-width="0.7"/>
+<line x1="80.8" y1="89.87" x2="81.6" y2="88.67" stroke="#000" stroke-width="0.7"/>
+<text x="74.13" y="88.07" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="middle" dominant-baseline="alphabetic" paint-order="stroke" stroke="#fff" stroke-width="1.2" stroke-linejoin="round">600</text>
+<line x1="80.8" y1="89.27" x2="87.47" y2="89.27" stroke="#000" stroke-width="0.45"/>
+<line x1="80.8" y1="89.87" x2="81.6" y2="88.67" stroke="#000" stroke-width="0.7"/>
+<line x1="87.47" y1="89.87" x2="88.27" y2="88.67" stroke="#000" stroke-width="0.7"/>
+<text x="84.13" y="88.07" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="middle" dominant-baseline="alphabetic" paint-order="stroke" stroke="#fff" stroke-width="1.2" stroke-linejoin="round">300</text>
+<line x1="87.47" y1="89.27" x2="94.13" y2="89.27" stroke="#000" stroke-width="0.45"/>
+<line x1="87.47" y1="89.87" x2="88.27" y2="88.67" stroke="#000" stroke-width="0.7"/>
+<line x1="94.13" y1="89.87" x2="94.93" y2="88.67" stroke="#000" stroke-width="0.7"/>
+<text x="90.8" y="88.07" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="middle" dominant-baseline="alphabetic" paint-order="stroke" stroke="#fff" stroke-width="1.2" stroke-linejoin="round">300</text>
+<line x1="94.13" y1="89.27" x2="103.02" y2="89.27" stroke="#000" stroke-width="0.45"/>
+<line x1="94.13" y1="89.87" x2="94.93" y2="88.67" stroke="#000" stroke-width="0.7"/>
+<line x1="103.02" y1="89.87" x2="103.82" y2="88.67" stroke="#000" stroke-width="0.7"/>
+<text x="98.58" y="88.07" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="middle" dominant-baseline="alphabetic" paint-order="stroke" stroke="#fff" stroke-width="1.2" stroke-linejoin="round">400</text>
+<line x1="103.02" y1="89.27" x2="107.47" y2="89.27" stroke="#000" stroke-width="0.45"/>
+<line x1="103.02" y1="89.87" x2="103.82" y2="88.67" stroke="#000" stroke-width="0.7"/>
+<line x1="107.47" y1="89.87" x2="108.27" y2="88.67" stroke="#000" stroke-width="0.7"/>
+<line x1="107.47" y1="89.27" x2="114.58" y2="89.27" stroke="#000" stroke-width="0.45"/>
+<line x1="107.47" y1="89.87" x2="108.27" y2="88.67" stroke="#000" stroke-width="0.7"/>
+<line x1="114.58" y1="89.87" x2="115.38" y2="88.67" stroke="#000" stroke-width="0.7"/>
+<text x="111.02" y="88.07" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="middle" dominant-baseline="alphabetic" paint-order="stroke" stroke="#fff" stroke-width="1.2" stroke-linejoin="round">320</text>
+<line x1="114.58" y1="89.27" x2="121.69" y2="89.27" stroke="#000" stroke-width="0.45"/>
+<line x1="114.58" y1="89.87" x2="115.38" y2="88.67" stroke="#000" stroke-width="0.7"/>
+<line x1="121.69" y1="89.87" x2="122.49" y2="88.67" stroke="#000" stroke-width="0.7"/>
+<text x="118.13" y="88.07" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="middle" dominant-baseline="alphabetic" paint-order="stroke" stroke="#fff" stroke-width="1.2" stroke-linejoin="round">320</text>
+<line x1="121.69" y1="89.27" x2="127.47" y2="89.27" stroke="#000" stroke-width="0.45"/>
+<line x1="121.69" y1="89.87" x2="122.49" y2="88.67" stroke="#000" stroke-width="0.7"/>
+<line x1="127.47" y1="89.87" x2="128.27" y2="88.67" stroke="#000" stroke-width="0.7"/>
+<text x="124.58" y="88.07" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="middle" dominant-baseline="alphabetic" paint-order="stroke" stroke="#fff" stroke-width="1.2" stroke-linejoin="round">260</text>
+<line x1="127.47" y1="89.27" x2="137.47" y2="89.27" stroke="#000" stroke-width="0.45"/>
+<line x1="127.47" y1="89.87" x2="128.27" y2="88.67" stroke="#000" stroke-width="0.7"/>
+<line x1="137.47" y1="89.87" x2="138.27" y2="88.67" stroke="#000" stroke-width="0.7"/>
+<text x="132.47" y="88.07" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="middle" dominant-baseline="alphabetic" paint-order="stroke" stroke="#fff" stroke-width="1.2" stroke-linejoin="round">450</text>
+<line x1="137.47" y1="89.27" x2="144.13" y2="89.27" stroke="#000" stroke-width="0.45"/>
+<line x1="137.47" y1="89.87" x2="138.27" y2="88.67" stroke="#000" stroke-width="0.7"/>
+<line x1="144.13" y1="89.87" x2="144.93" y2="88.67" stroke="#000" stroke-width="0.7"/>
+<text x="140.8" y="88.07" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="middle" dominant-baseline="alphabetic" paint-order="stroke" stroke="#fff" stroke-width="1.2" stroke-linejoin="round">300</text>
+<line x1="144.13" y1="89.27" x2="159.69" y2="89.27" stroke="#000" stroke-width="0.45"/>
+<line x1="144.13" y1="89.87" x2="144.93" y2="88.67" stroke="#000" stroke-width="0.7"/>
+<line x1="159.69" y1="89.87" x2="160.49" y2="88.67" stroke="#000" stroke-width="0.7"/>
+<text x="151.91" y="88.07" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="middle" dominant-baseline="alphabetic" paint-order="stroke" stroke="#fff" stroke-width="1.2" stroke-linejoin="round">700</text>
+<line x1="159.69" y1="89.27" x2="169.69" y2="89.27" stroke="#000" stroke-width="0.45"/>
+<line x1="159.69" y1="89.87" x2="160.49" y2="88.67" stroke="#000" stroke-width="0.7"/>
+<line x1="169.69" y1="89.87" x2="170.49" y2="88.67" stroke="#000" stroke-width="0.7"/>
+<text x="164.69" y="88.07" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="middle" dominant-baseline="alphabetic" paint-order="stroke" stroke="#fff" stroke-width="1.2" stroke-linejoin="round">450</text>
+<line x1="169.69" y1="89.27" x2="173.02" y2="89.27" stroke="#000" stroke-width="0.45"/>
+<line x1="169.69" y1="89.87" x2="170.49" y2="88.67" stroke="#000" stroke-width="0.7"/>
+<line x1="173.02" y1="89.87" x2="173.82" y2="88.67" stroke="#000" stroke-width="0.7"/>
+<line x1="173.02" y1="89.27" x2="185.24" y2="89.27" stroke="#000" stroke-width="0.45"/>
+<line x1="173.02" y1="89.87" x2="173.82" y2="88.67" stroke="#000" stroke-width="0.7"/>
+<line x1="185.24" y1="89.87" x2="186.04" y2="88.67" stroke="#000" stroke-width="0.7"/>
+<text x="179.13" y="88.07" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="middle" dominant-baseline="alphabetic" paint-order="stroke" stroke="#fff" stroke-width="1.2" stroke-linejoin="round">550</text>
+<line x1="185.24" y1="89.27" x2="192.36" y2="89.27" stroke="#000" stroke-width="0.45"/>
+<line x1="185.24" y1="89.87" x2="186.04" y2="88.67" stroke="#000" stroke-width="0.7"/>
+<line x1="192.36" y1="89.87" x2="193.16" y2="88.67" stroke="#000" stroke-width="0.7"/>
+<text x="188.8" y="88.07" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="middle" dominant-baseline="alphabetic" paint-order="stroke" stroke="#fff" stroke-width="1.2" stroke-linejoin="round">320</text>
+<line x1="192.36" y1="89.27" x2="201.91" y2="89.27" stroke="#000" stroke-width="0.45"/>
+<line x1="192.36" y1="89.87" x2="193.16" y2="88.67" stroke="#000" stroke-width="0.7"/>
+<line x1="201.91" y1="89.87" x2="202.71" y2="88.67" stroke="#000" stroke-width="0.7"/>
+<text x="197.13" y="88.07" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="middle" dominant-baseline="alphabetic" paint-order="stroke" stroke="#fff" stroke-width="1.2" stroke-linejoin="round">430</text>
+<line x1="201.91" y1="89.27" x2="215.24" y2="89.27" stroke="#000" stroke-width="0.45"/>
+<line x1="201.91" y1="89.87" x2="202.71" y2="88.67" stroke="#000" stroke-width="0.7"/>
+<line x1="215.24" y1="89.87" x2="216.04" y2="88.67" stroke="#000" stroke-width="0.7"/>
+<text x="208.58" y="88.07" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="middle" dominant-baseline="alphabetic" paint-order="stroke" stroke="#fff" stroke-width="1.2" stroke-linejoin="round">600</text>
+<line x1="215.24" y1="89.27" x2="225.47" y2="89.27" stroke="#000" stroke-width="0.45"/>
+<line x1="215.24" y1="89.87" x2="216.04" y2="88.67" stroke="#000" stroke-width="0.7"/>
+<line x1="225.47" y1="89.87" x2="226.27" y2="88.67" stroke="#000" stroke-width="0.7"/>
+<text x="220.36" y="88.07" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="middle" dominant-baseline="alphabetic" paint-order="stroke" stroke="#fff" stroke-width="1.2" stroke-linejoin="round">460</text>
+<line x1="225.47" y1="89.27" x2="228.58" y2="89.27" stroke="#000" stroke-width="0.45"/>
+<line x1="225.47" y1="89.87" x2="226.27" y2="88.67" stroke="#000" stroke-width="0.7"/>
+<line x1="228.58" y1="89.87" x2="229.38" y2="88.67" stroke="#000" stroke-width="0.7"/>
+<line x1="228.58" y1="89.27" x2="238.8" y2="89.27" stroke="#000" stroke-width="0.45"/>
+<line x1="228.58" y1="89.87" x2="229.38" y2="88.67" stroke="#000" stroke-width="0.7"/>
+<line x1="238.8" y1="89.87" x2="239.6" y2="88.67" stroke="#000" stroke-width="0.7"/>
+<text x="233.69" y="88.07" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="middle" dominant-baseline="alphabetic" paint-order="stroke" stroke="#fff" stroke-width="1.2" stroke-linejoin="round">460</text>
+<line x1="238.8" y1="89.27" x2="245.47" y2="89.27" stroke="#000" stroke-width="0.45"/>
+<line x1="238.8" y1="89.87" x2="239.6" y2="88.67" stroke="#000" stroke-width="0.7"/>
+<line x1="245.47" y1="89.87" x2="246.27" y2="88.67" stroke="#000" stroke-width="0.7"/>
+<text x="242.13" y="88.07" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="middle" dominant-baseline="alphabetic" paint-order="stroke" stroke="#fff" stroke-width="1.2" stroke-linejoin="round">300</text>
+<line x1="245.47" y1="89.27" x2="269.69" y2="89.27" stroke="#000" stroke-width="0.45"/>
+<line x1="245.47" y1="89.87" x2="246.27" y2="88.67" stroke="#000" stroke-width="0.7"/>
+<line x1="269.69" y1="89.87" x2="270.49" y2="88.67" stroke="#000" stroke-width="0.7"/>
+<text x="257.58" y="88.07" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="middle" dominant-baseline="alphabetic" paint-order="stroke" stroke="#fff" stroke-width="1.2" stroke-linejoin="round">1090</text>
+<line x1="269.69" y1="89.27" x2="281.91" y2="89.27" stroke="#000" stroke-width="0.45"/>
+<line x1="269.69" y1="89.87" x2="270.49" y2="88.67" stroke="#000" stroke-width="0.7"/>
+<line x1="281.91" y1="89.87" x2="282.71" y2="88.67" stroke="#000" stroke-width="0.7"/>
+<text x="275.8" y="88.07" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="middle" dominant-baseline="alphabetic" paint-order="stroke" stroke="#fff" stroke-width="1.2" stroke-linejoin="round">550</text>
+<line x1="281.91" y1="89.27" x2="290.8" y2="89.27" stroke="#000" stroke-width="0.45"/>
+<line x1="281.91" y1="89.87" x2="282.71" y2="88.67" stroke="#000" stroke-width="0.7"/>
+<line x1="290.8" y1="89.87" x2="291.6" y2="88.67" stroke="#000" stroke-width="0.7"/>
+<text x="286.36" y="88.07" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="middle" dominant-baseline="alphabetic" paint-order="stroke" stroke="#fff" stroke-width="1.2" stroke-linejoin="round">400</text>
+<line x1="290.8" y1="89.27" x2="291.91" y2="89.27" stroke="#000" stroke-width="0.45"/>
+<line x1="290.8" y1="89.87" x2="291.6" y2="88.67" stroke="#000" stroke-width="0.7"/>
+<line x1="291.91" y1="89.87" x2="292.71" y2="88.67" stroke="#000" stroke-width="0.7"/>
+<line x1="291.91" y1="89.27" x2="313.38" y2="89.27" stroke="#000" stroke-width="0.45"/>
+<line x1="291.91" y1="89.87" x2="292.71" y2="88.67" stroke="#000" stroke-width="0.7"/>
+<line x1="313.38" y1="89.87" x2="314.18" y2="88.67" stroke="#000" stroke-width="0.7"/>
+<text x="302.64" y="88.07" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="middle" dominant-baseline="alphabetic" paint-order="stroke" stroke="#fff" stroke-width="1.2" stroke-linejoin="round">966</text>
+<line x1="46" y1="94.27" x2="313.38" y2="94.27" stroke="#000" stroke-width="0.45"/>
+<line x1="46" y1="94.87" x2="46.8" y2="93.67" stroke="#000" stroke-width="0.7"/>
+<line x1="313.38" y1="94.87" x2="314.18" y2="93.67" stroke="#000" stroke-width="0.7"/>
+<line x1="46" y1="89.27" x2="46" y2="94.27" stroke="#000" stroke-width="0.3"/>
+<line x1="313.38" y1="89.27" x2="313.38" y2="94.27" stroke="#000" stroke-width="0.3"/>
+<text x="179.69" y="93.07" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.82" fill="#000" text-anchor="middle" dominant-baseline="alphabetic" paint-order="stroke" stroke="#fff" stroke-width="1.5" stroke-linejoin="round">柜内长 12032</text>
+<line x1="36.6" y1="85.27" x2="36.6" y2="33" stroke="#000" stroke-width="0.45"/>
+<line x1="36" y1="85.27" x2="37.2" y2="84.47" stroke="#000" stroke-width="0.7"/>
+<line x1="36" y1="33" x2="37.2" y2="32.2" stroke="#000" stroke-width="0.7"/>
+<line x1="36.6" y1="85.27" x2="41.8" y2="85.27" stroke="#000" stroke-width="0.3"/>
+<line x1="36.6" y1="33" x2="41.8" y2="33" stroke="#000" stroke-width="0.3"/>
+<text x="35.6" y="59.13" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.82" fill="#000" text-anchor="end" dominant-baseline="central" transform="rotate(-90 35.6 59.13)" paint-order="stroke" stroke="#fff" stroke-width="1.5" stroke-linejoin="round">柜内宽 2352</text>
+<text x="179.69" y="103.27" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="4.23" fill="#000" text-anchor="middle" dominant-baseline="alphabetic" font-weight="bold">俯视图  PLAN   1:45</text>
+<rect x="46" y="107.27" width="267.38" height="59.96" fill="none" stroke="#000" stroke-width="1.1"/>
+<rect x="67.47" y="122.78" width="13.33" height="44.44" fill="#efefef"/>
+<rect x="67.47" y="122.78" width="13.33" height="44.44" fill="url(#hFrame)"/>
+<rect x="67.47" y="122.78" width="13.33" height="44.44" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="80.8" y="122.78" width="13.33" height="44.44" fill="#efefef"/>
+<rect x="80.8" y="122.78" width="13.33" height="44.44" fill="url(#hFrame)"/>
+<rect x="80.8" y="122.78" width="13.33" height="44.44" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="94.13" y="131.67" width="20" height="35.56" fill="#efefef"/>
+<rect x="94.13" y="131.67" width="20" height="35.56" fill="url(#hWood)"/>
+<rect x="94.13" y="131.67" width="20" height="35.56" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="114.13" y="131.67" width="20" height="35.56" fill="#efefef"/>
+<rect x="114.13" y="131.67" width="20" height="35.56" fill="url(#hWood)"/>
+<rect x="114.13" y="131.67" width="20" height="35.56" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="67.47" y="147.22" width="20" height="20" fill="#efefef"/>
+<rect x="67.47" y="147.22" width="20" height="20" fill="url(#hFrame)"/>
+<rect x="67.47" y="147.22" width="20" height="20" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="87.47" y="147.22" width="20" height="20" fill="#efefef"/>
+<rect x="87.47" y="147.22" width="20" height="20" fill="url(#hFrame)"/>
+<rect x="87.47" y="147.22" width="20" height="20" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="107.47" y="147.22" width="20" height="20" fill="#efefef"/>
+<rect x="107.47" y="147.22" width="20" height="20" fill="url(#hFrame)"/>
+<rect x="107.47" y="147.22" width="20" height="20" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="134.13" y="147.22" width="10" height="20" fill="#efefef"/>
+<rect x="134.13" y="147.22" width="10" height="20" fill="url(#hFrame)"/>
+<rect x="134.13" y="147.22" width="10" height="20" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="134.13" y="147.22" width="10" height="20" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="144.13" y="149.44" width="15.56" height="17.78" fill="#efefef"/>
+<rect x="144.13" y="149.44" width="15.56" height="17.78" fill="url(#hIron)"/>
+<rect x="144.13" y="149.44" width="15.56" height="17.78" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="144.13" y="149.44" width="15.56" height="17.78" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="159.69" y="149.44" width="13.33" height="17.78" fill="#efefef"/>
+<rect x="159.69" y="149.44" width="13.33" height="17.78" fill="url(#hFrame)"/>
+<rect x="159.69" y="149.44" width="13.33" height="17.78" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="159.69" y="149.44" width="26.67" height="17.78" fill="#efefef"/>
+<rect x="159.69" y="149.44" width="26.67" height="17.78" fill="url(#hFrame)"/>
+<rect x="159.69" y="149.44" width="26.67" height="17.78" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="173.02" y="149.44" width="13.33" height="17.78" fill="#efefef"/>
+<rect x="173.02" y="149.44" width="13.33" height="17.78" fill="url(#hFrame)"/>
+<rect x="173.02" y="149.44" width="13.33" height="17.78" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="186.36" y="149.44" width="15.56" height="17.78" fill="#efefef"/>
+<rect x="186.36" y="149.44" width="15.56" height="17.78" fill="url(#hWood)"/>
+<rect x="186.36" y="149.44" width="15.56" height="17.78" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="186.36" y="149.44" width="15.56" height="17.78" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="127.47" y="150.56" width="10" height="16.67" fill="#efefef"/>
+<rect x="127.47" y="150.56" width="10" height="16.67" fill="url(#hFrame)"/>
+<rect x="127.47" y="150.56" width="10" height="16.67" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="159.69" y="150.56" width="10" height="16.67" fill="#efefef"/>
+<rect x="159.69" y="150.56" width="10" height="16.67" fill="url(#hFrame)"/>
+<rect x="159.69" y="150.56" width="10" height="16.67" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="201.91" y="151.67" width="23.56" height="15.56" fill="#efefef"/>
+<rect x="201.91" y="151.67" width="23.56" height="15.56" fill="url(#hFrame)"/>
+<rect x="201.91" y="151.67" width="23.56" height="15.56" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="201.91" y="151.67" width="26.67" height="15.56" fill="#efefef"/>
+<rect x="201.91" y="151.67" width="26.67" height="15.56" fill="url(#hIron)"/>
+<rect x="201.91" y="151.67" width="26.67" height="15.56" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="225.47" y="151.67" width="13.33" height="15.56" fill="#efefef"/>
+<rect x="225.47" y="151.67" width="13.33" height="15.56" fill="url(#hIron)"/>
+<rect x="225.47" y="151.67" width="13.33" height="15.56" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="228.58" y="151.67" width="17.78" height="15.56" fill="#efefef"/>
+<rect x="228.58" y="151.67" width="17.78" height="15.56" fill="url(#hIron)"/>
+<rect x="228.58" y="151.67" width="17.78" height="15.56" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="169.69" y="156.11" width="15.56" height="11.11" fill="#efefef"/>
+<rect x="169.69" y="156.11" width="15.56" height="11.11" fill="url(#hFrame)"/>
+<rect x="169.69" y="156.11" width="15.56" height="11.11" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="238.8" y="156.11" width="12.22" height="11.11" fill="#efefef"/>
+<rect x="238.8" y="156.11" width="12.22" height="11.11" fill="url(#hFrame)"/>
+<rect x="238.8" y="156.11" width="12.22" height="11.11" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="246.36" y="156.11" width="12.22" height="11.11" fill="#efefef"/>
+<rect x="246.36" y="156.11" width="12.22" height="11.11" fill="url(#hFrame)"/>
+<rect x="246.36" y="156.11" width="12.22" height="11.11" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="246.36" y="158.33" width="11.11" height="8.89" fill="#efefef"/>
+<rect x="246.36" y="158.33" width="11.11" height="8.89" fill="url(#hFrame)"/>
+<rect x="246.36" y="158.33" width="11.11" height="8.89" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="251.02" y="158.33" width="11.11" height="8.89" fill="#efefef"/>
+<rect x="251.02" y="158.33" width="11.11" height="8.89" fill="url(#hFrame)"/>
+<rect x="251.02" y="158.33" width="11.11" height="8.89" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="257.47" y="158.33" width="11.11" height="8.89" fill="#efefef"/>
+<rect x="257.47" y="158.33" width="11.11" height="8.89" fill="url(#hFrame)"/>
+<rect x="257.47" y="158.33" width="11.11" height="8.89" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="258.58" y="158.33" width="11.11" height="8.89" fill="#efefef"/>
+<rect x="258.58" y="158.33" width="11.11" height="8.89" fill="url(#hFrame)"/>
+<rect x="258.58" y="158.33" width="11.11" height="8.89" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="201.91" y="159.44" width="13.33" height="7.78" fill="#efefef"/>
+<rect x="201.91" y="159.44" width="13.33" height="7.78" fill="url(#hFrame)"/>
+<rect x="201.91" y="159.44" width="13.33" height="7.78" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="215.24" y="159.44" width="13.33" height="7.78" fill="#efefef"/>
+<rect x="215.24" y="159.44" width="13.33" height="7.78" fill="url(#hFrame)"/>
+<rect x="215.24" y="159.44" width="13.33" height="7.78" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="107.47" y="159.67" width="7.11" height="7.56" fill="#efefef"/>
+<rect x="107.47" y="159.67" width="7.11" height="7.56" fill="url(#hFrame)"/>
+<rect x="107.47" y="159.67" width="7.11" height="7.56" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="114.58" y="159.67" width="7.11" height="7.56" fill="#efefef"/>
+<rect x="114.58" y="159.67" width="7.11" height="7.56" fill="url(#hFrame)"/>
+<rect x="114.58" y="159.67" width="7.11" height="7.56" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="185.24" y="159.67" width="7.11" height="7.56" fill="#efefef"/>
+<rect x="185.24" y="159.67" width="7.11" height="7.56" fill="url(#hFrame)"/>
+<rect x="185.24" y="159.67" width="7.11" height="7.56" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="192.36" y="159.67" width="7.11" height="7.56" fill="#efefef"/>
+<rect x="192.36" y="159.67" width="7.11" height="7.56" fill="url(#hFrame)"/>
+<rect x="192.36" y="159.67" width="7.11" height="7.56" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="268.58" y="160.56" width="22.22" height="6.67" fill="#efefef"/>
+<rect x="268.58" y="160.56" width="22.22" height="6.67" fill="url(#hFrame)"/>
+<rect x="268.58" y="160.56" width="22.22" height="6.67" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="269.69" y="160.56" width="22.22" height="6.67" fill="#efefef"/>
+<rect x="269.69" y="160.56" width="22.22" height="6.67" fill="url(#hFrame)"/>
+<rect x="269.69" y="160.56" width="22.22" height="6.67" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="228.58" y="160.56" width="26.67" height="6.67" fill="#efefef"/>
+<rect x="228.58" y="160.56" width="26.67" height="6.67" fill="url(#hFrame)"/>
+<rect x="228.58" y="160.56" width="26.67" height="6.67" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="255.24" y="160.56" width="26.67" height="6.67" fill="#efefef"/>
+<rect x="255.24" y="160.56" width="26.67" height="6.67" fill="url(#hFrame)"/>
+<rect x="255.24" y="160.56" width="26.67" height="6.67" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="94.13" y="161.67" width="8.89" height="5.56" fill="#efefef"/>
+<rect x="94.13" y="161.67" width="8.89" height="5.56" fill="url(#hFrame)"/>
+<rect x="94.13" y="161.67" width="8.89" height="5.56" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="137.47" y="161.67" width="6.67" height="5.56" fill="#efefef"/>
+<rect x="137.47" y="161.67" width="6.67" height="5.56" fill="url(#hFrame)"/>
+<rect x="137.47" y="161.67" width="6.67" height="5.56" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="238.8" y="161.67" width="6.67" height="5.56" fill="#efefef"/>
+<rect x="238.8" y="161.67" width="6.67" height="5.56" fill="url(#hFrame)"/>
+<rect x="238.8" y="161.67" width="6.67" height="5.56" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="258.58" y="161.67" width="6.67" height="5.56" fill="#efefef"/>
+<rect x="258.58" y="161.67" width="6.67" height="5.56" fill="url(#hFrame)"/>
+<rect x="258.58" y="161.67" width="6.67" height="5.56" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="262.13" y="161.67" width="6.67" height="5.56" fill="#efefef"/>
+<rect x="262.13" y="161.67" width="6.67" height="5.56" fill="url(#hFrame)"/>
+<rect x="262.13" y="161.67" width="6.67" height="5.56" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="281.91" y="161.67" width="8.89" height="5.56" fill="#efefef"/>
+<rect x="281.91" y="161.67" width="8.89" height="5.56" fill="url(#hFrame)"/>
+<rect x="281.91" y="161.67" width="8.89" height="5.56" fill="none" stroke="#000" stroke-width="0.8"/>
+<circle cx="74.13" cy="145" r="1.75" fill="#fff" stroke="#000" stroke-width="0.3" class="badge"/>
+<text x="74.13" y="145" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="3.18" class="bnum" fill="#000" text-anchor="middle" dominant-baseline="central" font-weight="bold">1</text>
+<circle cx="98.93" cy="143.44" r="1.75" fill="#fff" stroke="#000" stroke-width="0.3" class="badge"/>
+<text x="98.93" y="143.44" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="3.18" class="bnum" fill="#000" text-anchor="middle" dominant-baseline="central" font-weight="bold">2</text>
+<circle cx="77.47" cy="154.22" r="1.75" fill="#fff" stroke="#000" stroke-width="0.3" class="badge"/>
+<text x="77.47" y="154.22" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="3.18" class="bnum" fill="#000" text-anchor="middle" dominant-baseline="central" font-weight="bold">3</text>
+<circle cx="151.91" cy="164.33" r="1.75" fill="#fff" stroke="#000" stroke-width="0.3" class="badge"/>
+<text x="151.91" y="164.33" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="3.18" class="bnum" fill="#000" text-anchor="middle" dominant-baseline="central" font-weight="bold">4</text>
+<circle cx="166.36" cy="164.33" r="1.75" fill="#fff" stroke="#000" stroke-width="0.3" class="badge"/>
+<text x="166.36" y="164.33" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="3.18" class="bnum" fill="#000" text-anchor="middle" dominant-baseline="central" font-weight="bold">5</text>
+<circle cx="196.73" cy="164.33" r="1.75" fill="#fff" stroke="#000" stroke-width="0.3" class="badge"/>
+<text x="196.73" y="164.33" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="3.18" class="bnum" fill="#000" text-anchor="middle" dominant-baseline="central" font-weight="bold">6</text>
+<circle cx="129.87" cy="164.89" r="1.75" fill="#fff" stroke="#000" stroke-width="0.3" class="badge"/>
+<text x="129.87" y="164.89" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="3.18" class="bnum" fill="#000" text-anchor="middle" dominant-baseline="central" font-weight="bold">7</text>
+<circle cx="211.09" cy="156.44" r="1.75" fill="#fff" stroke="#000" stroke-width="0.3" class="badge"/>
+<text x="211.09" y="156.44" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="3.18" class="bnum" fill="#000" text-anchor="middle" dominant-baseline="central" font-weight="bold">8</text>
+<circle cx="217.84" cy="156.44" r="1.75" fill="#fff" stroke="#000" stroke-width="0.3" class="badge"/>
+<text x="217.84" y="156.44" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="3.18" class="bnum" fill="#000" text-anchor="middle" dominant-baseline="central" font-weight="bold">9</text>
+<text x="215.24" y="163.64" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="middle" dominant-baseline="central" paint-order="stroke" stroke="#fff" stroke-width="1.7" stroke-linejoin="round">恒温水浴槽</text>
+<circle cx="234.87" cy="156.44" r="2.25" fill="#fff" stroke="#000" stroke-width="0.3" class="badge"/>
+<text x="234.87" y="156.44" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.82" class="bnum" fill="#000" text-anchor="middle" dominant-baseline="central" font-weight="bold">10</text>
+<circle cx="177.47" cy="164.67" r="2.25" fill="#fff" stroke="#000" stroke-width="0.3" class="badge"/>
+<text x="177.47" y="164.67" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.82" class="bnum" fill="#000" text-anchor="middle" dominant-baseline="central" font-weight="bold">11</text>
+<circle cx="251.91" cy="162.78" r="2.25" fill="#fff" stroke="#000" stroke-width="0.3" class="badge"/>
+<text x="251.91" y="162.78" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.82" class="bnum" fill="#000" text-anchor="middle" dominant-baseline="central" font-weight="bold">12</text>
+<circle cx="111.02" cy="163.44" r="2.25" fill="#fff" stroke="#000" stroke-width="0.3" class="badge"/>
+<text x="111.02" y="163.44" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.82" class="bnum" fill="#000" text-anchor="middle" dominant-baseline="central" font-weight="bold">14</text>
+<circle cx="277.09" cy="163.89" r="2.25" fill="#fff" stroke="#000" stroke-width="0.3" class="badge"/>
+<text x="277.09" y="163.89" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.82" class="bnum" fill="#000" text-anchor="middle" dominant-baseline="central" font-weight="bold">15</text>
+<circle cx="241.91" cy="163.89" r="2.25" fill="#fff" stroke="#000" stroke-width="0.3" class="badge"/>
+<text x="241.91" y="163.89" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.82" class="bnum" fill="#000" text-anchor="middle" dominant-baseline="central" font-weight="bold">16</text>
+<circle cx="98.58" cy="164.44" r="2.25" fill="#fff" stroke="#000" stroke-width="0.3" class="badge"/>
+<text x="98.58" y="164.44" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.82" class="bnum" fill="#000" text-anchor="middle" dominant-baseline="central" font-weight="bold">17</text>
+<line x1="309.98" y1="122.78" x2="309.98" y2="107.27" stroke="#000" stroke-width="0.45"/>
+<line x1="309.38" y1="122.78" x2="310.58" y2="122.78" stroke="#000" stroke-width="0.7"/>
+<line x1="309.38" y1="107.27" x2="310.58" y2="107.27" stroke="#000" stroke-width="0.7"/>
+<line x1="309.98" y1="107.27" x2="309.98" y2="106.07" stroke="#000" stroke-width="0.3"/>
+<text x="308.58" y="105.87" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.82" fill="#000" text-anchor="end" dominant-baseline="alphabetic" paint-order="stroke" stroke="#fff" stroke-width="1.5" stroke-linejoin="round">顶部余量 698</text>
+<polygon points="42.6,138.44 45.2,139.64 45.2,137.24" fill="#8b0000" stroke="none"/>
+<line x1="46" y1="173.72" x2="67.47" y2="173.72" stroke="#000" stroke-width="0.45"/>
+<line x1="46" y1="174.32" x2="46.8" y2="173.12" stroke="#000" stroke-width="0.7"/>
+<line x1="67.47" y1="174.32" x2="68.27" y2="173.12" stroke="#000" stroke-width="0.7"/>
+<text x="56.73" y="172.52" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="middle" dominant-baseline="alphabetic" paint-order="stroke" stroke="#fff" stroke-width="1.2" stroke-linejoin="round">966</text>
+<line x1="67.47" y1="173.72" x2="80.8" y2="173.72" stroke="#000" stroke-width="0.45"/>
+<line x1="67.47" y1="174.32" x2="68.27" y2="173.12" stroke="#000" stroke-width="0.7"/>
+<line x1="80.8" y1="174.32" x2="81.6" y2="173.12" stroke="#000" stroke-width="0.7"/>
+<text x="74.13" y="172.52" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="middle" dominant-baseline="alphabetic" paint-order="stroke" stroke="#fff" stroke-width="1.2" stroke-linejoin="round">600</text>
+<line x1="80.8" y1="173.72" x2="87.47" y2="173.72" stroke="#000" stroke-width="0.45"/>
+<line x1="80.8" y1="174.32" x2="81.6" y2="173.12" stroke="#000" stroke-width="0.7"/>
+<line x1="87.47" y1="174.32" x2="88.27" y2="173.12" stroke="#000" stroke-width="0.7"/>
+<text x="84.13" y="172.52" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="middle" dominant-baseline="alphabetic" paint-order="stroke" stroke="#fff" stroke-width="1.2" stroke-linejoin="round">300</text>
+<line x1="87.47" y1="173.72" x2="94.13" y2="173.72" stroke="#000" stroke-width="0.45"/>
+<line x1="87.47" y1="174.32" x2="88.27" y2="173.12" stroke="#000" stroke-width="0.7"/>
+<line x1="94.13" y1="174.32" x2="94.93" y2="173.12" stroke="#000" stroke-width="0.7"/>
+<text x="90.8" y="172.52" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="middle" dominant-baseline="alphabetic" paint-order="stroke" stroke="#fff" stroke-width="1.2" stroke-linejoin="round">300</text>
+<line x1="94.13" y1="173.72" x2="103.02" y2="173.72" stroke="#000" stroke-width="0.45"/>
+<line x1="94.13" y1="174.32" x2="94.93" y2="173.12" stroke="#000" stroke-width="0.7"/>
+<line x1="103.02" y1="174.32" x2="103.82" y2="173.12" stroke="#000" stroke-width="0.7"/>
+<text x="98.58" y="172.52" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="middle" dominant-baseline="alphabetic" paint-order="stroke" stroke="#fff" stroke-width="1.2" stroke-linejoin="round">400</text>
+<line x1="103.02" y1="173.72" x2="107.47" y2="173.72" stroke="#000" stroke-width="0.45"/>
+<line x1="103.02" y1="174.32" x2="103.82" y2="173.12" stroke="#000" stroke-width="0.7"/>
+<line x1="107.47" y1="174.32" x2="108.27" y2="173.12" stroke="#000" stroke-width="0.7"/>
+<line x1="107.47" y1="173.72" x2="114.58" y2="173.72" stroke="#000" stroke-width="0.45"/>
+<line x1="107.47" y1="174.32" x2="108.27" y2="173.12" stroke="#000" stroke-width="0.7"/>
+<line x1="114.58" y1="174.32" x2="115.38" y2="173.12" stroke="#000" stroke-width="0.7"/>
+<text x="111.02" y="172.52" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="middle" dominant-baseline="alphabetic" paint-order="stroke" stroke="#fff" stroke-width="1.2" stroke-linejoin="round">320</text>
+<line x1="114.58" y1="173.72" x2="121.69" y2="173.72" stroke="#000" stroke-width="0.45"/>
+<line x1="114.58" y1="174.32" x2="115.38" y2="173.12" stroke="#000" stroke-width="0.7"/>
+<line x1="121.69" y1="174.32" x2="122.49" y2="173.12" stroke="#000" stroke-width="0.7"/>
+<text x="118.13" y="172.52" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="middle" dominant-baseline="alphabetic" paint-order="stroke" stroke="#fff" stroke-width="1.2" stroke-linejoin="round">320</text>
+<line x1="121.69" y1="173.72" x2="127.47" y2="173.72" stroke="#000" stroke-width="0.45"/>
+<line x1="121.69" y1="174.32" x2="122.49" y2="173.12" stroke="#000" stroke-width="0.7"/>
+<line x1="127.47" y1="174.32" x2="128.27" y2="173.12" stroke="#000" stroke-width="0.7"/>
+<text x="124.58" y="172.52" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="middle" dominant-baseline="alphabetic" paint-order="stroke" stroke="#fff" stroke-width="1.2" stroke-linejoin="round">260</text>
+<line x1="127.47" y1="173.72" x2="137.47" y2="173.72" stroke="#000" stroke-width="0.45"/>
+<line x1="127.47" y1="174.32" x2="128.27" y2="173.12" stroke="#000" stroke-width="0.7"/>
+<line x1="137.47" y1="174.32" x2="138.27" y2="173.12" stroke="#000" stroke-width="0.7"/>
+<text x="132.47" y="172.52" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="middle" dominant-baseline="alphabetic" paint-order="stroke" stroke="#fff" stroke-width="1.2" stroke-linejoin="round">450</text>
+<line x1="137.47" y1="173.72" x2="144.13" y2="173.72" stroke="#000" stroke-width="0.45"/>
+<line x1="137.47" y1="174.32" x2="138.27" y2="173.12" stroke="#000" stroke-width="0.7"/>
+<line x1="144.13" y1="174.32" x2="144.93" y2="173.12" stroke="#000" stroke-width="0.7"/>
+<text x="140.8" y="172.52" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="middle" dominant-baseline="alphabetic" paint-order="stroke" stroke="#fff" stroke-width="1.2" stroke-linejoin="round">300</text>
+<line x1="144.13" y1="173.72" x2="159.69" y2="173.72" stroke="#000" stroke-width="0.45"/>
+<line x1="144.13" y1="174.32" x2="144.93" y2="173.12" stroke="#000" stroke-width="0.7"/>
+<line x1="159.69" y1="174.32" x2="160.49" y2="173.12" stroke="#000" stroke-width="0.7"/>
+<text x="151.91" y="172.52" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="middle" dominant-baseline="alphabetic" paint-order="stroke" stroke="#fff" stroke-width="1.2" stroke-linejoin="round">700</text>
+<line x1="159.69" y1="173.72" x2="169.69" y2="173.72" stroke="#000" stroke-width="0.45"/>
+<line x1="159.69" y1="174.32" x2="160.49" y2="173.12" stroke="#000" stroke-width="0.7"/>
+<line x1="169.69" y1="174.32" x2="170.49" y2="173.12" stroke="#000" stroke-width="0.7"/>
+<text x="164.69" y="172.52" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="middle" dominant-baseline="alphabetic" paint-order="stroke" stroke="#fff" stroke-width="1.2" stroke-linejoin="round">450</text>
+<line x1="169.69" y1="173.72" x2="173.02" y2="173.72" stroke="#000" stroke-width="0.45"/>
+<line x1="169.69" y1="174.32" x2="170.49" y2="173.12" stroke="#000" stroke-width="0.7"/>
+<line x1="173.02" y1="174.32" x2="173.82" y2="173.12" stroke="#000" stroke-width="0.7"/>
+<line x1="173.02" y1="173.72" x2="185.24" y2="173.72" stroke="#000" stroke-width="0.45"/>
+<line x1="173.02" y1="174.32" x2="173.82" y2="173.12" stroke="#000" stroke-width="0.7"/>
+<line x1="185.24" y1="174.32" x2="186.04" y2="173.12" stroke="#000" stroke-width="0.7"/>
+<text x="179.13" y="172.52" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="middle" dominant-baseline="alphabetic" paint-order="stroke" stroke="#fff" stroke-width="1.2" stroke-linejoin="round">550</text>
+<line x1="185.24" y1="173.72" x2="192.36" y2="173.72" stroke="#000" stroke-width="0.45"/>
+<line x1="185.24" y1="174.32" x2="186.04" y2="173.12" stroke="#000" stroke-width="0.7"/>
+<line x1="192.36" y1="174.32" x2="193.16" y2="173.12" stroke="#000" stroke-width="0.7"/>
+<text x="188.8" y="172.52" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="middle" dominant-baseline="alphabetic" paint-order="stroke" stroke="#fff" stroke-width="1.2" stroke-linejoin="round">320</text>
+<line x1="192.36" y1="173.72" x2="201.91" y2="173.72" stroke="#000" stroke-width="0.45"/>
+<line x1="192.36" y1="174.32" x2="193.16" y2="173.12" stroke="#000" stroke-width="0.7"/>
+<line x1="201.91" y1="174.32" x2="202.71" y2="173.12" stroke="#000" stroke-width="0.7"/>
+<text x="197.13" y="172.52" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="middle" dominant-baseline="alphabetic" paint-order="stroke" stroke="#fff" stroke-width="1.2" stroke-linejoin="round">430</text>
+<line x1="201.91" y1="173.72" x2="215.24" y2="173.72" stroke="#000" stroke-width="0.45"/>
+<line x1="201.91" y1="174.32" x2="202.71" y2="173.12" stroke="#000" stroke-width="0.7"/>
+<line x1="215.24" y1="174.32" x2="216.04" y2="173.12" stroke="#000" stroke-width="0.7"/>
+<text x="208.58" y="172.52" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="middle" dominant-baseline="alphabetic" paint-order="stroke" stroke="#fff" stroke-width="1.2" stroke-linejoin="round">600</text>
+<line x1="215.24" y1="173.72" x2="225.47" y2="173.72" stroke="#000" stroke-width="0.45"/>
+<line x1="215.24" y1="174.32" x2="216.04" y2="173.12" stroke="#000" stroke-width="0.7"/>
+<line x1="225.47" y1="174.32" x2="226.27" y2="173.12" stroke="#000" stroke-width="0.7"/>
+<text x="220.36" y="172.52" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="middle" dominant-baseline="alphabetic" paint-order="stroke" stroke="#fff" stroke-width="1.2" stroke-linejoin="round">460</text>
+<line x1="225.47" y1="173.72" x2="228.58" y2="173.72" stroke="#000" stroke-width="0.45"/>
+<line x1="225.47" y1="174.32" x2="226.27" y2="173.12" stroke="#000" stroke-width="0.7"/>
+<line x1="228.58" y1="174.32" x2="229.38" y2="173.12" stroke="#000" stroke-width="0.7"/>
+<line x1="228.58" y1="173.72" x2="238.8" y2="173.72" stroke="#000" stroke-width="0.45"/>
+<line x1="228.58" y1="174.32" x2="229.38" y2="173.12" stroke="#000" stroke-width="0.7"/>
+<line x1="238.8" y1="174.32" x2="239.6" y2="173.12" stroke="#000" stroke-width="0.7"/>
+<text x="233.69" y="172.52" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="middle" dominant-baseline="alphabetic" paint-order="stroke" stroke="#fff" stroke-width="1.2" stroke-linejoin="round">460</text>
+<line x1="238.8" y1="173.72" x2="245.47" y2="173.72" stroke="#000" stroke-width="0.45"/>
+<line x1="238.8" y1="174.32" x2="239.6" y2="173.12" stroke="#000" stroke-width="0.7"/>
+<line x1="245.47" y1="174.32" x2="246.27" y2="173.12" stroke="#000" stroke-width="0.7"/>
+<text x="242.13" y="172.52" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="middle" dominant-baseline="alphabetic" paint-order="stroke" stroke="#fff" stroke-width="1.2" stroke-linejoin="round">300</text>
+<line x1="245.47" y1="173.72" x2="269.69" y2="173.72" stroke="#000" stroke-width="0.45"/>
+<line x1="245.47" y1="174.32" x2="246.27" y2="173.12" stroke="#000" stroke-width="0.7"/>
+<line x1="269.69" y1="174.32" x2="270.49" y2="173.12" stroke="#000" stroke-width="0.7"/>
+<text x="257.58" y="172.52" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="middle" dominant-baseline="alphabetic" paint-order="stroke" stroke="#fff" stroke-width="1.2" stroke-linejoin="round">1090</text>
+<line x1="269.69" y1="173.72" x2="281.91" y2="173.72" stroke="#000" stroke-width="0.45"/>
+<line x1="269.69" y1="174.32" x2="270.49" y2="173.12" stroke="#000" stroke-width="0.7"/>
+<line x1="281.91" y1="174.32" x2="282.71" y2="173.12" stroke="#000" stroke-width="0.7"/>
+<text x="275.8" y="172.52" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="middle" dominant-baseline="alphabetic" paint-order="stroke" stroke="#fff" stroke-width="1.2" stroke-linejoin="round">550</text>
+<line x1="281.91" y1="173.72" x2="290.8" y2="173.72" stroke="#000" stroke-width="0.45"/>
+<line x1="281.91" y1="174.32" x2="282.71" y2="173.12" stroke="#000" stroke-width="0.7"/>
+<line x1="290.8" y1="174.32" x2="291.6" y2="173.12" stroke="#000" stroke-width="0.7"/>
+<text x="286.36" y="172.52" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="middle" dominant-baseline="alphabetic" paint-order="stroke" stroke="#fff" stroke-width="1.2" stroke-linejoin="round">400</text>
+<line x1="290.8" y1="173.72" x2="291.91" y2="173.72" stroke="#000" stroke-width="0.45"/>
+<line x1="290.8" y1="174.32" x2="291.6" y2="173.12" stroke="#000" stroke-width="0.7"/>
+<line x1="291.91" y1="174.32" x2="292.71" y2="173.12" stroke="#000" stroke-width="0.7"/>
+<line x1="291.91" y1="173.72" x2="313.38" y2="173.72" stroke="#000" stroke-width="0.45"/>
+<line x1="291.91" y1="174.32" x2="292.71" y2="173.12" stroke="#000" stroke-width="0.7"/>
+<line x1="313.38" y1="174.32" x2="314.18" y2="173.12" stroke="#000" stroke-width="0.7"/>
+<text x="302.64" y="172.52" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="middle" dominant-baseline="alphabetic" paint-order="stroke" stroke="#fff" stroke-width="1.2" stroke-linejoin="round">966</text>
+<line x1="46" y1="178.72" x2="313.38" y2="178.72" stroke="#000" stroke-width="0.45"/>
+<line x1="46" y1="179.32" x2="46.8" y2="178.12" stroke="#000" stroke-width="0.7"/>
+<line x1="313.38" y1="179.32" x2="314.18" y2="178.12" stroke="#000" stroke-width="0.7"/>
+<line x1="46" y1="173.72" x2="46" y2="178.72" stroke="#000" stroke-width="0.3"/>
+<line x1="313.38" y1="173.72" x2="313.38" y2="178.72" stroke="#000" stroke-width="0.3"/>
+<text x="179.69" y="177.52" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.82" fill="#000" text-anchor="middle" dominant-baseline="alphabetic" paint-order="stroke" stroke="#fff" stroke-width="1.5" stroke-linejoin="round">柜内长 12032</text>
+<line x1="36.6" y1="167.22" x2="36.6" y2="107.27" stroke="#000" stroke-width="0.45"/>
+<line x1="36" y1="167.22" x2="37.2" y2="166.42" stroke="#000" stroke-width="0.7"/>
+<line x1="36" y1="107.27" x2="37.2" y2="106.47" stroke="#000" stroke-width="0.7"/>
+<text x="35.6" y="137.24" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.82" fill="#000" text-anchor="end" dominant-baseline="central" transform="rotate(-90 35.6 137.24)" paint-order="stroke" stroke="#fff" stroke-width="1.5" stroke-linejoin="round">柜内高 2698</text>
+<text x="179.69" y="185.22" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="4.23" fill="#000" text-anchor="middle" dominant-baseline="alphabetic" font-weight="bold">纵剖面图  LONGITUDINAL SECTION   1:45</text>
+<rect x="356.53" y="33" width="52.27" height="59.96" fill="none" stroke="#000" stroke-width="1.1"/>
+<rect x="356.56" y="48.51" width="40" height="44.44" fill="#efefef"/>
+<rect x="356.56" y="48.51" width="40" height="44.44" fill="url(#hFrame)"/>
+<rect x="356.56" y="48.51" width="40" height="44.44" fill="none" stroke="#000" stroke-width="0.8"/>
+<circle cx="376.56" cy="70.73" r="1.75" fill="#fff" stroke="#000" stroke-width="0.3" class="badge"/>
+<text x="376.56" y="70.73" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="3.18" class="bnum" fill="#000" text-anchor="middle" dominant-baseline="central" font-weight="bold">1</text>
+<rect x="396.56" y="72.96" width="10" height="20" fill="#efefef"/>
+<rect x="396.56" y="72.96" width="10" height="20" fill="url(#hFrame)"/>
+<rect x="396.56" y="72.96" width="10" height="20" fill="none" stroke="#000" stroke-width="0.8"/>
+<circle cx="401.56" cy="82.96" r="1.75" fill="#fff" stroke="#000" stroke-width="0.3" class="badge"/>
+<text x="401.56" y="82.96" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="3.18" class="bnum" fill="#000" text-anchor="middle" dominant-baseline="central" font-weight="bold">3</text>
+<line x1="356.56" y1="47.11" x2="396.56" y2="47.11" stroke="#000" stroke-width="0.45"/>
+<line x1="356.56" y1="47.71" x2="357.36" y2="46.51" stroke="#000" stroke-width="0.7"/>
+<line x1="396.56" y1="47.71" x2="397.36" y2="46.51" stroke="#000" stroke-width="0.7"/>
+<text x="376.56" y="45.91" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="middle" dominant-baseline="alphabetic" paint-order="stroke" stroke="#fff" stroke-width="1.5" stroke-linejoin="round">h=2000</text>
+<line x1="396.56" y1="71.56" x2="406.56" y2="71.56" stroke="#000" stroke-width="0.45"/>
+<line x1="396.56" y1="72.16" x2="397.36" y2="70.96" stroke="#000" stroke-width="0.7"/>
+<line x1="406.56" y1="72.16" x2="407.36" y2="70.96" stroke="#000" stroke-width="0.7"/>
+<text x="401.56" y="70.36" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="middle" dominant-baseline="alphabetic" paint-order="stroke" stroke="#fff" stroke-width="1.5" stroke-linejoin="round">h=900</text>
+<text x="382.67" y="37.6" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.82" fill="#000" text-anchor="middle" dominant-baseline="alphabetic" font-weight="bold" paint-order="stroke" stroke="#fff" stroke-width="1.8" stroke-linejoin="round">横断面图 ①  货物块首断面 x=966</text>
+<line x1="352.33" y1="92.93" x2="352.33" y2="52.93" stroke="#000" stroke-width="0.45"/>
+<line x1="351.73" y1="92.93" x2="352.93" y2="92.13" stroke="#000" stroke-width="0.7"/>
+<line x1="351.73" y1="52.93" x2="352.93" y2="52.13" stroke="#000" stroke-width="0.7"/>
+<text x="351.33" y="72.93" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.82" fill="#000" text-anchor="end" dominant-baseline="central" transform="rotate(-90 351.33 72.93)" paint-order="stroke" stroke="#fff" stroke-width="1.5" stroke-linejoin="round">1800</text>
+<line x1="352.33" y1="52.93" x2="352.33" y2="42.93" stroke="#000" stroke-width="0.45"/>
+<line x1="351.73" y1="52.93" x2="352.93" y2="52.13" stroke="#000" stroke-width="0.7"/>
+<line x1="351.73" y1="42.93" x2="352.93" y2="42.13" stroke="#000" stroke-width="0.7"/>
+<text x="351.33" y="47.93" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.82" fill="#000" text-anchor="end" dominant-baseline="central" transform="rotate(-90 351.33 47.93)" paint-order="stroke" stroke="#fff" stroke-width="1.5" stroke-linejoin="round">450</text>
+<line x1="347.13" y1="92.96" x2="347.13" y2="33" stroke="#000" stroke-width="0.45"/>
+<line x1="346.53" y1="92.96" x2="347.73" y2="92.16" stroke="#000" stroke-width="0.7"/>
+<line x1="346.53" y1="33" x2="347.73" y2="32.2" stroke="#000" stroke-width="0.7"/>
+<line x1="347.13" y1="92.96" x2="352.33" y2="92.96" stroke="#000" stroke-width="0.3"/>
+<line x1="347.13" y1="33" x2="352.33" y2="33" stroke="#000" stroke-width="0.3"/>
+<text x="346.13" y="62.98" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.82" fill="#000" text-anchor="end" dominant-baseline="central" transform="rotate(-90 346.13 62.98)" paint-order="stroke" stroke="#fff" stroke-width="1.5" stroke-linejoin="round">柜内宽 2352</text>
+<line x1="356.53" y1="99.46" x2="408.8" y2="99.46" stroke="#000" stroke-width="0.45"/>
+<line x1="356.53" y1="100.06" x2="357.33" y2="98.86" stroke="#000" stroke-width="0.7"/>
+<line x1="408.8" y1="100.06" x2="409.6" y2="98.86" stroke="#000" stroke-width="0.7"/>
+<text x="382.67" y="98.26" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.82" fill="#000" text-anchor="middle" dominant-baseline="alphabetic" paint-order="stroke" stroke="#fff" stroke-width="1.5" stroke-linejoin="round">柜内宽 2352</text>
+<rect x="356.53" y="109.96" width="52.27" height="59.96" fill="none" stroke="#000" stroke-width="1.1"/>
+<rect x="356.56" y="149.91" width="20" height="20" fill="#efefef"/>
+<rect x="356.56" y="149.91" width="20" height="20" fill="url(#hFrame)"/>
+<rect x="356.56" y="149.91" width="20" height="20" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="376.56" y="149.91" width="20" height="20" fill="#efefef"/>
+<rect x="376.56" y="149.91" width="20" height="20" fill="url(#hFrame)"/>
+<rect x="376.56" y="149.91" width="20" height="20" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="396.56" y="153.24" width="12.22" height="16.67" fill="#efefef"/>
+<rect x="396.56" y="153.24" width="12.22" height="16.67" fill="url(#hFrame)"/>
+<rect x="396.56" y="153.24" width="12.22" height="16.67" fill="none" stroke="#000" stroke-width="0.8"/>
+<circle cx="402.67" cy="161.58" r="1.75" fill="#fff" stroke="#000" stroke-width="0.3" class="badge"/>
+<text x="402.67" y="161.58" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="3.18" class="bnum" fill="#000" text-anchor="middle" dominant-baseline="central" font-weight="bold">7</text>
+<line x1="356.56" y1="148.51" x2="376.56" y2="148.51" stroke="#000" stroke-width="0.45"/>
+<line x1="356.56" y1="149.11" x2="357.36" y2="147.91" stroke="#000" stroke-width="0.7"/>
+<line x1="376.56" y1="149.11" x2="377.36" y2="147.91" stroke="#000" stroke-width="0.7"/>
+<text x="366.56" y="147.31" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="middle" dominant-baseline="alphabetic" paint-order="stroke" stroke="#fff" stroke-width="1.5" stroke-linejoin="round">h=900</text>
+<line x1="376.56" y1="148.51" x2="396.56" y2="148.51" stroke="#000" stroke-width="0.45"/>
+<line x1="376.56" y1="149.11" x2="377.36" y2="147.91" stroke="#000" stroke-width="0.7"/>
+<line x1="396.56" y1="149.11" x2="397.36" y2="147.91" stroke="#000" stroke-width="0.7"/>
+<text x="386.56" y="147.31" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="middle" dominant-baseline="alphabetic" paint-order="stroke" stroke="#fff" stroke-width="1.5" stroke-linejoin="round">h=900</text>
+<line x1="396.56" y1="151.84" x2="408.78" y2="151.84" stroke="#000" stroke-width="0.45"/>
+<line x1="396.56" y1="152.44" x2="397.36" y2="151.24" stroke="#000" stroke-width="0.7"/>
+<line x1="408.78" y1="152.44" x2="409.58" y2="151.24" stroke="#000" stroke-width="0.7"/>
+<text x="402.67" y="150.64" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="middle" dominant-baseline="alphabetic" paint-order="stroke" stroke="#fff" stroke-width="1.5" stroke-linejoin="round">h=750</text>
+<text x="382.67" y="114.56" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.82" fill="#000" text-anchor="middle" dominant-baseline="alphabetic" font-weight="bold" paint-order="stroke" stroke="#fff" stroke-width="1.8" stroke-linejoin="round">横断面图 ②  最密断面 x=4041</text>
+<line x1="352.33" y1="169.89" x2="352.33" y2="149.89" stroke="#000" stroke-width="0.45"/>
+<line x1="351.73" y1="169.89" x2="352.93" y2="169.09" stroke="#000" stroke-width="0.7"/>
+<line x1="351.73" y1="149.89" x2="352.93" y2="149.09" stroke="#000" stroke-width="0.7"/>
+<text x="351.33" y="159.89" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.82" fill="#000" text-anchor="end" dominant-baseline="central" transform="rotate(-90 351.33 159.89)" paint-order="stroke" stroke="#fff" stroke-width="1.5" stroke-linejoin="round">900</text>
+<line x1="352.33" y1="149.89" x2="352.33" y2="129.89" stroke="#000" stroke-width="0.45"/>
+<line x1="351.73" y1="149.89" x2="352.93" y2="149.09" stroke="#000" stroke-width="0.7"/>
+<line x1="351.73" y1="129.89" x2="352.93" y2="129.09" stroke="#000" stroke-width="0.7"/>
+<text x="351.33" y="139.89" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.82" fill="#000" text-anchor="end" dominant-baseline="central" transform="rotate(-90 351.33 139.89)" paint-order="stroke" stroke="#fff" stroke-width="1.5" stroke-linejoin="round">900</text>
+<line x1="352.33" y1="129.89" x2="352.33" y2="117.67" stroke="#000" stroke-width="0.45"/>
+<line x1="351.73" y1="129.89" x2="352.93" y2="129.09" stroke="#000" stroke-width="0.7"/>
+<line x1="351.73" y1="117.67" x2="352.93" y2="116.87" stroke="#000" stroke-width="0.7"/>
+<text x="351.33" y="123.78" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.82" fill="#000" text-anchor="end" dominant-baseline="central" transform="rotate(-90 351.33 123.78)" paint-order="stroke" stroke="#fff" stroke-width="1.5" stroke-linejoin="round">550</text>
+<line x1="347.13" y1="169.91" x2="347.13" y2="109.96" stroke="#000" stroke-width="0.45"/>
+<line x1="346.53" y1="169.91" x2="347.73" y2="169.11" stroke="#000" stroke-width="0.7"/>
+<line x1="346.53" y1="109.96" x2="347.73" y2="109.16" stroke="#000" stroke-width="0.7"/>
+<line x1="347.13" y1="169.91" x2="352.33" y2="169.91" stroke="#000" stroke-width="0.3"/>
+<line x1="347.13" y1="109.96" x2="352.33" y2="109.96" stroke="#000" stroke-width="0.3"/>
+<text x="346.13" y="139.93" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.82" fill="#000" text-anchor="end" dominant-baseline="central" transform="rotate(-90 346.13 139.93)" paint-order="stroke" stroke="#fff" stroke-width="1.5" stroke-linejoin="round">柜内宽 2352</text>
+<line x1="356.53" y1="176.41" x2="408.8" y2="176.41" stroke="#000" stroke-width="0.45"/>
+<line x1="356.53" y1="177.01" x2="357.33" y2="175.81" stroke="#000" stroke-width="0.7"/>
+<line x1="408.8" y1="177.01" x2="409.6" y2="175.81" stroke="#000" stroke-width="0.7"/>
+<text x="382.67" y="175.21" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.82" fill="#000" text-anchor="middle" dominant-baseline="alphabetic" paint-order="stroke" stroke="#fff" stroke-width="1.5" stroke-linejoin="round">柜内宽 2352</text>
+<text x="318.38" y="63" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="3.18" fill="#000" text-anchor="start" dominant-baseline="alphabetic" font-weight="bold">图  例</text>
+<rect x="318.38" y="69.4" width="4.8" height="4.8" fill="#efefef" stroke="#000" stroke-width="0.55"/>
+<rect x="318.38" y="69.4" width="4.8" height="4.8" fill="url(#hIron)" stroke="none"/>
+<text x="324.58" y="71.8" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">铁托</text>
+<rect x="318.38" y="75.8" width="4.8" height="4.8" fill="#efefef" stroke="#000" stroke-width="0.55"/>
+<rect x="318.38" y="75.8" width="4.8" height="4.8" fill="url(#hWood)" stroke="none"/>
+<text x="324.58" y="78.2" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">木箱</text>
+<rect x="318.38" y="82.2" width="4.8" height="4.8" fill="#efefef" stroke="#000" stroke-width="0.55"/>
+<rect x="318.38" y="82.2" width="4.8" height="4.8" fill="url(#hFrame)" stroke="none"/>
+<text x="324.58" y="84.6" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">铁架</text>
+<rect x="318.38" y="88.6" width="4.8" height="4.8" fill="#efefef" stroke="#000" stroke-width="0.55" stroke-dasharray="1 0.8"/>
+<text x="324.58" y="91" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">虚线框=叠放件</text>
+<circle cx="320.78" cy="97.4" r="2.1" fill="#fff" stroke="#8b0000" stroke-width="0.6"/>
+<line x1="319.28" y1="97.4" x2="322.28" y2="97.4" stroke="#8b0000" stroke-width="0.5"/>
+<line x1="320.78" y1="98.9" x2="320.78" y2="95.9" stroke="#8b0000" stroke-width="0.5"/>
+<text x="324.58" y="97.4" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">十字=合成重心</text>
+<circle cx="320.38" cy="103.4" r="1.75" fill="#fff" stroke="#000" stroke-width="0.3"/>
+<text x="320.38" y="103.4" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="3.18" class="lg" fill="#000" text-anchor="middle" dominant-baseline="central" font-weight="bold">1</text>
+<text x="324.58" y="103.4" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">圈号=序号</text>
+<line x1="318.38" y1="107.4" x2="346.13" y2="107.4" stroke="#000" stroke-width="0.35"/>
+<text x="318.38" y="113.8" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#333" text-anchor="start" dominant-baseline="central">叠放 0 件</text>
+<text x="318.38" y="119.4" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#333" text-anchor="start" dominant-baseline="central">长度利用 83.9%</text>
+<text x="318.38" y="125" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#333" text-anchor="start" dominant-baseline="central">体积利用 25.7%</text>
+<text x="318.38" y="130.6" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#333" text-anchor="start" dominant-baseline="central">重量利用 12.3%</text>
+<text x="318.38" y="136.2" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#333" text-anchor="start" dominant-baseline="central">横偏 -131 mm</text>
+<text x="318.38" y="141.8" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#333" text-anchor="start" dominant-baseline="central">纵偏 -830 mm ✓</text>
+<text x="30" y="202" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="3.18" fill="#000" text-anchor="start" dominant-baseline="alphabetic" font-weight="bold">B 装柜明细表</text>
+<rect x="30" y="209" width="107" height="7" fill="#d9d9d9" stroke="#000" stroke-width="0.7"/>
+<text x="31.1" y="212.5" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central" font-weight="bold">序号</text>
+<text x="42" y="212.5" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central" font-weight="bold">品名 / 规格</text>
+<text x="72.6" y="212.5" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central" font-weight="bold">长×宽×高</text>
+<text x="98.8" y="212.5" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central" font-weight="bold">数量</text>
+<text x="109.7" y="212.5" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central" font-weight="bold">首件起点 x/y/z</text>
+<line x1="30" y1="216" x2="137" y2="216" stroke="#000" stroke-width="0.3"/>
+<text x="31.1" y="219.54" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">1</text>
+<text x="42" y="219.54" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">展示货架组件 RK-180</text>
+<text x="72.6" y="219.54" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">600×1800×2000</text>
+<text x="98.8" y="219.54" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">2</text>
+<text x="109.7" y="219.54" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">966 / 1 / 0</text>
+<line x1="30" y1="223.09" x2="137" y2="223.09" stroke="#000" stroke-width="0.3"/>
+<text x="31.1" y="226.63" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">2</text>
+<text x="42" y="226.63" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">高低温环境试验箱 CL…</text>
+<text x="72.6" y="226.63" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">900×1500×1600</text>
+<text x="98.8" y="226.63" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">2</text>
+<text x="109.7" y="226.63" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">2166 / 1 / 0</text>
+<line x1="30" y1="230.18" x2="137" y2="230.18" stroke="#000" stroke-width="0.3"/>
+<text x="31.1" y="233.72" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">3</text>
+<text x="42" y="233.72" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">折叠椅 CH-90</text>
+<text x="72.6" y="233.72" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">900×450×900</text>
+<text x="98.8" y="233.72" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">5</text>
+<text x="109.7" y="233.72" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">966 / 1801 / 0</text>
+<line x1="30" y1="237.27" x2="137" y2="237.27" stroke="#000" stroke-width="0.3"/>
+<text x="31.1" y="240.81" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">4</text>
+<text x="42" y="240.81" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">真空干燥箱 VD-110</text>
+<text x="72.6" y="240.81" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">700×1100×800</text>
+<text x="98.8" y="240.81" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">2</text>
+<text x="109.7" y="240.81" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">4416 / 1 / 0</text>
+<line x1="30" y1="244.36" x2="137" y2="244.36" stroke="#000" stroke-width="0.3"/>
+<text x="31.1" y="247.9" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">5</text>
+<text x="42" y="247.9" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">折叠展台 TB-120</text>
+<text x="72.6" y="247.9" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">600×1200×800</text>
+<text x="98.8" y="247.9" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">3</text>
+<text x="109.7" y="247.9" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">5116 / 1 / 0</text>
+<line x1="30" y1="251.44" x2="137" y2="251.44" stroke="#000" stroke-width="0.3"/>
+<text x="31.1" y="254.99" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">6</text>
+<text x="42" y="254.99" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">玻璃器皿运输箱 GL-100</text>
+<text x="72.6" y="254.99" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">700×1000×800</text>
+<text x="98.8" y="254.99" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">2</text>
+<text x="109.7" y="254.99" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">6316 / 1 / 0</text>
+<line x1="30" y1="258.53" x2="137" y2="258.53" stroke="#000" stroke-width="0.3"/>
+<text x="31.1" y="262.08" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">7</text>
+<text x="42" y="262.08" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">实验室纯水机 PW-55</text>
+<text x="72.6" y="262.08" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">450×550×750</text>
+<text x="98.8" y="262.08" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">2</text>
+<text x="109.7" y="262.08" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">3666 / 1801 / 0</text>
+<line x1="30" y1="265.62" x2="137" y2="265.62" stroke="#000" stroke-width="0.3"/>
+<text x="31.1" y="269.17" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">8</text>
+<text x="42" y="269.17" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">EPE 缓冲材料 EPE-100</text>
+<text x="72.6" y="269.17" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">1060×1280×700</text>
+<text x="98.8" y="269.17" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">1</text>
+<text x="109.7" y="269.17" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">7016 / 1 / 0</text>
+<line x1="30" y1="272.71" x2="137" y2="272.71" stroke="#000" stroke-width="0.3"/>
+<text x="31.1" y="276.26" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">9</text>
+<text x="42" y="276.26" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">恒温水浴槽 WB-120</text>
+<text x="72.6" y="276.26" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">1200×600×700</text>
+<text x="98.8" y="276.26" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">2</text>
+<text x="109.7" y="276.26" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">7016 / 1281 / 0</text>
+<rect x="30" y="209" width="107" height="70.8" fill="none" stroke="#000" stroke-width="0.7"/>
+<line x1="40.9" y1="279.8" x2="40.9" y2="209" stroke="#000" stroke-width="0.3"/>
+<line x1="71.5" y1="279.8" x2="71.5" y2="209" stroke="#000" stroke-width="0.3"/>
+<line x1="97.7" y1="279.8" x2="97.7" y2="209" stroke="#000" stroke-width="0.3"/>
+<line x1="108.6" y1="279.8" x2="108.6" y2="209" stroke="#000" stroke-width="0.3"/>
+<text x="30" y="282.8" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#666" text-anchor="start" dominant-baseline="alphabetic">(续)</text>
+<rect x="143" y="209" width="107" height="7" fill="#d9d9d9" stroke="#000" stroke-width="0.7"/>
+<text x="144.1" y="212.5" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central" font-weight="bold">序号</text>
+<text x="155" y="212.5" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central" font-weight="bold">品名 / 规格</text>
+<text x="185.6" y="212.5" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central" font-weight="bold">长×宽×高</text>
+<text x="211.8" y="212.5" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central" font-weight="bold">数量</text>
+<text x="222.7" y="212.5" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central" font-weight="bold">首件起点 x/y/z</text>
+<line x1="143" y1="216" x2="250" y2="216" stroke="#000" stroke-width="0.3"/>
+<text x="144.1" y="219.54" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">10</text>
+<text x="155" y="219.54" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">电缆卷盘 DR-80</text>
+<text x="185.6" y="219.54" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">800×800×700</text>
+<text x="211.8" y="219.54" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">1</text>
+<text x="222.7" y="219.54" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">8216 / 1201 / 0</text>
+<line x1="143" y1="223.09" x2="250" y2="223.09" stroke="#000" stroke-width="0.3"/>
+<text x="144.1" y="226.63" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">11</text>
+<text x="155" y="226.63" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">台式离心机 CF-70</text>
+<text x="185.6" y="226.63" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">700×550×500</text>
+<text x="211.8" y="226.63" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">3</text>
+<text x="222.7" y="226.63" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">5566 / 1801 / 0</text>
+<line x1="143" y1="230.18" x2="250" y2="230.18" stroke="#000" stroke-width="0.3"/>
+<text x="144.1" y="233.72" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">12</text>
+<text x="155" y="233.72" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">LED 模组箱 LED-50</text>
+<text x="185.6" y="233.72" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">500×500×400</text>
+<text x="211.8" y="233.72" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">4</text>
+<text x="222.7" y="233.72" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">9016 / 1401 / 0</text>
+<line x1="143" y1="237.27" x2="250" y2="237.27" stroke="#000" stroke-width="0.3"/>
+<text x="144.1" y="240.81" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">13</text>
+<text x="155" y="240.81" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">便携式拉曼光谱仪 RA…</text>
+<text x="185.6" y="240.81" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">600×450×350</text>
+<text x="211.8" y="240.81" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">2</text>
+<text x="222.7" y="240.81" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">7016 / 1881 / 0</text>
+<line x1="143" y1="244.36" x2="250" y2="244.36" stroke="#000" stroke-width="0.3"/>
+<text x="144.1" y="247.9" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">14</text>
+<text x="155" y="247.9" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">紧固件散装包 FB-M8</text>
+<text x="185.6" y="247.9" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">320×340×340</text>
+<text x="211.8" y="247.9" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">4</text>
+<text x="222.7" y="247.9" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">2766 / 1951 / 0</text>
+<line x1="143" y1="251.44" x2="250" y2="251.44" stroke="#000" stroke-width="0.3"/>
+<text x="144.1" y="254.99" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">15</text>
+<text x="155" y="254.99" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">亚克力灯箱面板 AC-100</text>
+<text x="185.6" y="254.99" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">1000×1000×300</text>
+<text x="211.8" y="254.99" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">2</text>
+<text x="222.7" y="254.99" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">10016 / 1001 / 0</text>
+<line x1="143" y1="258.53" x2="250" y2="258.53" stroke="#000" stroke-width="0.3"/>
+<text x="144.1" y="262.08" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">16</text>
+<text x="155" y="262.08" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">摄影三脚架 TP-120</text>
+<text x="185.6" y="262.08" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">1200×300×300</text>
+<text x="211.8" y="262.08" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">2</text>
+<text x="222.7" y="262.08" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">8216 / 2001 / 0</text>
+<line x1="143" y1="265.62" x2="250" y2="265.62" stroke="#000" stroke-width="0.3"/>
+<text x="144.1" y="269.17" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">17</text>
+<text x="155" y="269.17" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">移液器套件 PIP-SET</text>
+<text x="185.6" y="269.17" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">400×300×250</text>
+<text x="211.8" y="269.17" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">6</text>
+<text x="222.7" y="269.17" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">2166 / 1501 / 0</text>
+<rect x="143" y="272.71" width="107" height="7.09" fill="#ececec" stroke="#000" stroke-width="0.7"/>
+<line x1="143" y1="272.71" x2="250" y2="272.71" stroke="#000" stroke-width="0.3"/>
+<text x="144.1" y="276.26" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central" font-weight="bold">合计</text>
+<text x="155" y="276.26" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central" font-weight="bold">共 17 种</text>
+<text x="185.6" y="276.26" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central" font-weight="bold">占用 10100/12032</text>
+<text x="211.8" y="276.26" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central" font-weight="bold">45 件</text>
+<text x="222.7" y="276.26" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central" font-weight="bold"></text>
+<rect x="143" y="209" width="107" height="70.8" fill="none" stroke="#000" stroke-width="0.7"/>
+<line x1="153.9" y1="279.8" x2="153.9" y2="209" stroke="#000" stroke-width="0.3"/>
+<line x1="184.5" y1="279.8" x2="184.5" y2="209" stroke="#000" stroke-width="0.3"/>
+<line x1="210.7" y1="279.8" x2="210.7" y2="209" stroke="#000" stroke-width="0.3"/>
+<line x1="221.6" y1="279.8" x2="221.6" y2="209" stroke="#000" stroke-width="0.3"/>
+<text x="258" y="199" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="3.18" fill="#000" text-anchor="start" dominant-baseline="alphabetic" font-weight="bold">说  明</text>
+<text x="258" y="200.8" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="3" fill="#000" text-anchor="start" dominant-baseline="text-before-edge"><tspan x="258" y="200.8">1. 40HQ 长×宽×高 12032×2352×2698 mm，载重 26000 kg；柜毛重 3200 kg。</tspan><tspan x="258" y="205.15">2. 纵向合成重心偏中线 -830 mm（容差 ±1203 mm，合格）；横向偏心 -131 mm。</tspan><tspan x="258" y="209.5">3. 圈内数字为序号，按规格种类编号（GB/T 4458.4：规格相同的箱体只编一个序号，数量见明细表）；同种箱体</tspan><tspan x="258" y="213.84">图上只标一次，其余各件的起点坐标见明细表页坐标表；明细栏「数量」为该序号的全柜件数；圈号带引出线时，</tspan><tspan x="258" y="218.19">斜线加水平段指向所属件。</tspan><tspan x="258" y="222.54">4. 坐标约定：X 自柜门端内壁起算，Y 自俯视图下侧壁起算，Z 自载具底板起算；明细表起点坐标依此口径。</tspan><tspan x="258" y="226.89">5. 重件置于载具中部；装载时铺垫木、绑扎加固。</tspan><tspan x="258" y="231.24">6. 本图为几何方案，不含绑扎强度、轴荷分配与重心稳定性验算，装车前须另行核算并按规定绑扎。</tspan></text>
+<rect x="258" y="239" width="152" height="46" fill="none" stroke="#000" stroke-width="0.9"/>
+<line x1="258" y1="276" x2="410" y2="276" stroke="#000" stroke-width="0.4"/>
+<line x1="258" y1="267" x2="410" y2="267" stroke="#000" stroke-width="0.4"/>
+<line x1="258" y1="258" x2="410" y2="258" stroke="#000" stroke-width="0.4"/>
+<line x1="258" y1="249" x2="410" y2="249" stroke="#000" stroke-width="0.4"/>
+<line x1="296" y1="276" x2="296" y2="249" stroke="#000" stroke-width="0.4"/>
+<line x1="338" y1="276" x2="338" y2="249" stroke="#000" stroke-width="0.4"/>
+<line x1="374" y1="276" x2="374" y2="249" stroke="#000" stroke-width="0.4"/>
+<text x="259.8" y="244" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="3.35" fill="#000" text-anchor="start" dominant-baseline="central" font-weight="bold">示例工程  B 40HQ 装箱图</text>
+<text x="408.2" y="244" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="end" dominant-baseline="central">第 2 页 / 共 3 页</text>
+<text x="259.6" y="253.5" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="start" dominant-baseline="central">比  例</text>
+<text x="277.5" y="253.5" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">1:45</text>
+<text x="297.6" y="253.5" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="start" dominant-baseline="central">日  期</text>
+<text x="315.5" y="253.5" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">2026-11-18</text>
+<text x="339.6" y="253.5" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="start" dominant-baseline="central">编  制</text>
+<text x="375.6" y="253.5" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="start" dominant-baseline="central">货  号</text>
+<text x="393.5" y="253.5" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">DEMO-001</text>
+<text x="259.6" y="262.5" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="start" dominant-baseline="central">图  号</text>
+<text x="277.5" y="262.5" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">LD-B-01</text>
+<text x="297.6" y="262.5" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="start" dominant-baseline="central">审  核</text>
+<text x="339.6" y="262.5" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="start" dominant-baseline="central">体  积</text>
+<text x="357.5" y="262.5" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">19.63 m³</text>
+<text x="375.6" y="262.5" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="start" dominant-baseline="central">柜 号</text>
+<text x="393.5" y="262.5" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">B</text>
+<text x="259.6" y="271.5" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="start" dominant-baseline="central">单  位</text>
+<text x="277.5" y="271.5" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">mm</text>
+<text x="297.6" y="271.5" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="start" dominant-baseline="central">货  重</text>
+<text x="315.5" y="271.5" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">3200 kg</text>
+<text x="339.6" y="271.5" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="start" dominant-baseline="central">件  数</text>
+<text x="357.5" y="271.5" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">45 件</text>
+<text x="375.6" y="271.5" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="start" dominant-baseline="central">载重利用</text>
+<text x="393.5" y="271.5" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">12.3%</text>
+<text x="259.6" y="280.2" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="start" dominant-baseline="central">占用柜长</text>
+<text x="277.5" y="280.2" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.82" fill="#000" text-anchor="start" dominant-baseline="central" font-weight="bold">10100/12032</text>
+<text x="297.6" y="280.2" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="start" dominant-baseline="central">柜尾预留</text>
+<text x="315.5" y="280.2" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.82" fill="#000" text-anchor="start" dominant-baseline="central" font-weight="bold">966 mm</text>
+<text x="339.6" y="280.2" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="start" dominant-baseline="central">叠  放</text>
+<text x="357.5" y="280.2" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.82" fill="#000" text-anchor="start" dominant-baseline="central" font-weight="bold">无(平铺)</text>
+<text x="375.6" y="280.2" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="start" dominant-baseline="central">木箱堆高</text>
+<text x="393.5" y="280.2" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.82" fill="#000" text-anchor="start" dominant-baseline="central" font-weight="bold">无叠放</text>
+<text x="30" y="16" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="5.29" fill="#000" text-anchor="start" dominant-baseline="alphabetic" font-weight="bold">示例工程   B  40HQ 装箱图</text>
+<text x="30" y="22.5" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.82" fill="#333" text-anchor="start" dominant-baseline="alphabetic">40' HIGH CUBE CONTAINER STOWAGE PLAN</text>
+<text x="405" y="16" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="3.18" fill="#000" text-anchor="end" dominant-baseline="alphabetic" font-weight="bold">比例 1:45</text>
+<text x="405" y="22.5" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#333" text-anchor="end" dominant-baseline="alphabetic">尺寸单位: mm    质量单位: kg</text>
+</svg>
