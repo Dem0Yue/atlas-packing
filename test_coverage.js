@@ -69,7 +69,11 @@ function coverOf(rows, veh) {
       (m.labelCover || []).forEach(c => (c.uids || []).forEach(u => gotLabel.add(u)));
       (m.deferredCover || []).forEach(arr => arr.forEach(u => gotDeferred.add(u)));
     });
+    // 严格口径: 被移交到放大区的件, 必须在**放大图上真的拿到号**,
+    // 光"移交"不算数(否则放大图漏标也会被放过)。
+    const deferredButUnlabeled = [...gotDeferred].filter(u => !gotLabel.has(u));
     total += allUids.size;
+    deferredButUnlabeled.forEach(u => missing.push(u + '(放大图未标号)'));
     labeled += allUids.size - [...allUids].filter(u => !gotLabel.has(u) && !gotDeferred.has(u)).length;
     [...allUids].forEach(u => {
       if (!gotLabel.has(u) && !gotDeferred.has(u)) missing.push(u);
