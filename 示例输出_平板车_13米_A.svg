@@ -35,52 +35,52 @@
 <line x1="22.8" y1="79.25" x2="25" y2="79.25" stroke="#000" stroke-width="0.35"/>
 <text x="21.2" y="79.25" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="middle" dominant-baseline="alphabetic">D</text>
 <rect x="46" y="33" width="270.83" height="52.08" fill="none" stroke="#000" stroke-width="1.1"/>
-<rect x="80.9" y="53.83" width="18.75" height="31.25" fill="#efefef" stroke="#000" stroke-width="0.8"/>
-<rect x="80.9" y="35.08" width="31.25" height="18.75" fill="#efefef" stroke="#000" stroke-width="0.8"/>
-<rect x="112.15" y="47.58" width="12.5" height="37.5" fill="#efefef" stroke="#000" stroke-width="0.8"/>
-<rect x="124.65" y="47.58" width="12.5" height="37.5" fill="#efefef" stroke="#000" stroke-width="0.8"/>
-<rect x="137.15" y="58.42" width="22.08" height="26.67" fill="#efefef" stroke="#000" stroke-width="0.8"/>
+<rect x="80.9" y="53.83" width="18.75" height="31.25" fill="#efefef" stroke="#000" stroke-width="0.8" class="cg"/>
+<rect x="80.9" y="35.08" width="31.25" height="18.75" fill="#efefef" stroke="#000" stroke-width="0.8" class="cg"/>
+<rect x="112.15" y="47.58" width="12.5" height="37.5" fill="#efefef" stroke="#000" stroke-width="0.8" class="cg"/>
+<rect x="124.65" y="47.58" width="12.5" height="37.5" fill="#efefef" stroke="#000" stroke-width="0.8" class="cg"/>
+<rect x="137.15" y="58.42" width="22.08" height="26.67" fill="#efefef" stroke="#000" stroke-width="0.8" class="cg"/>
 <text x="148.19" y="75.55" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="middle" dominant-baseline="central" paint-order="stroke" stroke="#fff" stroke-width="1.7" stroke-linejoin="round">EPE 缓冲材料</text>
-<rect x="112.15" y="33" width="22.92" height="14.58" fill="#efefef" stroke="#000" stroke-width="0.8"/>
+<rect x="112.15" y="33" width="22.92" height="14.58" fill="#efefef" stroke="#000" stroke-width="0.8" class="cg"/>
 <text x="123.6" y="44.09" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="middle" dominant-baseline="central" paint-order="stroke" stroke="#fff" stroke-width="1.7" stroke-linejoin="round">真空干燥箱</text>
-<rect x="137.15" y="35.5" width="14.58" height="22.92" fill="#efefef" stroke="#000" stroke-width="0.8"/>
-<rect x="99.65" y="60.08" width="12.5" height="25" fill="#efefef" stroke="#000" stroke-width="0.8"/>
-<rect x="151.73" y="33.42" width="12.5" height="25" fill="#efefef" stroke="#000" stroke-width="0.8"/>
-<rect x="159.23" y="60.08" width="12.5" height="25" fill="#efefef" stroke="#000" stroke-width="0.8"/>
-<rect x="164.23" y="39.25" width="14.58" height="20.83" fill="#efefef" stroke="#000" stroke-width="0.8"/>
-<rect x="171.73" y="64.25" width="14.58" height="20.83" fill="#efefef" stroke="#000" stroke-width="0.8"/>
-<rect x="178.81" y="39.25" width="12.5" height="25" fill="#efefef" stroke="#000" stroke-width="0.8"/>
-<rect x="191.31" y="60.08" width="12.5" height="25" fill="#efefef" stroke="#000" stroke-width="0.8"/>
-<rect x="191.31" y="43.42" width="16.67" height="16.67" fill="#efefef" stroke="#000" stroke-width="0.8"/>
-<rect x="191.31" y="34.04" width="18.75" height="9.38" fill="#efefef" stroke="#000" stroke-width="0.8"/>
-<rect x="203.81" y="66.33" width="9.38" height="18.75" fill="#efefef" stroke="#000" stroke-width="0.8"/>
-<rect x="207.98" y="47.58" width="9.38" height="18.75" fill="#efefef" stroke="#000" stroke-width="0.8"/>
-<rect x="213.19" y="66.33" width="9.38" height="18.75" fill="#efefef" stroke="#000" stroke-width="0.8"/>
-<rect x="217.35" y="47.58" width="9.38" height="18.75" fill="#efefef" stroke="#000" stroke-width="0.8"/>
-<rect x="226.73" y="64.25" width="20.83" height="20.83" fill="#efefef" stroke="#000" stroke-width="0.8"/>
-<rect x="226.73" y="43.42" width="20.83" height="20.83" fill="#efefef" stroke="#000" stroke-width="0.8"/>
-<rect x="210.06" y="33" width="11.46" height="14.58" fill="#efefef" stroke="#000" stroke-width="0.8"/>
-<rect x="247.56" y="70.5" width="11.46" height="14.58" fill="#efefef" stroke="#000" stroke-width="0.8"/>
-<rect x="247.56" y="55.92" width="11.46" height="14.58" fill="#efefef" stroke="#000" stroke-width="0.8"/>
-<rect x="221.52" y="34.04" width="11.46" height="9.38" fill="#efefef" stroke="#000" stroke-width="0.8"/>
-<rect x="232.98" y="34.04" width="11.46" height="9.38" fill="#efefef" stroke="#000" stroke-width="0.8"/>
-<rect x="244.44" y="34.04" width="11.46" height="9.38" fill="#efefef" stroke="#000" stroke-width="0.8"/>
-<rect x="164.23" y="33" width="25" height="6.25" fill="#efefef" stroke="#000" stroke-width="0.8"/>
-<rect x="259.02" y="60.08" width="6.25" height="25" fill="#efefef" stroke="#000" stroke-width="0.8"/>
-<rect x="247.56" y="45.5" width="10.42" height="10.42" fill="#efefef" stroke="#000" stroke-width="0.8"/>
-<rect x="255.9" y="35.08" width="10.42" height="10.42" fill="#efefef" stroke="#000" stroke-width="0.8"/>
-<rect x="257.98" y="45.5" width="10.42" height="10.42" fill="#efefef" stroke="#000" stroke-width="0.8"/>
-<rect x="265.27" y="74.67" width="10.42" height="10.42" fill="#efefef" stroke="#000" stroke-width="0.8"/>
-<rect x="265.27" y="62.17" width="9.38" height="12.5" fill="#efefef" stroke="#000" stroke-width="0.8"/>
-<rect x="266.31" y="33" width="9.38" height="12.5" fill="#efefef" stroke="#000" stroke-width="0.8"/>
-<rect x="268.4" y="55.08" width="6.67" height="7.08" fill="#efefef" stroke="#000" stroke-width="0.8"/>
-<rect x="268.4" y="48" width="6.67" height="7.08" fill="#efefef" stroke="#000" stroke-width="0.8"/>
-<rect x="274.65" y="67.58" width="6.67" height="7.08" fill="#efefef" stroke="#000" stroke-width="0.8"/>
-<rect x="99.65" y="53.83" width="8.33" height="6.25" fill="#efefef" stroke="#000" stroke-width="0.8"/>
-<rect x="275.06" y="59.25" width="6.25" height="8.33" fill="#efefef" stroke="#000" stroke-width="0.8"/>
-<rect x="275.06" y="50.92" width="6.25" height="8.33" fill="#efefef" stroke="#000" stroke-width="0.8"/>
-<rect x="275.69" y="76.75" width="6.25" height="8.33" fill="#efefef" stroke="#000" stroke-width="0.8"/>
-<rect x="275.69" y="42.58" width="6.25" height="8.33" fill="#efefef" stroke="#000" stroke-width="0.8"/>
+<rect x="137.15" y="35.5" width="14.58" height="22.92" fill="#efefef" stroke="#000" stroke-width="0.8" class="cg"/>
+<rect x="99.65" y="60.08" width="12.5" height="25" fill="#efefef" stroke="#000" stroke-width="0.8" class="cg"/>
+<rect x="151.73" y="33.42" width="12.5" height="25" fill="#efefef" stroke="#000" stroke-width="0.8" class="cg"/>
+<rect x="159.23" y="60.08" width="12.5" height="25" fill="#efefef" stroke="#000" stroke-width="0.8" class="cg"/>
+<rect x="164.23" y="39.25" width="14.58" height="20.83" fill="#efefef" stroke="#000" stroke-width="0.8" class="cg"/>
+<rect x="171.73" y="64.25" width="14.58" height="20.83" fill="#efefef" stroke="#000" stroke-width="0.8" class="cg"/>
+<rect x="178.81" y="39.25" width="12.5" height="25" fill="#efefef" stroke="#000" stroke-width="0.8" class="cg"/>
+<rect x="191.31" y="60.08" width="12.5" height="25" fill="#efefef" stroke="#000" stroke-width="0.8" class="cg"/>
+<rect x="191.31" y="43.42" width="16.67" height="16.67" fill="#efefef" stroke="#000" stroke-width="0.8" class="cg"/>
+<rect x="191.31" y="34.04" width="18.75" height="9.38" fill="#efefef" stroke="#000" stroke-width="0.8" class="cg"/>
+<rect x="203.81" y="66.33" width="9.38" height="18.75" fill="#efefef" stroke="#000" stroke-width="0.8" class="cg"/>
+<rect x="207.98" y="47.58" width="9.38" height="18.75" fill="#efefef" stroke="#000" stroke-width="0.8" class="cg"/>
+<rect x="213.19" y="66.33" width="9.38" height="18.75" fill="#efefef" stroke="#000" stroke-width="0.8" class="cg"/>
+<rect x="217.35" y="47.58" width="9.38" height="18.75" fill="#efefef" stroke="#000" stroke-width="0.8" class="cg"/>
+<rect x="226.73" y="64.25" width="20.83" height="20.83" fill="#efefef" stroke="#000" stroke-width="0.8" class="cg"/>
+<rect x="226.73" y="43.42" width="20.83" height="20.83" fill="#efefef" stroke="#000" stroke-width="0.8" class="cg"/>
+<rect x="210.06" y="33" width="11.46" height="14.58" fill="#efefef" stroke="#000" stroke-width="0.8" class="cg"/>
+<rect x="247.56" y="70.5" width="11.46" height="14.58" fill="#efefef" stroke="#000" stroke-width="0.8" class="cg"/>
+<rect x="247.56" y="55.92" width="11.46" height="14.58" fill="#efefef" stroke="#000" stroke-width="0.8" class="cg"/>
+<rect x="221.52" y="34.04" width="11.46" height="9.38" fill="#efefef" stroke="#000" stroke-width="0.8" class="cg"/>
+<rect x="232.98" y="34.04" width="11.46" height="9.38" fill="#efefef" stroke="#000" stroke-width="0.8" class="cg"/>
+<rect x="244.44" y="34.04" width="11.46" height="9.38" fill="#efefef" stroke="#000" stroke-width="0.8" class="cg"/>
+<rect x="164.23" y="33" width="25" height="6.25" fill="#efefef" stroke="#000" stroke-width="0.8" class="cg"/>
+<rect x="259.02" y="60.08" width="6.25" height="25" fill="#efefef" stroke="#000" stroke-width="0.8" class="cg"/>
+<rect x="247.56" y="45.5" width="10.42" height="10.42" fill="#efefef" stroke="#000" stroke-width="0.8" class="cg"/>
+<rect x="255.9" y="35.08" width="10.42" height="10.42" fill="#efefef" stroke="#000" stroke-width="0.8" class="cg"/>
+<rect x="257.98" y="45.5" width="10.42" height="10.42" fill="#efefef" stroke="#000" stroke-width="0.8" class="cg"/>
+<rect x="265.27" y="74.67" width="10.42" height="10.42" fill="#efefef" stroke="#000" stroke-width="0.8" class="cg"/>
+<rect x="265.27" y="62.17" width="9.38" height="12.5" fill="#efefef" stroke="#000" stroke-width="0.8" class="cg"/>
+<rect x="266.31" y="33" width="9.38" height="12.5" fill="#efefef" stroke="#000" stroke-width="0.8" class="cg"/>
+<rect x="268.4" y="55.08" width="6.67" height="7.08" fill="#efefef" stroke="#000" stroke-width="0.8" class="cg"/>
+<rect x="268.4" y="48" width="6.67" height="7.08" fill="#efefef" stroke="#000" stroke-width="0.8" class="cg"/>
+<rect x="274.65" y="67.58" width="6.67" height="7.08" fill="#efefef" stroke="#000" stroke-width="0.8" class="cg"/>
+<rect x="99.65" y="53.83" width="8.33" height="6.25" fill="#efefef" stroke="#000" stroke-width="0.8" class="cg"/>
+<rect x="275.06" y="59.25" width="6.25" height="8.33" fill="#efefef" stroke="#000" stroke-width="0.8" class="cg"/>
+<rect x="275.06" y="50.92" width="6.25" height="8.33" fill="#efefef" stroke="#000" stroke-width="0.8" class="cg"/>
+<rect x="275.69" y="76.75" width="6.25" height="8.33" fill="#efefef" stroke="#000" stroke-width="0.8" class="cg"/>
+<rect x="275.69" y="42.58" width="6.25" height="8.33" fill="#efefef" stroke="#000" stroke-width="0.8" class="cg"/>
 <circle cx="90.27" cy="69.46" r="1.75" fill="#fff" stroke="#000" stroke-width="0.3" class="badge"/>
 <text x="90.27" y="69.46" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="3.18" class="bnum" fill="#000" text-anchor="middle" dominant-baseline="central" font-weight="bold">1</text>
 <circle cx="118.4" cy="66.33" r="1.75" fill="#fff" stroke="#000" stroke-width="0.3" class="badge"/>
@@ -164,7 +164,6 @@
 <line x1="159.23" y1="89.08" x2="164.23" y2="89.08" stroke="#000" stroke-width="0.45"/>
 <line x1="159.23" y1="89.68" x2="160.03" y2="88.48" stroke="#000" stroke-width="0.7"/>
 <line x1="164.23" y1="89.68" x2="165.03" y2="88.48" stroke="#000" stroke-width="0.7"/>
-<text x="161.73" y="87.88" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="middle" dominant-baseline="alphabetic" paint-order="stroke" stroke="#fff" stroke-width="1.2" stroke-linejoin="round">240</text>
 <line x1="164.23" y1="89.08" x2="171.73" y2="89.08" stroke="#000" stroke-width="0.45"/>
 <line x1="164.23" y1="89.68" x2="165.03" y2="88.48" stroke="#000" stroke-width="0.7"/>
 <line x1="171.73" y1="89.68" x2="172.53" y2="88.48" stroke="#000" stroke-width="0.7"/>
@@ -180,7 +179,6 @@
 <line x1="186.31" y1="89.08" x2="191.31" y2="89.08" stroke="#000" stroke-width="0.45"/>
 <line x1="186.31" y1="89.68" x2="187.11" y2="88.48" stroke="#000" stroke-width="0.7"/>
 <line x1="191.31" y1="89.68" x2="192.11" y2="88.48" stroke="#000" stroke-width="0.7"/>
-<text x="188.81" y="87.88" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="middle" dominant-baseline="alphabetic" paint-order="stroke" stroke="#fff" stroke-width="1.2" stroke-linejoin="round">240</text>
 <line x1="191.31" y1="89.08" x2="203.81" y2="89.08" stroke="#000" stroke-width="0.45"/>
 <line x1="191.31" y1="89.68" x2="192.11" y2="88.48" stroke="#000" stroke-width="0.7"/>
 <line x1="203.81" y1="89.68" x2="204.61" y2="88.48" stroke="#000" stroke-width="0.7"/>
@@ -236,158 +234,150 @@
 <rect x="46" y="107.08" width="270.83" height="62.5" fill="none" stroke="#000" stroke-width="1.1"/>
 <rect x="80.9" y="136.25" width="18.75" height="33.33" fill="#efefef"/>
 <rect x="80.9" y="136.25" width="18.75" height="33.33" fill="url(#hWood)"/>
-<rect x="80.9" y="136.25" width="18.75" height="33.33" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="80.9" y="136.25" width="18.75" height="33.33" fill="none" stroke="#000" stroke-width="0.8" class="cx"/>
 <rect x="80.9" y="136.25" width="31.25" height="33.33" fill="#efefef"/>
 <rect x="80.9" y="136.25" width="31.25" height="33.33" fill="url(#hWood)"/>
-<rect x="80.9" y="136.25" width="31.25" height="33.33" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="80.9" y="136.25" width="31.25" height="33.33" fill="none" stroke="#000" stroke-width="0.8" class="cx"/>
 <rect x="112.15" y="127.92" width="12.5" height="41.67" fill="#efefef"/>
 <rect x="112.15" y="127.92" width="12.5" height="41.67" fill="url(#hFrame)"/>
-<rect x="112.15" y="127.92" width="12.5" height="41.67" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="112.15" y="127.92" width="12.5" height="41.67" fill="none" stroke="#000" stroke-width="0.8" class="cx"/>
 <rect x="124.65" y="127.92" width="12.5" height="41.67" fill="#efefef"/>
 <rect x="124.65" y="127.92" width="12.5" height="41.67" fill="url(#hFrame)"/>
-<rect x="124.65" y="127.92" width="12.5" height="41.67" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="124.65" y="127.92" width="12.5" height="41.67" fill="none" stroke="#000" stroke-width="0.8" class="cx"/>
 <rect x="137.15" y="155" width="22.08" height="14.58" fill="#efefef"/>
 <rect x="137.15" y="155" width="22.08" height="14.58" fill="url(#hFrame)"/>
-<rect x="137.15" y="155" width="22.08" height="14.58" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="137.15" y="155" width="22.08" height="14.58" fill="none" stroke="#000" stroke-width="0.8" class="cx"/>
 <rect x="112.15" y="152.92" width="22.92" height="16.67" fill="#efefef"/>
 <rect x="112.15" y="152.92" width="22.92" height="16.67" fill="url(#hIron)"/>
-<rect x="112.15" y="152.92" width="22.92" height="16.67" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="112.15" y="152.92" width="22.92" height="16.67" fill="none" stroke="#000" stroke-width="0.8" class="cx"/>
 <rect x="137.15" y="152.92" width="14.58" height="16.67" fill="#efefef"/>
 <rect x="137.15" y="152.92" width="14.58" height="16.67" fill="url(#hIron)"/>
-<rect x="137.15" y="152.92" width="14.58" height="16.67" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="137.15" y="152.92" width="14.58" height="16.67" fill="none" stroke="#000" stroke-width="0.8" class="cx"/>
 <rect x="99.65" y="152.92" width="12.5" height="16.67" fill="#efefef"/>
 <rect x="99.65" y="152.92" width="12.5" height="16.67" fill="url(#hFrame)"/>
-<rect x="99.65" y="152.92" width="12.5" height="16.67" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="99.65" y="152.92" width="12.5" height="16.67" fill="none" stroke="#000" stroke-width="0.8" class="cx"/>
 <rect x="151.73" y="152.92" width="12.5" height="16.67" fill="#efefef"/>
 <rect x="151.73" y="152.92" width="12.5" height="16.67" fill="url(#hFrame)"/>
-<rect x="151.73" y="152.92" width="12.5" height="16.67" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="151.73" y="152.92" width="12.5" height="16.67" fill="none" stroke="#000" stroke-width="0.8" class="cx"/>
 <rect x="159.23" y="152.92" width="12.5" height="16.67" fill="#efefef"/>
 <rect x="159.23" y="152.92" width="12.5" height="16.67" fill="url(#hFrame)"/>
-<rect x="159.23" y="152.92" width="12.5" height="16.67" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="159.23" y="152.92" width="12.5" height="16.67" fill="none" stroke="#000" stroke-width="0.8" class="cx"/>
 <rect x="164.23" y="152.92" width="14.58" height="16.67" fill="#efefef"/>
 <rect x="164.23" y="152.92" width="14.58" height="16.67" fill="url(#hWood)"/>
-<rect x="164.23" y="152.92" width="14.58" height="16.67" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="164.23" y="152.92" width="14.58" height="16.67" fill="none" stroke="#000" stroke-width="0.8" class="cx"/>
 <rect x="171.73" y="152.92" width="14.58" height="16.67" fill="#efefef"/>
 <rect x="171.73" y="152.92" width="14.58" height="16.67" fill="url(#hWood)"/>
-<rect x="171.73" y="152.92" width="14.58" height="16.67" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="171.73" y="152.92" width="14.58" height="16.67" fill="none" stroke="#000" stroke-width="0.8" class="cx"/>
 <rect x="178.81" y="155" width="12.5" height="14.58" fill="#efefef"/>
 <rect x="178.81" y="155" width="12.5" height="14.58" fill="url(#hIron)"/>
-<rect x="178.81" y="155" width="12.5" height="14.58" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="178.81" y="155" width="12.5" height="14.58" fill="none" stroke="#000" stroke-width="0.8" class="cx"/>
 <rect x="191.31" y="155" width="12.5" height="14.58" fill="#efefef"/>
 <rect x="191.31" y="155" width="12.5" height="14.58" fill="url(#hIron)"/>
-<rect x="191.31" y="155" width="12.5" height="14.58" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="191.31" y="155" width="12.5" height="14.58" fill="none" stroke="#000" stroke-width="0.8" class="cx"/>
 <rect x="191.31" y="155" width="16.67" height="14.58" fill="#efefef"/>
 <rect x="191.31" y="155" width="16.67" height="14.58" fill="url(#hIron)"/>
-<rect x="191.31" y="155" width="16.67" height="14.58" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="191.31" y="155" width="16.67" height="14.58" fill="none" stroke="#000" stroke-width="0.8" class="cx"/>
 <rect x="191.31" y="150.83" width="18.75" height="18.75" fill="#efefef"/>
 <rect x="191.31" y="150.83" width="18.75" height="18.75" fill="url(#hFrame)"/>
-<rect x="191.31" y="150.83" width="18.75" height="18.75" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="191.31" y="150.83" width="18.75" height="18.75" fill="none" stroke="#000" stroke-width="0.8" class="cx"/>
 <rect x="203.81" y="150.83" width="9.38" height="18.75" fill="#efefef"/>
 <rect x="203.81" y="150.83" width="9.38" height="18.75" fill="url(#hFrame)"/>
-<rect x="203.81" y="150.83" width="9.38" height="18.75" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="203.81" y="150.83" width="9.38" height="18.75" fill="none" stroke="#000" stroke-width="0.8" class="cx"/>
 <rect x="207.98" y="150.83" width="9.38" height="18.75" fill="#efefef"/>
 <rect x="207.98" y="150.83" width="9.38" height="18.75" fill="url(#hFrame)"/>
-<rect x="207.98" y="150.83" width="9.38" height="18.75" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="207.98" y="150.83" width="9.38" height="18.75" fill="none" stroke="#000" stroke-width="0.8" class="cx"/>
 <rect x="213.19" y="150.83" width="9.38" height="18.75" fill="#efefef"/>
 <rect x="213.19" y="150.83" width="9.38" height="18.75" fill="url(#hFrame)"/>
-<rect x="213.19" y="150.83" width="9.38" height="18.75" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="213.19" y="150.83" width="9.38" height="18.75" fill="none" stroke="#000" stroke-width="0.8" class="cx"/>
 <rect x="217.35" y="150.83" width="9.38" height="18.75" fill="#efefef"/>
 <rect x="217.35" y="150.83" width="9.38" height="18.75" fill="url(#hFrame)"/>
-<rect x="217.35" y="150.83" width="9.38" height="18.75" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="217.35" y="150.83" width="9.38" height="18.75" fill="none" stroke="#000" stroke-width="0.8" class="cx"/>
 <rect x="226.73" y="163.33" width="20.83" height="6.25" fill="#efefef"/>
 <rect x="226.73" y="163.33" width="20.83" height="6.25" fill="url(#hFrame)"/>
-<rect x="226.73" y="163.33" width="20.83" height="6.25" fill="none" stroke="#000" stroke-width="0.8"/>
-<rect x="226.73" y="163.33" width="20.83" height="6.25" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="226.73" y="163.33" width="20.83" height="6.25" fill="none" stroke="#000" stroke-width="0.8" class="cx"/>
+<rect x="226.73" y="163.33" width="20.83" height="6.25" fill="none" stroke="#000" stroke-width="0.8" class="cx"/>
 <rect x="210.06" y="159.17" width="11.46" height="10.42" fill="#efefef"/>
 <rect x="210.06" y="159.17" width="11.46" height="10.42" fill="url(#hFrame)"/>
-<rect x="210.06" y="159.17" width="11.46" height="10.42" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="210.06" y="159.17" width="11.46" height="10.42" fill="none" stroke="#000" stroke-width="0.8" class="cx"/>
 <rect x="247.56" y="159.17" width="11.46" height="10.42" fill="#efefef"/>
 <rect x="247.56" y="159.17" width="11.46" height="10.42" fill="url(#hFrame)"/>
-<rect x="247.56" y="159.17" width="11.46" height="10.42" fill="none" stroke="#000" stroke-width="0.8"/>
-<rect x="247.56" y="159.17" width="11.46" height="10.42" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="247.56" y="159.17" width="11.46" height="10.42" fill="none" stroke="#000" stroke-width="0.8" class="cx"/>
+<rect x="247.56" y="159.17" width="11.46" height="10.42" fill="none" stroke="#000" stroke-width="0.8" class="cx"/>
 <rect x="221.52" y="153.96" width="11.46" height="15.63" fill="#efefef"/>
 <rect x="221.52" y="153.96" width="11.46" height="15.63" fill="url(#hFrame)"/>
-<rect x="221.52" y="153.96" width="11.46" height="15.63" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="221.52" y="153.96" width="11.46" height="15.63" fill="none" stroke="#000" stroke-width="0.8" class="cx"/>
 <rect x="232.98" y="153.96" width="11.46" height="15.63" fill="#efefef"/>
 <rect x="232.98" y="153.96" width="11.46" height="15.63" fill="url(#hFrame)"/>
-<rect x="232.98" y="153.96" width="11.46" height="15.63" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="232.98" y="153.96" width="11.46" height="15.63" fill="none" stroke="#000" stroke-width="0.8" class="cx"/>
 <rect x="244.44" y="153.96" width="11.46" height="15.63" fill="#efefef"/>
 <rect x="244.44" y="153.96" width="11.46" height="15.63" fill="url(#hFrame)"/>
-<rect x="244.44" y="153.96" width="11.46" height="15.63" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="244.44" y="153.96" width="11.46" height="15.63" fill="none" stroke="#000" stroke-width="0.8" class="cx"/>
 <rect x="164.23" y="163.33" width="25" height="6.25" fill="#efefef"/>
 <rect x="164.23" y="163.33" width="25" height="6.25" fill="url(#hFrame)"/>
-<rect x="164.23" y="163.33" width="25" height="6.25" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="164.23" y="163.33" width="25" height="6.25" fill="none" stroke="#000" stroke-width="0.8" class="cx"/>
 <rect x="259.02" y="163.33" width="6.25" height="6.25" fill="#efefef"/>
 <rect x="259.02" y="163.33" width="6.25" height="6.25" fill="url(#hFrame)"/>
-<rect x="259.02" y="163.33" width="6.25" height="6.25" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="259.02" y="163.33" width="6.25" height="6.25" fill="none" stroke="#000" stroke-width="0.8" class="cx"/>
 <rect x="247.56" y="161.25" width="10.42" height="8.33" fill="#efefef"/>
 <rect x="247.56" y="161.25" width="10.42" height="8.33" fill="url(#hFrame)"/>
-<rect x="247.56" y="161.25" width="10.42" height="8.33" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="247.56" y="161.25" width="10.42" height="8.33" fill="none" stroke="#000" stroke-width="0.8" class="cx"/>
 <rect x="255.9" y="161.25" width="10.42" height="8.33" fill="#efefef"/>
 <rect x="255.9" y="161.25" width="10.42" height="8.33" fill="url(#hFrame)"/>
-<rect x="255.9" y="161.25" width="10.42" height="8.33" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="255.9" y="161.25" width="10.42" height="8.33" fill="none" stroke="#000" stroke-width="0.8" class="cx"/>
 <rect x="257.98" y="161.25" width="10.42" height="8.33" fill="#efefef"/>
 <rect x="257.98" y="161.25" width="10.42" height="8.33" fill="url(#hFrame)"/>
-<rect x="257.98" y="161.25" width="10.42" height="8.33" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="257.98" y="161.25" width="10.42" height="8.33" fill="none" stroke="#000" stroke-width="0.8" class="cx"/>
 <rect x="265.27" y="161.25" width="10.42" height="8.33" fill="#efefef"/>
 <rect x="265.27" y="161.25" width="10.42" height="8.33" fill="url(#hFrame)"/>
-<rect x="265.27" y="161.25" width="10.42" height="8.33" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="265.27" y="161.25" width="10.42" height="8.33" fill="none" stroke="#000" stroke-width="0.8" class="cx"/>
 <rect x="265.27" y="162.29" width="9.38" height="7.29" fill="#efefef"/>
 <rect x="265.27" y="162.29" width="9.38" height="7.29" fill="url(#hFrame)"/>
-<rect x="265.27" y="162.29" width="9.38" height="7.29" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="265.27" y="162.29" width="9.38" height="7.29" fill="none" stroke="#000" stroke-width="0.8" class="cx"/>
 <rect x="266.31" y="162.29" width="9.38" height="7.29" fill="#efefef"/>
 <rect x="266.31" y="162.29" width="9.38" height="7.29" fill="url(#hFrame)"/>
-<rect x="266.31" y="162.29" width="9.38" height="7.29" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="266.31" y="162.29" width="9.38" height="7.29" fill="none" stroke="#000" stroke-width="0.8" class="cx"/>
 <rect x="268.4" y="162.5" width="6.67" height="7.08" fill="#efefef"/>
 <rect x="268.4" y="162.5" width="6.67" height="7.08" fill="url(#hFrame)"/>
-<rect x="268.4" y="162.5" width="6.67" height="7.08" fill="none" stroke="#000" stroke-width="0.8"/>
-<rect x="268.4" y="162.5" width="6.67" height="7.08" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="268.4" y="162.5" width="6.67" height="7.08" fill="none" stroke="#000" stroke-width="0.8" class="cx"/>
+<rect x="268.4" y="162.5" width="6.67" height="7.08" fill="none" stroke="#000" stroke-width="0.8" class="cx"/>
 <rect x="274.65" y="162.5" width="6.67" height="7.08" fill="#efefef"/>
 <rect x="274.65" y="162.5" width="6.67" height="7.08" fill="url(#hFrame)"/>
-<rect x="274.65" y="162.5" width="6.67" height="7.08" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="274.65" y="162.5" width="6.67" height="7.08" fill="none" stroke="#000" stroke-width="0.8" class="cx"/>
 <rect x="99.65" y="164.37" width="8.33" height="5.21" fill="#efefef"/>
 <rect x="99.65" y="164.37" width="8.33" height="5.21" fill="url(#hFrame)"/>
-<rect x="99.65" y="164.37" width="8.33" height="5.21" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="99.65" y="164.37" width="8.33" height="5.21" fill="none" stroke="#000" stroke-width="0.8" class="cx"/>
 <rect x="275.06" y="164.37" width="6.25" height="5.21" fill="#efefef"/>
 <rect x="275.06" y="164.37" width="6.25" height="5.21" fill="url(#hFrame)"/>
-<rect x="275.06" y="164.37" width="6.25" height="5.21" fill="none" stroke="#000" stroke-width="0.8"/>
-<rect x="275.06" y="164.37" width="6.25" height="5.21" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="275.06" y="164.37" width="6.25" height="5.21" fill="none" stroke="#000" stroke-width="0.8" class="cx"/>
+<rect x="275.06" y="164.37" width="6.25" height="5.21" fill="none" stroke="#000" stroke-width="0.8" class="cx"/>
 <rect x="275.69" y="164.37" width="6.25" height="5.21" fill="#efefef"/>
 <rect x="275.69" y="164.37" width="6.25" height="5.21" fill="url(#hFrame)"/>
-<rect x="275.69" y="164.37" width="6.25" height="5.21" fill="none" stroke="#000" stroke-width="0.8"/>
-<rect x="275.69" y="164.37" width="6.25" height="5.21" fill="none" stroke="#000" stroke-width="0.8"/>
-<circle cx="90.27" cy="146.92" r="1.75" fill="#fff" stroke="#000" stroke-width="0.3" class="badge"/>
+<rect x="275.69" y="164.37" width="6.25" height="5.21" fill="none" stroke="#000" stroke-width="0.8" class="cx"/>
+<rect x="275.69" y="164.37" width="6.25" height="5.21" fill="none" stroke="#000" stroke-width="0.8" class="cx"/>
+<circle cx="90.27" cy="146.92" r="1.75" fill="#fff" stroke="#000" stroke-width="0.3" class="badge sec"/>
 <text x="90.27" y="146.92" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="3.18" class="bnum" fill="#000" text-anchor="middle" dominant-baseline="central" font-weight="bold">1</text>
-<circle cx="118.4" cy="148.75" r="1.75" fill="#fff" stroke="#000" stroke-width="0.3" class="badge"/>
+<circle cx="118.4" cy="148.75" r="1.75" fill="#fff" stroke="#000" stroke-width="0.3" class="badge sec"/>
 <text x="118.4" y="148.75" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="3.18" class="bnum" fill="#000" text-anchor="middle" dominant-baseline="central" font-weight="bold">2</text>
-<circle cx="148.19" cy="159.29" r="1.75" fill="#fff" stroke="#000" stroke-width="0.3" class="badge"/>
-<text x="148.19" y="159.29" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="3.18" class="bnum" fill="#000" text-anchor="middle" dominant-baseline="central" font-weight="bold">3</text>
-<circle cx="121" cy="167.25" r="1.75" fill="#fff" stroke="#000" stroke-width="0.3" class="badge"/>
+<circle cx="121" cy="167.25" r="1.75" fill="#fff" stroke="#000" stroke-width="0.3" class="badge sec"/>
 <text x="121" y="167.25" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="3.18" class="bnum" fill="#000" text-anchor="middle" dominant-baseline="central" font-weight="bold">4</text>
-<circle cx="105.9" cy="167.25" r="1.75" fill="#fff" stroke="#000" stroke-width="0.3" class="badge"/>
-<text x="105.9" y="167.25" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="3.18" class="bnum" fill="#000" text-anchor="middle" dominant-baseline="central" font-weight="bold">5</text>
-<circle cx="174.12" cy="167.25" r="1.75" fill="#fff" stroke="#000" stroke-width="0.3" class="badge"/>
-<text x="174.12" y="167.25" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="3.18" class="bnum" fill="#000" text-anchor="middle" dominant-baseline="central" font-weight="bold">6</text>
-<circle cx="182.46" cy="159.29" r="1.75" fill="#fff" stroke="#000" stroke-width="0.3" class="badge"/>
+<circle cx="105.9" cy="158.25" r="1.75" fill="#fff" stroke="#000" stroke-width="0.3" class="badge sec"/>
+<text x="105.9" y="158.25" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="3.18" class="bnum" fill="#000" text-anchor="middle" dominant-baseline="central" font-weight="bold">5</text>
+<circle cx="174.12" cy="158.25" r="1.75" fill="#fff" stroke="#000" stroke-width="0.3" class="badge sec"/>
+<text x="174.12" y="158.25" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="3.18" class="bnum" fill="#000" text-anchor="middle" dominant-baseline="central" font-weight="bold">6</text>
+<circle cx="182.46" cy="159.29" r="1.75" fill="#fff" stroke="#000" stroke-width="0.3" class="badge sec"/>
 <text x="182.46" y="159.29" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="3.18" class="bnum" fill="#000" text-anchor="middle" dominant-baseline="central" font-weight="bold">7</text>
-<circle cx="199.65" cy="159.29" r="1.75" fill="#fff" stroke="#000" stroke-width="0.3" class="badge"/>
-<text x="199.65" y="159.29" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="3.18" class="bnum" fill="#000" text-anchor="middle" dominant-baseline="central" font-weight="bold">8</text>
-<circle cx="205.89" cy="157.21" r="1.75" fill="#fff" stroke="#000" stroke-width="0.3" class="badge"/>
-<text x="205.89" y="157.21" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="3.18" class="bnum" fill="#000" text-anchor="middle" dominant-baseline="central" font-weight="bold">9</text>
-<circle cx="237.15" cy="166.46" r="2.25" fill="#fff" stroke="#000" stroke-width="0.3" class="badge"/>
+<circle cx="237.15" cy="166.46" r="2.25" fill="#fff" stroke="#000" stroke-width="0.3" class="badge sec"/>
 <text x="237.15" y="166.46" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.82" class="bnum" fill="#000" text-anchor="middle" dominant-baseline="central" font-weight="bold">10</text>
-<circle cx="215.79" cy="164.37" r="2.25" fill="#fff" stroke="#000" stroke-width="0.3" class="badge"/>
+<circle cx="215.79" cy="164.37" r="2.25" fill="#fff" stroke="#000" stroke-width="0.3" class="badge sec"/>
 <text x="215.79" y="164.37" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.82" class="bnum" fill="#000" text-anchor="middle" dominant-baseline="central" font-weight="bold">11</text>
-<circle cx="229.85" cy="158.77" r="2.25" fill="#fff" stroke="#000" stroke-width="0.3" class="badge"/>
+<circle cx="229.85" cy="158.77" r="2.25" fill="#fff" stroke="#000" stroke-width="0.3" class="badge sec"/>
 <text x="229.85" y="158.77" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.82" class="bnum" fill="#000" text-anchor="middle" dominant-baseline="central" font-weight="bold">12</text>
-<circle cx="181.93" cy="166.46" r="2.25" fill="#fff" stroke="#000" stroke-width="0.3" class="badge"/>
+<circle cx="181.93" cy="166.46" r="2.25" fill="#fff" stroke="#000" stroke-width="0.3" class="badge sec"/>
 <text x="181.93" y="166.46" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.82" class="bnum" fill="#000" text-anchor="middle" dominant-baseline="central" font-weight="bold">13</text>
-<circle cx="252.77" cy="165.42" r="2.25" fill="#fff" stroke="#000" stroke-width="0.3" class="badge"/>
+<circle cx="252.77" cy="165.42" r="2.25" fill="#fff" stroke="#000" stroke-width="0.3" class="badge sec"/>
 <text x="252.77" y="165.42" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.82" class="bnum" fill="#000" text-anchor="middle" dominant-baseline="central" font-weight="bold">14</text>
-<circle cx="269.96" cy="165.94" r="2.25" fill="#fff" stroke="#000" stroke-width="0.3" class="badge"/>
-<text x="269.96" y="165.94" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.82" class="bnum" fill="#000" text-anchor="middle" dominant-baseline="central" font-weight="bold">15</text>
-<circle cx="277.98" cy="166.04" r="2.25" fill="#fff" stroke="#000" stroke-width="0.3" class="badge"/>
-<text x="277.98" y="166.04" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.82" class="bnum" fill="#000" text-anchor="middle" dominant-baseline="central" font-weight="bold">17</text>
+<circle cx="271.73" cy="166.04" r="2.25" fill="#fff" stroke="#000" stroke-width="0.3" class="badge sec"/>
+<text x="271.73" y="166.04" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.82" class="bnum" fill="#000" text-anchor="middle" dominant-baseline="central" font-weight="bold">16</text>
 <line x1="313.43" y1="127.92" x2="313.43" y2="107.08" stroke="#000" stroke-width="0.45"/>
 <line x1="312.83" y1="127.92" x2="314.03" y2="127.92" stroke="#000" stroke-width="0.7"/>
 <line x1="312.83" y1="107.08" x2="314.03" y2="107.08" stroke="#000" stroke-width="0.7"/>
@@ -431,7 +421,6 @@
 <line x1="159.23" y1="176.08" x2="164.23" y2="176.08" stroke="#000" stroke-width="0.45"/>
 <line x1="159.23" y1="176.68" x2="160.03" y2="175.48" stroke="#000" stroke-width="0.7"/>
 <line x1="164.23" y1="176.68" x2="165.03" y2="175.48" stroke="#000" stroke-width="0.7"/>
-<text x="161.73" y="174.88" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="middle" dominant-baseline="alphabetic" paint-order="stroke" stroke="#fff" stroke-width="1.2" stroke-linejoin="round">240</text>
 <line x1="164.23" y1="176.08" x2="171.73" y2="176.08" stroke="#000" stroke-width="0.45"/>
 <line x1="164.23" y1="176.68" x2="165.03" y2="175.48" stroke="#000" stroke-width="0.7"/>
 <line x1="171.73" y1="176.68" x2="172.53" y2="175.48" stroke="#000" stroke-width="0.7"/>
@@ -447,7 +436,6 @@
 <line x1="186.31" y1="176.08" x2="191.31" y2="176.08" stroke="#000" stroke-width="0.45"/>
 <line x1="186.31" y1="176.68" x2="187.11" y2="175.48" stroke="#000" stroke-width="0.7"/>
 <line x1="191.31" y1="176.68" x2="192.11" y2="175.48" stroke="#000" stroke-width="0.7"/>
-<text x="188.81" y="174.88" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#000" text-anchor="middle" dominant-baseline="alphabetic" paint-order="stroke" stroke="#fff" stroke-width="1.2" stroke-linejoin="round">240</text>
 <line x1="191.31" y1="176.08" x2="203.81" y2="176.08" stroke="#000" stroke-width="0.45"/>
 <line x1="191.31" y1="176.68" x2="192.11" y2="175.48" stroke="#000" stroke-width="0.7"/>
 <line x1="203.81" y1="176.68" x2="204.61" y2="175.48" stroke="#000" stroke-width="0.7"/>
@@ -501,12 +489,12 @@
 <rect x="356.72" y="33" width="52.08" height="62.5" fill="none" stroke="#000" stroke-width="1.1"/>
 <rect x="356.72" y="62.17" width="31.25" height="33.33" fill="#efefef"/>
 <rect x="356.72" y="62.17" width="31.25" height="33.33" fill="url(#hWood)"/>
-<rect x="356.72" y="62.17" width="31.25" height="33.33" fill="none" stroke="#000" stroke-width="0.8"/>
-<circle cx="372.34" cy="78.83" r="1.75" fill="#fff" stroke="#000" stroke-width="0.3" class="badge"/>
+<rect x="356.72" y="62.17" width="31.25" height="33.33" fill="none" stroke="#000" stroke-width="0.8" class="cx"/>
+<circle cx="372.34" cy="78.83" r="1.75" fill="#fff" stroke="#000" stroke-width="0.3" class="badge sec"/>
 <text x="372.34" y="78.83" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="3.18" class="bnum" fill="#000" text-anchor="middle" dominant-baseline="central" font-weight="bold">1</text>
 <rect x="387.97" y="62.17" width="18.75" height="33.33" fill="#efefef"/>
 <rect x="387.97" y="62.17" width="18.75" height="33.33" fill="url(#hWood)"/>
-<rect x="387.97" y="62.17" width="18.75" height="33.33" fill="none" stroke="#000" stroke-width="0.8"/>
+<rect x="387.97" y="62.17" width="18.75" height="33.33" fill="none" stroke="#000" stroke-width="0.8" class="cx"/>
 <line x1="356.72" y1="60.77" x2="387.97" y2="60.77" stroke="#000" stroke-width="0.45"/>
 <line x1="356.72" y1="61.37" x2="357.52" y2="60.17" stroke="#000" stroke-width="0.7"/>
 <line x1="387.97" y1="61.37" x2="388.77" y2="60.17" stroke="#000" stroke-width="0.7"/>
@@ -537,13 +525,13 @@
 <rect x="356.72" y="112.5" width="52.08" height="62.5" fill="none" stroke="#000" stroke-width="1.1"/>
 <rect x="356.72" y="133.33" width="37.5" height="41.67" fill="#efefef"/>
 <rect x="356.72" y="133.33" width="37.5" height="41.67" fill="url(#hFrame)"/>
-<rect x="356.72" y="133.33" width="37.5" height="41.67" fill="none" stroke="#000" stroke-width="0.8"/>
-<circle cx="375.47" cy="154.17" r="1.75" fill="#fff" stroke="#000" stroke-width="0.3" class="badge"/>
+<rect x="356.72" y="133.33" width="37.5" height="41.67" fill="none" stroke="#000" stroke-width="0.8" class="cx"/>
+<circle cx="375.47" cy="154.17" r="1.75" fill="#fff" stroke="#000" stroke-width="0.3" class="badge sec"/>
 <text x="375.47" y="154.17" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="3.18" class="bnum" fill="#000" text-anchor="middle" dominant-baseline="central" font-weight="bold">2</text>
 <rect x="394.22" y="158.33" width="14.58" height="16.67" fill="#efefef"/>
 <rect x="394.22" y="158.33" width="14.58" height="16.67" fill="url(#hIron)"/>
-<rect x="394.22" y="158.33" width="14.58" height="16.67" fill="none" stroke="#000" stroke-width="0.8"/>
-<circle cx="401.51" cy="166.67" r="1.75" fill="#fff" stroke="#000" stroke-width="0.3" class="badge"/>
+<rect x="394.22" y="158.33" width="14.58" height="16.67" fill="none" stroke="#000" stroke-width="0.8" class="cx"/>
+<circle cx="401.51" cy="166.67" r="1.75" fill="#fff" stroke="#000" stroke-width="0.3" class="badge sec"/>
 <text x="401.51" y="166.67" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="3.18" class="bnum" fill="#000" text-anchor="middle" dominant-baseline="central" font-weight="bold">4</text>
 <line x1="356.72" y1="131.93" x2="394.22" y2="131.93" stroke="#000" stroke-width="0.45"/>
 <line x1="356.72" y1="132.53" x2="357.52" y2="131.33" stroke="#000" stroke-width="0.7"/>
