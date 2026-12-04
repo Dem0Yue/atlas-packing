@@ -367,6 +367,17 @@
       Math.min(p.l, p.w), Math.max(p.l, p.w), p.h
     ].join('|');
   }
+  /** 全柜序号映射: 种类键 → 序号(按该种类在清单中首次出现的顺序), 并展开到 uid。
+   *  工程图与三维视图必须用同一套号 —— 各自算一遍迟早漂移, 所以只此一处实现。 */
+  function kindSeqMap(plan) {
+    const byKind = new Map(), byUid = new Map();
+    (plan || []).forEach(p => {
+      const k = kindKeyOf(p);
+      if (!byKind.has(k)) byKind.set(k, byKind.size + 1);
+      byUid.set(p.pkg.uid, byKind.get(k));
+    });
+    return { byKind: byKind, byUid: byUid, kinds: byKind.size };
+  }
   /** 一柜的种类数(= 序号个数) */
   function countKinds(plan) {
     const s = new Set();
@@ -2303,7 +2314,7 @@ ${O.join('\n')}
     return pages;
   }
 
-  return { drawSheet, drawTableSheets, tableRowsPerPage, planSegments, countKinds, kindKeyOf,
+  return { drawSheet, drawTableSheets, tableRowsPerPage, planSegments, countKinds, kindKeyOf, kindSeqMap,
            renderSheets, woodStackMaxOf, sheetCount, detectDetailZones, badgeDia, pickScale,
            PW, PH, FS, textW, wrapText, ellipsize };
 });
