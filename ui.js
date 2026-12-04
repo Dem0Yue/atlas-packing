@@ -415,7 +415,9 @@
   }
 
   /* ------------------------------ 结果渲染 ------------------------------ */
-  /** 单张 A3 上允许的序号(种类)数上限: 超过就拆成分区放大图 (GB/T 14689 分区惯例) */
+  /** 单张 A3 上允许的件数上限: 超过就拆成分区放大图 (GB/T 14689 分区惯例)
+   *  图上每个件框都要一个圈号, 故真正上限是「件数」而不是「序号种类数」。
+   *  (draw.js 内部另有 PIECES_PER_SHEET_MAX, 两者同为 60) */
   const MAX_SEQ_PER_SHEET = 60;
 
   function planOf(c) {
@@ -575,10 +577,11 @@
     $('sheets').innerHTML = '';
     state.svgs = [];
     state.actualScale = 0;
-    // 图纸按柜分段绘制: 单柜序号(种类)过多时, 一张 A3 只画柜内一段(分区放大图),
+    // 图纸按柜分段绘制: 单柜件数过多时, 一张 A3 只画柜内一段(分区放大图),
     // 各段图号全局连排 —— 否则几十个圈号挤在一张图上, 谁是谁根本认不出。
     const segAll = sol.containers.map(c => ({ c: c, plan: planOf(c) }));
-    const segCounts = segAll.map(sp => D.planSegments(sp.plan, MAX_SEQ_PER_SHEET).length);
+    // 总页数 = 分段图 + 局部放大图(小件簇另出放大图, 圈号才排得开)
+    const segCounts = segAll.map(sp => D.sheetCount(C, sp.plan, MAX_SEQ_PER_SHEET, +$('scale').value));
     const totalSheets = segCounts.reduce((a, b) => a + b, 0);
     let sheetNo = 0;
     segAll.forEach(sp => {
@@ -645,7 +648,7 @@
     // 图纸页 (A3 横向原图 420×297)
     // 打印区与屏幕一致: 同样按段拆图, 图号全局连排
     const pSegs = sol.containers.map(c => ({ c: c, plan: planOf(c) }));
-    const pCounts = pSegs.map(sp => D.planSegments(sp.plan, MAX_SEQ_PER_SHEET).length);
+    const pCounts = pSegs.map(sp => D.sheetCount(C, sp.plan, MAX_SEQ_PER_SHEET, +$('scale').value));
     const pTotal = pCounts.reduce((a, b) => a + b, 0);
     let pNo = 0;
     pSegs.forEach(sp => {
@@ -697,7 +700,7 @@
     let bookIndex = 0;
     sol.containers.forEach((c, ci) => {
       const m = S.metrics(c, cons);
-      // 明细栏(按规格种类) + 坐标表(逐件起点) —— 图上每种只标一次号, 定位靠坐标表
+      // 明细栏(按规格种类) + 坐标表(逐件起点) —— 图上每个件框都有号(同种重复标同一号), 定位靠坐标表
       const planAll = c.placements.map(p => ({
         pkg: { uid: p.pkg.uid, name: p.pkg.name, spec: p.pkg.spec || '', packType: p.pkg.packType,
                gross: p.pkg.gross, l: p.pkg.l, w: p.pkg.w, h: p.pkg.h },
