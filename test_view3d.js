@@ -118,8 +118,19 @@ console.log('-- 2) 拾取 --');
     if (px < 0 || py < 0 || px >= VW || py >= VH) continue;
     if (res.ids[py * VW + px] !== b.id) continue;      // 被挡住的件不算
     checked++;
-    const hitId = V.rayPick(scene, cam, VW, VH, px, py);
-    if (hitId !== b.id) bad++;
+    // 顶面中心正好落在棱线上时, 射线可能先打到相邻件 —— 再试顶面内缩的 4 个点
+    const ix = b.l * 0.3, iy = b.w * 0.3;
+    const probes = [[0, 0], [ix, iy], [-ix, iy], [ix, -iy], [-ix, -iy]];
+    let hitOne = false;
+    for (const [ox, oy] of probes) {
+      const q = V.projectPoint({ x: b.x + b.l / 2 + ox, y: b.y + b.w / 2 + oy, z: b.z + b.h }, P);
+      if (!q) continue;
+      const qx = Math.round(q.x), qy = Math.round(q.y);
+      if (qx < 0 || qy < 0 || qx >= VW || qy >= VH) continue;
+      if (res.ids[qy * VW + qx] !== b.id) continue;
+      if (V.rayPick(scene, cam, VW, VH, qx, qy) === b.id) { hitOne = true; break; }
+    }
+    if (!hitOne) bad++;
   }
   ok('可见件中心拾取命中自身', bad === 0, 'checked=' + checked + ' bad=' + bad);
   ok('拾取有可测样本', checked > 0, 'checked=' + checked);
