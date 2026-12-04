@@ -1846,6 +1846,25 @@ body.pr-tables .printpage.sheetpage{display:none!important}
     return [tx - w / 2, tx + w / 2];
   }
 
+  /* 微软雅黑实测字宽表(em, 113px 量取): 索引 0 = 空格(code 32)。
+     原粗估模型把西文一律按 0.55em, 对小写/大写低估 3%~60%(m=0.88, A=0.71, W=0.97),
+     于是"折行/截断"算出的宽度小于实际渲染宽度 —— 说明栏长句会压到图框线上。
+     故凡是"排不排得下"的判定一律改用实测字宽(textWa)。 */
+  const ASCII_W = [0.2920,0.3097,0.4336,0.6372,0.5841,0.8938,0.8673,0.2566,0.3363,0.3363,0.4513,0.7434,0.2389,0.4336,0.2389,0.4248,0.5841,0.5841,0.5841,0.5841,0.5841,0.5841,0.5841,0.5841,0.5841,0.5841,0.2389,0.2389,0.7434,0.7434,0.7434,0.4867,1.0354,0.7080,0.6283,0.6726,0.7611,0.5487,0.5310,0.7434,0.7699,0.2920,0.3982,0.6372,0.5133,0.9735,0.8142,0.8142,0.6106,0.8142,0.6549,0.5752,0.5752,0.7434,0.6726,1.0177,0.6460,0.6018,0.6195,0.3363,0.4159,0.3363,0.7434,0.4513,0.2920,0.5487,0.6372,0.5044,0.6372,0.5664,0.3451,0.6372,0.6195,0.2655,0.2655,0.5487,0.2655,0.9381,0.6195,0.6372,0.6372,0.6372,0.3805,0.4602,0.3717,0.6195,0.5221,0.7876,0.5044,0.5310,0.4956,0.3363,0.2655,0.3363,0.7434];
+  const SPECIAL_W = { 0x2014: 1.0796, 0x2026: 0.8142, 0x00B7: 0.2389, 0x00D7: 0.7434, 0x00F7: 0.7434, 0x00B1: 0.7434 };
+
+  /** 文本宽度(mm, 实测字宽): 用于折行/截断判定 */
+  function textWa(s, sizePt) {
+    const em = mm(sizePt);
+    let w = 0;
+    for (const ch of String(s == null ? '' : s)) {
+      const c = ch.codePointAt(0);
+      if (c < 128) w += ASCII_W[c - 32] * em;
+      else w += (SPECIAL_W[c] != null ? SPECIAL_W[c] : 1) * em;   // 中日韩与全角标点 = 1em
+    }
+    return w;
+  }
+
   /** 估算文本宽度(mm): 中文按 1em, 西文按 0.55em(窄字符 0.30em) */
   function textW(s, sizePt) {
     const em = mm(sizePt);
@@ -1858,35 +1877,45 @@ body.pr-tables .printpage.sheetpage{display:none!important}
     }
     return w;
   }
-  /** 超宽截断为 … */
+  /** 超宽截断为 … (按实测字宽, 保证截断后确实放得下) */
   function ellipsize(s, maxMm, sizePt) {
     s = String(s == null ? '' : s);
     if (maxMm <= 0) return '';
-    if (textW(s, sizePt) <= maxMm) return s;
+    if (textWa(s, sizePt) <= maxMm) return s;
     const ell = '…';
     let out = '';
     for (const ch of s) {
-      if (textW(out + ch + ell, sizePt) > maxMm) break;
+      if (textWa(out + ch + ell, sizePt) > maxMm) break;
       out += ch;
     }
     return out + ell;
   }
-  /** 中英混排自动折行 (西文单词尽量不拆) */
+  /** 行首禁则: 闭合标点不落行首(避头尾) */
+  const CLOSE_PUNCT = '。，、；：！？）】》」』”’…·%';
+
+  /** 中英混排自动折行 (西文单词尽量不拆; 标点不落行首) */
   function wrapText(s, maxMm, sizePt) {
     const out = [];
     String(s == null ? '' : s).split('\n').forEach(para => {
       const tokens = para.match(/[A-Za-z0-9.%×÷≥≤\-\/()]+|\s+|[\s\S]/g) || [];
       let cur = '', curW = 0;
+      const flush = () => { out.push(cur.replace(/\s+$/, '')); cur = ''; curW = 0; };
       tokens.forEach(t => {
-        const w = textW(t, sizePt);
+        const w = textWa(t, sizePt);
         if (curW + w > maxMm && cur.trim() !== '') {
-          out.push(cur.replace(/\s+$/, ''));
-          cur = ''; curW = 0;
+          // 下一行若以闭合标点开头, 把本行末字一并带下去 —— 否则会出现行首孤零零一个句号
+          let carry = '';
+          if (CLOSE_PUNCT.indexOf(t[0]) >= 0) {
+            const m = cur.match(/^(.*)(\S)$/s);
+            if (m && m[1].trim() !== '') { carry = m[2]; cur = m[1]; curW = textWa(cur, sizePt); }
+          }
+          flush();
+          cur = carry; curW = textWa(cur, sizePt);
           if (/^\s+$/.test(t)) return;
         }
         cur += t; curW += w;
       });
-      out.push(cur.replace(/\s+$/, ''));
+      flush();
     });
     return out;
   }
@@ -3158,11 +3187,47 @@ body.pr-tables .printpage.sheetpage{display:none!important}
     const perBlock = Math.ceil(total / blocks);
     if (blocks >= 2) {
       const bw = (availW - 6 * (blocks - 1)) / blocks;
-      const sum = cols.reduce((s, c) => s + c.w, 0);
-      const k = bw / sum;
-      cols = cols.map(c => Object.assign({}, c, { w: f(c.w * k, 1) }));
-      // 窄表里「占柜长/占车厢长 8000 / 12032」放不下 → 换成短标签, 数值不丢
-      totalRow.size = `占用 ${f(used, 0)}/${CL}`;
+      const PAD = 2.6;                       // 单元格左右留白
+      const SAFE = 1.03;                    // 度量与浏览器实际渲染之间的微差余量
+      // 窄表列宽按「占位文本实测宽度」倒推, 而不是按比例缩放:
+      //   序号 / 数量 / 起点 x-y-z → 一律给足, 截断了就认不出是哪种、几件、放在哪, 等于信息丢失;
+      //   品名 / 长×宽×高 → 允许截断(全量数据在「明细表页」), 余量按需求分给这两列。
+      // 窄表里「占用 8000/12032」放不下 → 该格留空, 占柜长在标题栏里写着, 不必重复挤一格。
+      totalRow.size = '';
+      const meas = (c, v) => textWa(String(v == null ? '' : v), fsTbl) * SAFE;
+      const want = cols.map(c => {
+        let m = meas(c, c.t);                       // 表头是粗体, 略放宽
+        for (const r of rowsAll) m = Math.max(m, meas(c, r[c.k]));
+        m = Math.max(m, meas(c, totalRow[c.k]));
+        return m + PAD;
+      });
+      const iName = cols.findIndex(c => c.k === 'name');
+      const iSize = cols.findIndex(c => c.k === 'size');
+      const NAME_MIN = 13, SIZE_MIN = 12;           // 可截断两列的最低宽度(mm)
+      const mustFixed = cols.reduce((s, c, i) => s + (c.k === 'name' || c.k === 'size' ? 0 : want[i]), 0);
+      const rest = bw - mustFixed;                  // 可分配给品名列与尺寸列的宽度
+      // 品名列优先(它是"这是哪种件"的唯一线索), 尺寸列拿剩余; 都不给够时按需求比例分配
+      const wantName = Math.max(NAME_MIN, Math.min(want[iName], 26));
+      let nameW = Math.max(NAME_MIN, Math.min(wantName, rest - SIZE_MIN));
+      let sizeW = rest - nameW;
+      if (sizeW < SIZE_MIN) { sizeW = Math.max(0, rest - NAME_MIN); nameW = rest - sizeW; }
+      cols = cols.map((c, i) => {
+        let w = want[i];
+        if (c.k === 'name') w = nameW;
+        else if (c.k === 'size') w = sizeW;
+        return Object.assign({}, c, { w: f(w, 2) });
+      });
+    }
+    if (blocks === 1) {
+      // 单块宽表还有余量 → 把「起点 x/y/z」列按实测宽度加宽, 保证坐标永不截断
+      const ip = cols.findIndex(c => c.k === 'pos');
+      if (ip >= 0) {
+        let need = 0;
+        for (const r of rowsAll) need = Math.max(need, textWa(String(r.pos || ''), fsTbl) * 1.03);
+        need += 2.6;
+        const slack = availW - cols.reduce((s, c) => s + c.w, 0);
+        cols[ip].w = f(cols[ip].w + Math.max(0, Math.min(need - cols[ip].w, slack)), 2);
+      }
     }
     const blkW = blocks === 1 ? cols.reduce((s, c) => s + c.w, 0)
                               : (availW - 6 * (blocks - 1)) / blocks;
