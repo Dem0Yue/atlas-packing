@@ -12,65 +12,89 @@
  *   标识素材: H3 生成, 已压缩并 base64 内联, 保持单文件离线
  * ========================================================================== */
 :root{
-  --stage:#fdfdfd;      /* 画布 */
+  /* —— 色板取自 Hermes Agent 官网实测值 (hermes-agent.nousresearch.com) ——
+     官网是「饱和蓝 / 纸白」交替节奏, 浅底上的字用深蓝而非黑, 这是它最独特的一处。
+     旧版用的 #fdfdfd / #0847c4 / 琥珀 #ffcd42 是对官网的误读 —— 官网无琥珀色,
+     蓝色也不是 #0847c4 而是接近纯蓝的 #0000f2。 */
+  --stage:#f2f2f2;        /* 官网纸白底 */
   --panel:#ffffff;
-  --panel-subtle:#f6f6f6;
-  --panel-muted:#f4f4f4;
-  --well:#efefef;       /* 行底色 */
-  --hairline:#d8d8d8;   /* 发丝线 */
-  --hairline-soft:#e6e6e6;
-  --ink:#1a1a1a;
-  --body:#2b2b2b;
-  --muted:#4a4a4a;
-  --faint:#515151;
-  --brand:#0847c4;      /* 电气蓝 */
-  --brand-deep:#063a9e;
-  --brand-soft:#e8f0fd;
-  --brand-line:#b9d0f2;
-  --warn:#ffcd42;       /* 琥珀 */
-  --warn-ink:#6b4d00;
-  --warn-soft:#fdf3d6;
+  --panel-subtle:#e6e6fe; /* 官网浅蓝底 */
+  --panel-muted:#ededfd;
+  --well:#e6e6fe;         /* 行底色 */
+  --hairline:#c9c9e8;     /* 蓝灰发丝线 (官网边框色 #616191 的浅化) */
+  --hairline-soft:#ddddf3;
+  --ink:#000091;          /* 官网浅底上的标题/正文色: 深蓝, 不用黑 */
+  --body:#000091;
+  --muted:#616191;        /* 官网中灰蓝 */
+  --faint:#616191;
+  --brand:#0000f2;        /* 官网主蓝 */
+  --brand-deep:#0000c2;   /* 官网暗蓝 (body 底) */
+  --brand-soft:#e6e6fe;
+  --brand-line:#b4b4f5;
+  --on-brand:#f2f2f2;     /* 蓝底上的字 */
+  --void:#0d0d24;         /* 官网近黑蓝 (代码块) */
+  /* 功能色: 官网无对应色, 仅承担状态语义, 不参与品牌 */
+  --warn:#ffcd42;
+  --warn-ink:#5c4300;
+  --warn-soft:#fff6d9;
   --ok:#047857;
   --ok-soft:#e6f4ee;
-  --danger:#b91c1c;
-  --danger-soft:#fbeaea;
-  --void:#0b0b0d;       /* 雕版黑底 */
+  --danger:#c81e1e;
+  --danger-soft:#fdeaea;
+  /* —— 字体栈 ——
+     官网用 Oswald(窄体展示) + Mona Sans / Mona Sans Condensed(正文与标签)。
+     单文件离线约束下不能引 CDN, 故用系统字体回退:
+     Windows 10+ 的 Bahnschrift 是可变字体, 支持 font-stretch 75% 与 Light 字重,
+     能还原 Oswald 的窄体大标题; Mac 用 DIN Condensed / Avenir Next Condensed。 */
+  --font-display:"Oswald","Bahnschrift","DIN Condensed","Avenir Next Condensed","Arial Narrow",
+                 "PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  --font-text:"Mona Sans","Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,
+              "PingFang SC","Hiragino Sans GB","Microsoft YaHei","Helvetica Neue",Arial,sans-serif;
+  --font-label:"Mona Sans Condensed","Bahnschrift","Mona Sans","Segoe UI",
+               "PingFang SC","Microsoft YaHei",sans-serif;
+  --font-mono:"Aeonik Fono Pro","Cascadia Mono",Consolas,ui-monospace,"Courier New",monospace;
+  --radius:3px;           /* 官网按钮/输入实测 3px, 旧版直角是误读 */
 }
 *{box-sizing:border-box}
 html,body{margin:0;padding:0}
 body{
-  font:13.5px/1.55 "Mona Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",
-       "PingFang SC","Hiragino Sans GB","Microsoft YaHei","Helvetica Neue",Arial,sans-serif;
+  font:13.5px/1.55 var(--font-text);
   color:var(--body); background:var(--stage); height:100vh; overflow:hidden;
   -webkit-font-smoothing:antialiased;
 }
 button,input,select,textarea{font:inherit;color:inherit}
 
-/* ---------- 页头: 白底 + 蓝色发丝线 + 黑色标识 ---------- */
+/* ---------- 页头: 饱和蓝底 + 纸白字 (官网 hero 调性) ---------- */
 header{
   height:56px; flex:none; display:flex; align-items:center; gap:14px; padding:0 18px;
-  background:var(--stage); border-bottom:1px solid var(--hairline);
+  background:var(--brand); border-bottom:1px solid var(--brand-deep);
   position:relative;
 }
 header h1{
-  margin:0; font-size:19px; font-weight:500; letter-spacing:.5px; color:var(--ink);
+  margin:0; font-size:19px; font-weight:500; letter-spacing:.5px; color:var(--on-brand);
   display:flex; align-items:baseline; gap:9px;
 }
+/* 官网大标题: Oswald Light + 负字距 + 窄体。Bahnschrift 的 width 轴可还原窄体。 */
 header h1 .wordmark{
-  font-size:20px; font-weight:600; letter-spacing:4.5px; color:var(--ink);
-  font-family:"Oswald","Haettenschweiler","Arial Narrow",
-       "PingFang SC","Microsoft YaHei",sans-serif;
+  font-family:var(--font-display); font-stretch:75%;
+  font-size:24px; font-weight:300; letter-spacing:1.5px; color:var(--on-brand);
 }
-header h1 .sep{width:1px;height:16px;background:var(--hairline);align-self:center}
-header h1 .zh{font-size:14px;font-weight:400;color:var(--muted);letter-spacing:1px}
+header h1 .sep{width:1px;height:16px;background:rgba(242,242,242,.35);align-self:center}
+header h1 .zh{font-size:13px;font-weight:400;color:rgba(242,242,242,.82);letter-spacing:1px}
 header .spacer{flex:1}
+header .btn{
+  background:rgba(242,242,242,.9); border-color:transparent; color:var(--brand);
+  font-family:var(--font-label); font-size:12px; letter-spacing:.6px; text-transform:uppercase;
+}
+header .btn:hover{background:#fff; border-color:transparent; color:var(--brand-deep)}
 .badge{
-  font-size:11px; padding:3px 9px; border-radius:0; letter-spacing:.4px;
-  background:var(--brand-soft); color:var(--brand); border:1px solid var(--brand-line);
+  font-family:var(--font-label); font-size:11px; padding:3px 9px; border-radius:var(--radius);
+  letter-spacing:.8px; text-transform:uppercase;
+  background:rgba(242,242,242,.14); color:var(--on-brand); border:1px solid rgba(242,242,242,.4);
   white-space:nowrap;
 }
-.badge.blue{background:var(--brand);color:#fff;border-color:var(--brand)}
-.savehint{font-size:11.5px;color:var(--faint);white-space:nowrap}
+.badge.blue{background:var(--on-brand);color:var(--brand);border-color:var(--on-brand)}
+header .savehint{font-size:11.5px;color:rgba(242,242,242,.78);white-space:nowrap}
 
 /* ---------- 布局 ---------- */
 .layout{display:flex; height:calc(100vh - 56px)}
@@ -89,20 +113,21 @@ body.folded .side{width:0; padding:0; overflow:hidden;border-right:none}
 }
 .side-crest .mark{
   width:52px; height:52px; flex:none; overflow:hidden;
-  background:var(--void); border:1px solid #000;
+  background:var(--brand); border:1px solid var(--brand-deep); border-radius:var(--radius);
 }
-.side-crest .mark img{width:100%;height:100%;object-fit:cover;display:block}
+.side-crest .mark img{width:100%;height:100%;object-fit:cover;display:block;mix-blend-mode:screen}
 .side-crest .who{flex:1;min-width:0}
 .side-crest .who b{
-  display:block; font-size:15px; font-weight:600; letter-spacing:3.4px; color:var(--ink);
-  font-family:"Oswald","Arial Narrow","PingFang SC","Microsoft YaHei",sans-serif;
+  display:block; font-family:var(--font-display); font-stretch:75%;
+  font-size:19px; font-weight:300; letter-spacing:2.4px; color:var(--ink);
 }
 .side-crest .who span{
-  display:block; margin-top:3px; font-size:10.5px; letter-spacing:1.6px;
+  display:block; margin-top:3px; font-family:var(--font-label);
+  font-size:10.5px; letter-spacing:1.6px;
   color:var(--faint); text-transform:uppercase;
 }
 
-/* ---------- 参数分组: 蓝色小型大写标签 ---------- */
+/* ---------- 参数分组: 蓝色小型大写标签 (官网 #1 CONNECT 那种小标) ---------- */
 fieldset{
   border:0; border-top:1px solid var(--hairline); border-radius:0;
   margin:0 14px 16px; padding:12px 2px 0;
@@ -110,6 +135,7 @@ fieldset{
 fieldset:first-of-type{border-top:0}
 legend{
   float:left; width:100%; padding:0; margin:0 0 9px;
+  font-family:var(--font-label);
   font-size:11px; font-weight:600; letter-spacing:1.9px; text-transform:uppercase;
   color:var(--brand);
 }
@@ -123,15 +149,15 @@ label>span{
   letter-spacing:.3px; white-space:nowrap;
 }
 
-/* ---------- 输入控件: 直角细线 ---------- */
+/* ---------- 输入控件: 3px 圆角细线 ---------- */
 input[type=text],input[type=number],select{
-  width:100%; padding:6px 8px; border:1px solid var(--hairline); border-radius:0;
+  width:100%; padding:6px 8px; border:1px solid var(--hairline); border-radius:var(--radius);
   background:var(--panel); font-size:13px; outline:none; color:var(--ink);
 }
 input[type=number]{text-align:right}
-input::placeholder,textarea::placeholder{color:#a3a3a3;opacity:1}
-input:hover,select:hover{border-color:#b4b4b4}
-input:focus,select:focus{border-color:var(--brand);box-shadow:0 0 0 2px rgba(8,71,196,.12)}
+input::placeholder,textarea::placeholder{color:#8f8fb8;opacity:1}
+input:hover,select:hover{border-color:#a5a5d6}
+input:focus,select:focus{border-color:var(--brand);box-shadow:0 0 0 2px rgba(0,0,242,.13)}
 .chk{display:flex;align-items:center;gap:7px;font-size:12.5px;margin:4px 0;cursor:pointer}
 .chk input{width:auto;margin:0;accent-color:var(--brand)}
 .radio{font-size:12.5px;margin:6px 0;cursor:pointer}
@@ -148,29 +174,30 @@ td input,td select{padding:3px 5px;font-size:12px}
 #itemsTable input[type=number]{-moz-appearance:textfield}
 #itemsTable input[type=number]::-webkit-outer-spin-button,
 #itemsTable input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
-.tblwrap{overflow:auto;border:1px solid var(--hairline);border-radius:0;background:var(--panel);max-height:46vh}
-#rows tr:nth-child(even) td{background:var(--panel-subtle)}
+.tblwrap{overflow:auto;border:1px solid var(--hairline);border-radius:var(--radius);background:var(--panel);max-height:46vh}
+#rows tr:nth-child(even) td{background:#f6f6fe}
 #rows tr.rwarn td{background:var(--warn-soft)}
 .warncell{font-size:11px;color:var(--warn-ink);max-width:134px;line-height:1.35;overflow-wrap:anywhere}
 .rowdel{width:30px;text-align:center;color:var(--faint);cursor:pointer;user-select:none;font-size:15px}
 .rowdel:hover{color:#fff;background:var(--danger)}
 
-/* ---------- 按钮: 直角 + 蓝色实心 ---------- */
+/* ---------- 按钮: 3px 圆角 + 大写小字 (官网 Install Hermes 实测: 15px/uppercase/radius 3px) ---------- */
 .btn{
   padding:6px 12px; border:1px solid var(--hairline); background:var(--panel);
-  border-radius:0; cursor:pointer; font-size:12.5px; transition:.1s; color:var(--body);
+  border-radius:var(--radius); cursor:pointer; font-size:12.5px; transition:.1s; color:var(--body);
 }
 .btn:hover{border-color:var(--brand);color:var(--brand)}
 .btn.primary{
-  background:var(--brand); border-color:var(--brand); color:#fff; font-weight:600;
+  background:var(--brand); border-color:var(--brand); color:var(--on-brand); font-weight:600;
   letter-spacing:.6px;
 }
-.btn.primary:hover{background:var(--brand-deep);border-color:var(--brand-deep);color:#fff}
+.btn.primary:hover{background:var(--brand-deep);border-color:var(--brand-deep);color:var(--on-brand)}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
 .printopts{
   display:flex;gap:14px;align-items:center;flex-wrap:wrap;
   padding:5px 12px;border:1px solid var(--hairline);background:var(--panel-subtle);
+  border-radius:var(--radius);
 }
 .printopts label{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--muted);white-space:nowrap}
 .printopts select{width:auto;padding:4px 6px;font-size:12px}
@@ -178,26 +205,30 @@ td input,td select{padding:3px 5px;font-size:12px}
 .toolbar{
   position:sticky; top:-18px; z-index:5; padding:6px 0 12px;
   display:flex; gap:8px; flex-wrap:wrap; align-items:center;
-  background:linear-gradient(180deg,rgba(253,253,253,.98) 74%,rgba(253,253,253,0) 100%);
+  background:linear-gradient(180deg,rgba(242,242,242,.98) 74%,rgba(242,242,242,0) 100%);
 }
 
-/* ---------- 摘要卡: 白底 + 顶部蓝线 ---------- */
+/* ---------- 摘要卡: 白底 + 顶部蓝线; 数值用窄体展示字 ---------- */
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(146px,1fr));gap:1px;margin-bottom:18px;background:var(--hairline-soft)}
 .card{background:var(--panel);padding:12px 14px;position:relative}
 .card::before{content:'';position:absolute;left:0;top:0;width:100%;height:2px;background:var(--brand)}
-.card .k{font-size:11px;color:var(--muted);letter-spacing:.4px}
-.card .v{font-size:22px;font-weight:600;margin-top:3px;color:var(--ink);letter-spacing:-.3px}
-.card .v small{font-size:11.5px;font-weight:400;color:var(--faint);margin-left:3px}
+.card .k{font-family:var(--font-label);font-size:11px;color:var(--muted);letter-spacing:.9px;text-transform:uppercase}
+.card .v{
+  font-family:var(--font-display); font-stretch:75%;
+  font-size:26px; font-weight:300; margin-top:3px; color:var(--ink); letter-spacing:-.4px;
+}
+.card .v small{font-family:var(--font-text);font-size:11.5px;font-weight:400;color:var(--faint);margin-left:3px}
 
 /* ---------- 区块 ---------- */
-.sec{background:var(--panel);border:1px solid var(--hairline);padding:15px 17px;margin-bottom:16px}
+.sec{background:var(--panel);border:1px solid var(--hairline);border-radius:var(--radius);padding:15px 17px;margin-bottom:16px}
 .sec>h2{
-  margin:0 0 13px; font-size:13px; font-weight:600; color:var(--brand);
+  margin:0 0 13px; font-family:var(--font-label);
+  font-size:12.5px; font-weight:600; color:var(--brand);
   letter-spacing:1.8px; text-transform:uppercase;
   padding-bottom:8px; border-bottom:1px solid var(--hairline-soft);
 }
 .ctabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
-.ctab{border:1px solid var(--hairline-soft);padding:11px 13px;background:var(--panel-subtle)}
+.ctab{border:1px solid var(--hairline-soft);border-radius:var(--radius);padding:11px 13px;background:var(--panel-subtle)}
 .ctab-hd{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:7px;
   padding-bottom:6px;border-bottom:1px solid var(--hairline-soft)}
 .ctab-hd b{font-size:13.5px;letter-spacing:.6px;color:var(--ink)}
@@ -206,7 +237,7 @@ td input,td select{padding:3px 5px;font-size:12px}
 .ctab table td:nth-child(odd){color:var(--muted);white-space:nowrap}
 
 /* ---------- 图纸 ---------- */
-.sheet{background:#fff;border:1px solid var(--hairline);margin-bottom:16px}
+.sheet{background:#fff;border:1px solid var(--hairline);border-radius:var(--radius);margin-bottom:16px;overflow:hidden}
 .sheet .hd{
   display:flex; align-items:center; gap:10px; padding:10px 14px;
   border-bottom:1px solid var(--hairline-soft); background:var(--panel-subtle); flex-wrap:wrap;
@@ -223,7 +254,12 @@ td input,td select{padding:3px 5px;font-size:12px}
 .chklist{font-size:12.5px;margin:0;padding:0;list-style:none;columns:2;column-gap:24px}
 @media (max-width:1100px){.chklist{columns:1}}
 .chklist li{padding:3px 0;border-bottom:1px solid var(--hairline-soft);break-inside:avoid}
-.tagpill{display:inline-block;font-size:11px;padding:1px 8px;background:var(--brand-soft);color:var(--brand);border:1px solid var(--brand-line)}
+.tagpill{
+  display:inline-block; font-family:var(--font-label);
+  font-size:11px; padding:1px 8px; letter-spacing:.6px; text-transform:uppercase;
+  background:var(--brand-soft); color:var(--brand); border:1px solid var(--brand-line);
+  border-radius:var(--radius);
+}
 .foot{margin-top:22px;padding:14px 2px 4px;border-top:1px solid var(--hairline);color:var(--faint);font-size:11.5px;line-height:1.9}
 .foot b{color:var(--muted);font-weight:600}
 .foot .dis{margin-top:3px;color:var(--warn-ink)}
@@ -239,25 +275,35 @@ td input,td select{padding:3px 5px;font-size:12px}
 .msg{padding:10px 14px;margin-bottom:12px;font-size:13px;border-left:3px solid var(--brand);background:var(--brand-soft);color:var(--brand-deep)}
 .msg.bad{background:var(--danger-soft);border-color:var(--danger);color:var(--danger)}
 .msg.ok{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}
-.spin{display:inline-block;width:13px;height:13px;border:2px solid #bcd3f5;border-top-color:var(--brand);border-radius:50%;animation:sp .7s linear infinite;vertical-align:-2px}
+.spin{display:inline-block;width:13px;height:13px;border:2px solid #b4b4f5;border-top-color:var(--brand);border-radius:50%;animation:sp .7s linear infinite;vertical-align:-2px}
 @keyframes sp{to{transform:rotate(360deg)}}
 
-/* ---------- 灯箱: 黑底, 与雕版标识同调 ---------- */
-#lightbox{position:fixed;inset:0;background:rgba(11,11,13,.94);z-index:99;display:none;flex-direction:column}
+/* ---------- 灯箱: 官网暗蓝底, 图纸(白底)在饱和蓝上对比最强 ---------- */
+#lightbox{position:fixed;inset:0;background:rgba(0,0,194,.96);z-index:99;display:none;flex-direction:column}
 #lightbox.show{display:flex}
 .lb-top{
   display:flex; align-items:center; gap:8px; padding:10px 16px; flex:none; flex-wrap:wrap;
-  background:var(--void); border-bottom:1px solid #26262a;
+  background:var(--brand); border-bottom:1px solid var(--brand-deep);
 }
-.lb-top b{color:#f2f2f2;letter-spacing:3px;font-weight:500;font-family:"Oswald","Arial Narrow",sans-serif}
+.lb-top b{
+  color:var(--on-brand); letter-spacing:1.6px; font-weight:300; font-stretch:75%;
+  font-family:var(--font-display); font-size:17px;
+}
 .lb-top .spacer{flex:1}
-.lb-top .hint{color:#a9a9b4;background:#191920;padding:3px 10px;border-radius:0}
-.lb-top .btn{background:#141418;border-color:#2c2c34;color:#e6e6ea;box-shadow:none}
-.lb-top .btn:hover{background:#1c1c24;border-color:var(--brand);color:#fff}
-#lbBody{flex:1;overflow:hidden;position:relative;cursor:grab;background:#0b0b0d}
+.lb-top .hint{
+  color:rgba(242,242,242,.85); background:rgba(242,242,242,.12);
+  padding:3px 10px; border-radius:var(--radius);
+  font-family:var(--font-label); font-size:11px; letter-spacing:.6px; text-transform:uppercase;
+}
+.lb-top .btn{
+  background:rgba(242,242,242,.9); border-color:transparent; color:var(--brand); box-shadow:none;
+  font-family:var(--font-label); font-size:12px; letter-spacing:.6px; text-transform:uppercase;
+}
+.lb-top .btn:hover{background:#fff; border-color:transparent; color:var(--brand-deep)}
+#lbBody{flex:1;overflow:hidden;position:relative;cursor:grab;background:var(--brand-deep)}
 #lbBody:active{cursor:grabbing}
 #lbInner{position:absolute;left:0;top:0;transform-origin:0 0}
-#lbInner svg{display:block;background:#fff;box-shadow:0 10px 44px rgba(0,0,0,.7)}
+#lbInner svg{display:block;background:#fff;box-shadow:0 10px 44px rgba(0,0,30,.55)}
 #printArea{display:none}
 
 /* 打印: 纸张与内容由 body 上的 pr-* 类控制 (打印时由 ui.js 注入) */
