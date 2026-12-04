@@ -24,7 +24,7 @@ const C40 = Object.assign({ type: 'container', name: '40尺高柜 40HQ' }, S.CON
 
 function planOf(c) {
   return c.placements.map(p => ({
-    pkg: { uid: p.pkg.uid, name: p.pkg.name, packType: p.pkg.packType,
+    pkg: { uid: p.pkg.uid, name: p.pkg.name, spec: p.pkg.spec || '', packType: p.pkg.packType,
            gross: p.pkg.gross, cbm: p.pkg.l * p.pkg.w * p.pkg.h / 1e9 },
     x: p.x, y: p.y, z: p.z, l: p.l, w: p.w, h: p.h, rot: p.rot
   }));
@@ -40,16 +40,21 @@ Object.keys(STRESS).forEach(key => {
   const rows = STRESS[key];
   const res = S.solve(rows, C40, CONS, { timeBudgetMs: 10000 });
   if (!res.best) { console.log('stress/' + key, '无解, 跳过'); return; }
+  // 按段出图: 单柜序号(种类)过多时拆成多张 A3 (与界面同一口径)
+  const plans = res.best.containers.map(c => planOf(c));
+  const counts = plans.map(pl => D.planSegments(pl, 60).length);
+  const totalSheets = counts.reduce((a, b) => a + b, 0);
+  let no = 0;
   res.best.containers.forEach((c, i) => {
     const meta = {
       project: '压力测试 ' + (STRESS_NAME[key] || key), projectNo: 'STRESS', date: '2026-11-30',
       tag: c.tag, drawingNo: 'LD-' + c.tag + '-01', scale: 45,
-      sheetIndex: i + 1, sheetTotal: res.best.containers.length,
       containerName: C40.name, vehType: 'container', vehShort: '40HQ',
       vehTitle: '40HQ 装箱图', vehSub: "40' HIGH CUBE CONTAINER STOWAGE PLAN"
     };
-    const svg = D.drawSheet({ container: C40, plan: planOf(c), cons: CONS, meta });
-    write(path.join(stressDir, key + '_' + c.tag + '.svg'), svg);
+    const sheets = D.renderSheets(C40, plans[i], CONS, meta, 60, no, totalSheets);
+    no += sheets.length;
+    sheets.forEach(sh => write(path.join(stressDir, key + '_' + sh.key + '.svg'), sh.svg));
   });
 });
 
