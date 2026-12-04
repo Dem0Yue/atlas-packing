@@ -104,6 +104,12 @@
   function u32(r, g, b) {
     return (255 << 24) | (b << 16) | (g << 8) | r;
   }
+  /* 品名/规格/包装都是用户录入的原文, 进 innerHTML 前必须转义:
+     录入一个「<铁架>」就会把提示框的标签结构撑坏。 */
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
 
   /* ------------------------------ 场景 ------------------------------ */
   /* scene = { container, boxes:[], center, radius }
@@ -171,9 +177,11 @@
   /* --------------------------- 相机与投影参数 --------------------------- */
   function frameParams(scene, cam, W, H) {
     const b = cam.basis();
+    // 目标点: 构造函数把 tx/ty/tz 初始化为 0 表示「未设置」, 故用 || 回落柜中心。
+    // 别改成「有值就用」: 0 是哨兵值, 那样未设置的相机就会盯着柜角而不是柜中心(自测 3 会挂)。
     const target = v3(cam.tx || scene.center.x, cam.ty || scene.center.y, cam.tz || scene.center.z);
-    const base = cam.fitDist || scene.radius * 2.55;
-    const dist = base / (cam.zoom || 1);
+    const base = cam.fitDist > 0 ? cam.fitDist : scene.radius * 2.55;   // 0 = 还没拟合过
+    const dist = base / (cam.zoom > 0 ? cam.zoom : 1);
     const eye = v3(target.x - b.f.x * dist, target.y - b.f.y * dist, target.z - b.f.z * dist);
     const focal = (H / 2) / Math.tan(cam.fov / 2);
     const cx = W / 2 + cam.panX, cy = H / 2 + cam.panY;
@@ -329,10 +337,16 @@
     let best = -1, bestT = Infinity;
     for (const b of scene.boxes) {
       if (b.kind !== 'item') continue;
+      // 相机已经在这个件里面: 光栅化会把它的六个面全当背面跳过(看不见),
+      // 拾取若还返回它, 就会出现「点空气选中一个看不见的件」。两边口径必须一致。
+      if (insideBox(P.eye, b)) continue;
       const t = rayBox(P.eye, d, b);
       if (t != null && t < bestT) { bestT = t; best = b.id; }
     }
     return best;
+  }
+  function insideBox(p, b) {
+    return p.x > b.x && p.x < b.x + b.l && p.y > b.y && p.y < b.y + b.w && p.z > b.z && p.z < b.z + b.h;
   }
   function rayBox(o, d, b) {
     let tmin = 0, tmax = Infinity;
@@ -370,9 +384,26 @@
     this.dragging = false;
     this._moved = 0;
     this._img = null;
+    this._scene = null;
     this._buildDom();
     this._bind();
+    this._watchResize();
   }
+
+  /* 画布尺寸变化(面板由隐藏变为显示、窗口缩放、系统缩放比变化)时重画。
+     只靠 window.resize 不够: display:none → block 不会触发 resize 事件。 */
+  View3D.prototype._watchResize = function () {
+    if (typeof ResizeObserver === 'undefined') return;
+    const self = this;
+    let t = null;
+    try {
+      this._ro = new ResizeObserver(() => {
+        if (t) clearTimeout(t);
+        t = setTimeout(() => self.render(), 60);
+      });
+      this._ro.observe(this.canvas);
+    } catch (e) { this._ro = null; }
+  };
 
   View3D.prototype._buildDom = function () {
     this.root.className = 'v3d sec noprint';
@@ -443,7 +474,8 @@
       self.render();
     };
     cv.addEventListener('pointerup', end);
-    cv.addEventListener('pointercancel', end);
+    // 取消(系统手势打断等)不是点击: 旧版与 pointerup 共用一个处理函数, 会误选中一件
+    cv.addEventListener('pointercancel', () => { self.dragging = false; self.render(); });
     cv.addEventListener('pointerleave', () => { self.hover = -1; self._hideTip(); self.render(); });
     cv.addEventListener('wheel', e => {
       e.preventDefault();
@@ -461,14 +493,15 @@
     this.root.querySelector('.v3d-front').addEventListener('click', () => { self.setView('front'); });
     this.root.querySelector('.v3d-side').addEventListener('click', () => { self.setView('side'); });
     this.root.querySelector('.v3d-png').addEventListener('click', () => { self.exportPng(); });
-    this.root.querySelector('.v3d-sel').addEventListener('change', e => { self.colorMode = e.target.value; self.render(); });
+    this.root.querySelector('.v3d-sel').addEventListener('change', e => { self.colorMode = e.target.value; self._scene = null; self.render(); });
     this.root.querySelector('.v3d-seq').addEventListener('change', e => { self.showSeq = e.target.checked; self.render(); });
-    this.root.querySelector('.v3d-frame').addEventListener('change', e => { self.showFrame = e.target.checked; self.render(); });
+    this.root.querySelector('.v3d-frame').addEventListener('change', e => { self.showFrame = e.target.checked; self._scene = null; self.render(); });
   };
 
   View3D.prototype.setData = function (containers, C) {
     this.containers = containers || [];
     this.C = C || null;
+    this._scene = null;
     if (this.cur >= this.containers.length) this.cur = 0;
     this.selId = -1;
     this.resetView(true);
@@ -479,6 +512,7 @@
     if (i < 0 || i >= this.containers.length) return;
     this.cur = i;
     this.selId = -1;
+    this._scene = null;
     this.resetView(true);
     this._syncTabs();
     this.render();
@@ -488,7 +522,7 @@
     const self = this;
     this.tabsEl.innerHTML = this.containers.map((c, i) =>
       '<button class="btn v3d-tab' + (i === self.cur ? ' on' : '') + '" data-i="' + i + '">' +
-      c.tag + '</button>').join('');
+      esc(c.tag) + '</button>').join('');
     this.tabsEl.querySelectorAll('.v3d-tab').forEach(b =>
       b.addEventListener('click', () => self.setContainer(+b.dataset.i)));
   };
@@ -508,22 +542,35 @@
   };
 
   View3D.prototype.scene = function () {
+    if (this._scene) return this._scene;      // 悬停/点击每次都重建场景太浪费, 数据或着色变了才失效
     const cur = this.containers[this.cur];
     const items = cur ? cur.items : [];
-    return buildScene({
+    this._scene = buildScene({
       container: this.C || { L: 1000, W: 1000, H: 1000, type: 'container' },
       items: items,
       colorMode: this.colorMode,
       showFrame: this.showFrame
     });
+    return this._scene;
+  };
+
+  View3D.prototype._clear = function () {
+    const cv = this.canvas;
+    if (cv && cv.width && cv.height) this.ctx.clearRect(0, 0, cv.width, cv.height);
+    this._img = null;
+    this._hideTip();
+    if (this.infoEl) this.infoEl.innerHTML = '';
   };
 
   View3D.prototype.render = function () {
-    if (!this.C || !this.containers.length) return;
     const cv = this.canvas;
+    if (!this.C || !this.containers.length) { this._clear(); return; }
     const rect = cv.getBoundingClientRect();
-    const W = Math.max(240, Math.round(rect.width || 900));
-    const H = Math.max(180, Math.round(rect.height || 420));
+    // 面板还隐藏着(display:none)时拿不到尺寸: 绝不能按兜底值 240×180 去改画布,
+    // 否则面板显示后会把一张小图拉伸得糊成一片 —— 而「显示」本身不会触发 resize 事件。
+    if (!(rect.width > 0 && rect.height > 0)) return;
+    const W = Math.max(240, Math.round(rect.width));
+    const H = Math.max(180, Math.round(rect.height));
     if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; this._img = null; }
     const scene = this.scene();
     this._fit(scene, W, H);
@@ -541,7 +588,12 @@
     const C = scene.container;
     const corners = [];
     for (const x of [0, C.L]) for (const y of [0, C.W]) for (const z of [0, C.H]) corners.push({ x: x, y: y, z: z });
-    let dist = cam.fitDist || scene.radius * 2.55;
+    /* 拟合的是「zoom=1 时刚好装进画布」的基准距离 fitDist, 缩放是在这个基准上乘除的。
+       旧版直接拿当前 zoom 去拟合 —— 每帧都把缩放抵消掉, 滚轮与 ＋/－ 看起来毫无反应
+       (实测 zoom=1.12~12 时有效相机距离恒为 14231 mm)。故拟合期间必须把 zoom 临时置 1。 */
+    const zoom = cam.zoom;
+    cam.zoom = 1;
+    let dist = cam.fitDist > 0 ? cam.fitDist : scene.radius * 2.55;
     for (let it = 0; it < 10; it++) {
       const save = cam.fitDist;
       cam.fitDist = dist;
@@ -566,6 +618,7 @@
       dist *= Math.pow(k, 0.85);
     }
     cam.fitDist = dist;
+    cam.zoom = zoom;
   };
 
   /* 叠加层: 序号圈号 / 选中高亮 / 柜门端标记 —— 画在像素缓冲之上 */
@@ -630,12 +683,14 @@
     const items = cur ? cur.items : [];
     const kinds = {};
     items.forEach(it => { kinds[it.packType || '其他'] = (kinds[it.packType || '其他'] || 0) + 1; });
+    // 按序号着色时颜色代表的是序号而不是包装, 再按包装画色块就是错的图例 —— 此时不给色块。
+    const swatch = this.colorMode === 'seq' ? '' : (c) =>
+      '<i style="background:rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')"></i>';
     const chips = Object.keys(kinds).map(k => {
       const c = baseColorOf({ packType: k, seq: 1 }, this.colorMode);
-      return '<span class="v3d-chip"><i style="background:rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')"></i>' +
-        k + ' ' + kinds[k] + ' 件</span>';
+      return '<span class="v3d-chip">' + (swatch ? swatch(c) : '') + esc(k) + ' ' + kinds[k] + ' 件</span>';
     }).join('');
-    this.infoEl.innerHTML = (cur ? ('<b>' + cur.tag + '</b> · 共 ' + items.length + ' 件 · ') : '') +
+    this.infoEl.innerHTML = (cur ? ('<b>' + esc(cur.tag) + '</b> · 共 ' + items.length + ' 件 · ') : '') +
       chips + '<span class="hint">三维视图仅供现场核对，不参与工程图与 PDF 输出。</span>';
   };
 
@@ -648,9 +703,9 @@
     if (id < 0) { this._hideTip(); return; }
     const b = scene.boxes.find(x => x.id === id);
     if (!b) { this._hideTip(); return; }
-    this.tip.innerHTML = '<b>' + (b.seq ? b.seq + ' · ' : '') + (b.name || '') + '</b>' +
-      (b.spec ? ' ' + b.spec : '') +
-      '<br>' + b.l + ' × ' + b.w + ' × ' + b.h + ' mm · ' + (b.packType || '') +
+    this.tip.innerHTML = '<b>' + (b.seq ? b.seq + ' · ' : '') + esc(b.name) + '</b>' +
+      (b.spec ? ' ' + esc(b.spec) : '') +
+      '<br>' + b.l + ' × ' + b.w + ' × ' + b.h + ' mm · ' + esc(b.packType) +
       '<br>起点 ' + b.x + ' / ' + b.y + ' / ' + b.z + ' mm · 毛重 ' + b.gross + ' kg';
     this.tip.style.display = 'block';
     const r = this.canvas.getBoundingClientRect();
@@ -678,5 +733,5 @@
   };
   return { Camera: Camera, View3D: View3D, buildScene: buildScene, rasterize: rasterize,
            rayPick: rayPick, projectPoint: projectPoint, frameParams: frameParams,
-           baseColorOf: baseColorOf, shadeColor: shadeColor, u32: u32 };
+           baseColorOf: baseColorOf, shadeColor: shadeColor, u32: u32, esc: esc };
 });
