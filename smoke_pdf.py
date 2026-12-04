@@ -27,6 +27,8 @@ probe = r"""
         try{
           var pages = window.Atlas.collectPdfPages();
           out.nPages = pages.length;
+          // 明细表页的体积列一旦算错就会出 NaN —— 肉眼在 PDF 里很难发现, 这里直接断言
+          out.hasNaN = JSON.stringify(pages).indexOf('NaN') >= 0;
           window.AtlasPdf.buildPdfBytes(pages.slice(0,1)).then(function(r){
             try{
               var bin = '';
@@ -75,6 +77,7 @@ checks = [
     ("带 Predictor 2 预测", data.get("hasPredictor2")),
     ("不走 JPEG", not data.get("hasDCT")),
     ("栅格化 300 dpi", 295 <= (data.get("dpi") or 0) <= 305),
+    ("明细表页无 NaN 数值", not data.get("hasNaN")),
 ]
 print()
 bad = 0
