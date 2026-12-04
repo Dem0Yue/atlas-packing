@@ -49,7 +49,7 @@
   };
 
   /* ------------------------------ 版面常量 ------------------------------ */
-  /** 单柜件数的图面可读上限: 超过后件号只能定位、认不出号, 说明栏会提示以明细表为准 */
+  /** 单柜序号(种类)数的图面可读上限: 超过后序号只能定位、认不出号, 说明栏会提示以明细表为准 */
   const LABEL_READABLE_MAX = 60;
   const L = {
     frameL: 25, frameR: 410, frameT: 287, frameB: 10,   // 图框内边界
@@ -314,6 +314,143 @@
   const hatchOf = p => HATCH[p.packType] || 'hFrame';
   const packCn = p => ({ '木箱': '木箱', '铁托': '铁托', '铁架': '铁架', '纸箱': '纸箱', '散货': '散货' }[p.packType] || p.packType);
 
+  /* ---------------------- 序号(种类)与分段 ---------------------- */
+  /** 种类键: 品名 + 规格 + 包装 + 毛重 + 长宽高(长宽取小/大, 旋转不拆类)。
+   *  与 drawSheet 内部的 KIND_KEY 必须一致 —— 同一规格只编一个序号 (GB/T 4458.4)。 */
+  function kindKeyOf(p) {
+    return [
+      p.pkg.name || '', p.pkg.spec || '', p.pkg.packType || '',
+      Math.round(p.pkg.gross || 0),
+      Math.min(p.l, p.w), Math.max(p.l, p.w), p.h
+    ].join('|');
+  }
+  /** 一柜的种类数(= 序号个数) */
+  function countKinds(plan) {
+    const s = new Set();
+    (plan || []).forEach(p => s.add(kindKeyOf(p)));
+    return s.size;
+  }
+  /**
+   * 把一柜的装载沿柜长方向切成若干段, 使每段的序号(种类)数不超过 maxKinds。
+   *
+   * 为什么要拆: 单柜上百件时, 即使按种类编号, 一张 A3 上几十个圈号也会互相压盖、
+   * 归属不可辨。工程制图的常规做法是分区放大图 —— 每张图只画柜内一段。
+   *
+   * 切分点必须落在箱与箱之间: 绝不能把一个箱体切成两半, 否则图上无法对实物。
+   * 因此按 x 排序后贪心成段 —— 一旦加入下一件会使本段种类数超限, 就地断开。
+   */
+  function planSegments(plan, maxKinds) {
+    const items = (plan || []).slice();
+    if (!items.length) return [];
+    const limit = Math.max(1, maxKinds || 60);
+    if (countKinds(items) <= limit) {
+      return [{ items: items, x0: Math.min(...items.map(p => p.x)),
+                x1: Math.max(...items.map(p => p.x + p.l)), kinds: countKinds(items) }];
+    }
+    const sorted = items.slice().sort((a, b) => a.x - b.x || a.y - b.y || a.z - b.z);
+    const segs = [];
+    let cur = [], kinds = new Set();
+    sorted.forEach(p => {
+      const k = kindKeyOf(p);
+      if (!kinds.has(k) && cur.length && kinds.size >= limit) {
+        segs.push(cur); cur = []; kinds = new Set();
+      }
+      cur.push(p); kinds.add(k);
+    });
+    if (cur.length) segs.push(cur);
+    return segs.map(sg => ({
+      items: sg,
+      x0: Math.min(...sg.map(p => p.x)),
+      x1: Math.max(...sg.map(p => p.x + p.l)),
+      kinds: countKinds(sg)
+    }));
+  }
+
+  /** 一柜的木箱堆码总高 (mm) —— 与 drawSheet 内部口径一致 */
+  function woodStackMaxOf(plan) {
+    const woods = (plan || []).filter(p => p.pkg.packType === '木箱');
+    const par = woods.map((_, i) => i);
+    const find = i => { while (par[i] !== i) { par[i] = par[par[i]]; i = par[par[i]]; } return i; };
+    for (let i = 0; i < woods.length; i++) for (let j = i + 1; j < woods.length; j++) {
+      const a = woods[i], b = woods[j];
+      if (a.x < b.x + b.l && b.x < a.x + a.l && a.y < b.y + b.w && b.y < a.y + a.w) {
+        const ra = find(i), rb = find(j); if (ra !== rb) par[rb] = ra;
+      }
+    }
+    const grp = {};
+    woods.forEach((p, i) => { (grp[find(i)] = grp[find(i)] || []).push(p); });
+    let mx = 0;
+    Object.values(grp).forEach(g => {
+      if (g.length < 2) return;
+      mx = Math.max(mx, Math.max(...g.map(p => p.z + p.h)) - Math.min(...g.map(p => p.z)));
+    });
+    return mx;
+  }
+
+  /**
+   * 把一柜的装载出成一组图: 单柜序号(种类)过多时按柜长分段, 每段一张 A3。
+   * metaBase 的 drawingNo 自动带段号后缀; 页码由 pageBase/pageTotal 给定(跨柜连排)。
+   * 返回 [{svg, meta, seg, key}]
+   */
+  function renderSheets(container, plan, cons, metaBase, maxSeq, pageBase, pageTotal) {
+    const segs = planSegments(plan, maxSeq || 60);
+    const gross = (plan || []).reduce((s, p) => s + p.pkg.gross, 0);
+    const cbm = (plan || []).reduce((s, p) => s + p.pkg.cbm, 0);
+    let mn = Infinity, mx = -Infinity;
+    (plan || []).forEach(p => { mn = Math.min(mn, p.x); mx = Math.max(mx, p.x + p.l); });
+    if (!isFinite(mn)) { mn = 0; mx = 0; }
+    const stats = {
+      count: (plan || []).length, kinds: countKinds(plan), gross: gross, cbm: cbm,
+      used: mx - mn, stacked: (plan || []).filter(p => p.z > 0).length,
+      woodMax: woodStackMaxOf(plan), tailGap: container.L - mx
+    };
+    // 全柜统一的序号表: 序号 → 种类; 代表件 → 每种 uid 最小的那一件(图上标号就标它)
+    const seqMap = {};
+    const repSet = {};
+    const seqByKind = new Map(), repByKind = new Map();
+    (plan || []).forEach(p => {
+      const k = kindKeyOf(p);
+      if (!seqByKind.has(k)) seqByKind.set(k, seqByKind.size + 1);
+      const cur = repByKind.get(k);
+      if (cur === undefined || p.pkg.uid < cur) repByKind.set(k, p.pkg.uid);
+    });
+    seqByKind.forEach((no, k) => { repSet[repByKind.get(k)] = true; });
+    plan.forEach(p => { seqMap[p.pkg.uid] = seqByKind.get(kindKeyOf(p)); });
+    // 每个序号的**全柜**件数 —— 图上明细栏的「数量」列必须报全柜数,
+    // 否则分区图的「数量 2」与明细表页的「数量 5」会互相打架。
+    const kindQty = {};
+    const kindCnt = new Map();
+    plan.forEach(p => { const k = kindKeyOf(p); kindCnt.set(k, (kindCnt.get(k) || 0) + 1); });
+    seqByKind.forEach((no, k) => { kindQty[no] = kindCnt.get(k); });
+    return segs.map((sg, i) => {
+      const meta = Object.assign({}, metaBase);
+      meta.stats = stats;
+      meta.seqMap = seqMap;
+      meta.kindQty = kindQty;
+      // 代表件按**段内**判定: 每张分区图上, 该段出现的每个种类都标一次号。
+      // 国标允许「必要时多处出现的相同零、部件允许重复标注」——
+      // 这样每张图自洽(段内件都有号), 而序号本身仍是全柜统一的一套。
+      const segRep = {};
+      const segByKind = new Map();
+      sg.items.forEach(pp => {
+        const k = kindKeyOf(pp);
+        const cur = segByKind.get(k);
+        if (cur === undefined || pp.pkg.uid < cur) segByKind.set(k, pp.pkg.uid);
+      });
+      segByKind.forEach(uid => { segRep[uid] = true; });
+      meta.repSet = segRep;
+      meta.seg = segs.length > 1 ? { i: i + 1, n: segs.length, x0: sg.x0, x1: sg.x1 } : null;
+      meta.sheetIndex = (pageBase || 0) + i + 1;
+      meta.sheetTotal = pageTotal || segs.length;
+      if (meta.seg) meta.drawingNo = (metaBase.drawingNo || '') + '-' + (i + 1);
+      return {
+        svg: drawSheet({ container: container, plan: sg.items, cons: cons, meta: meta }),
+        meta: meta, seg: meta.seg,
+        key: meta.seg ? (metaBase.tag + '-' + (i + 1)) : metaBase.tag
+      };
+    });
+  }
+
   /* ---------------------- 载具措辞表(集装箱 / 平板车) ---------------------- */
   const TERMS = {
     container: {
@@ -343,6 +480,31 @@
     const CL = C.L, CW = C.W, CH = C.H;
     const T = TERMS[meta.vehType === 'flatbed' ? 'flatbed' : 'container'];   // 载具措辞
     const O = [];
+
+    /* ---------- 序号: 按规格种类编号 ----------
+       GB/T 4458.4-2003「装配图中零、部件的序号及其编排方法」:
+         · 同一装配图中, 规格完全相同的零、部件只编一个序号, 数量填明细栏;
+         · 序号一般只标注一次, 必要时多处出现的相同零、部件允许重复标注;
+         · 序号应与明细栏中的序号一致。
+       旧版给每个物理箱一个号(uid), 与「相同件只编一号」相抵触, 且件数一多图面必然糊。
+       现改为按种类编号: 种类键 = 品名 + 规格 + 包装 + 毛重 + 长宽高(长宽取小/大, 旋转不拆类)。
+       图上每个种类只标一次(标在 uid 最小的那件上), 其余同种箱体靠明细表的坐标定位。 */
+    const KIND_KEY = kindKeyOf;          // 与 planSegments 用同一口径, 避免两处漂移
+    const kindSeq = new Map();          // 种类键 → 序号 (1 起, 按首次出现顺序)
+    const kindRep = new Map();          // 种类键 → 代表件 uid (uid 最小者, 图上标号就标在它身上)
+    plan.forEach(p => {
+      const k = KIND_KEY(p);
+      if (!kindSeq.has(k)) kindSeq.set(k, kindSeq.size + 1);
+      const cur = kindRep.get(k);
+      if (cur === undefined || p.pkg.uid < cur) kindRep.set(k, p.pkg.uid);
+    });
+    // 序号必须全柜统一: 拆成分区图时各段共用同一套号, 否则第 2 段会从 1 重新开始,
+    // 与明细表页的序号对不上。调用方(渲染多张图时)用 meta.seqMap/meta.repSet 传入全柜编号。
+    const seqMapExt = meta.seqMap || null;
+    const repExt = meta.repSet || null;
+    const seqOf = p => seqMapExt ? (seqMapExt[p.pkg.uid] || 0) : kindSeq.get(KIND_KEY(p));
+    const isRep = p => repExt ? !!repExt[p.pkg.uid] : (kindRep.get(KIND_KEY(p)) === p.pkg.uid);
+    const kindN = kindSeq.size;                // 本图(本段)涉及的种类数
 
     /* ---------- 统计 ---------- */
     const gross = plan.reduce((s, p) => s + p.pkg.gross, 0);
@@ -378,6 +540,24 @@
         woodMax = Math.max(woodMax, Math.max(...g.map(p => p.z + p.h)) - Math.min(...g.map(p => p.z)));
       });
     })();
+
+    /* ---------- 全柜统计口径 ----------
+       单柜序号(种类)过多时, 一张图只画柜内一段(见 planSegments)。
+       此时视图只画本段, 但标题栏/说明栏必须仍报全柜的毛重、体积、件数、占长 ——
+       否则各段图纸的数字互相打架, 看图的人无法判断哪张是全量。
+       调用方通过 meta.stats 传入全柜值; 不传则本图即全量(单段情形)。 */
+    const ST = meta.stats || {};
+    const sCount = ST.count != null ? ST.count : plan.length;
+    const sKindN = ST.kinds != null ? ST.kinds : kindN;
+    const sGross = ST.gross != null ? ST.gross : gross;
+    const sCbm = ST.cbm != null ? ST.cbm : cbm;
+    const sUsed = ST.used != null ? ST.used : used;
+    const sStack = ST.stacked != null ? ST.stacked : stackN;
+    const sWood = ST.woodMax != null ? ST.woodMax : woodMax;
+    const sUtilW = C.payload > 0 ? sGross / C.payload * 100 : 0;
+    const sTailGap = ST.tailGap != null ? ST.tailGap : tailGap;
+    const sUtilL = CL > 0 ? sUsed / CL * 100 : 0;
+    const sUtilV = CL * CW * CH > 0 ? sCbm / (CL * CW * CH / 1e9) * 100 : 0;
 
     /* ---------- 合成重心 (三维) 与利用率指标 ---------- */
     const tw = plan.reduce((s, p) => s + p.pkg.gross, 0);
@@ -555,16 +735,17 @@
       const hasStack = items.some(p => p.z > 0);
       if (hasStack) O.push(rect({ x: X, y: Y, w: W, h: H, a: { stroke: '#000', sw: 0.8, ls: '1.2 0.8' } }));
       const hits = (x0, x1, y0, y1) => cogHit(x0, x1, y0, y1);
-      const uids = items.map(p => p.pkg.uid + 1);
-      // 件号: 圈号(白底黑圈 + 加粗数字), 纯数字不带"箱"字
-      const badges = badgeOf(uids);
-      const label = uids.join('+');                          // 说明栏/索引用
+      // 序号: 只标代表件 —— 每个种类全图只标一次 (GB/T 4458.4「相同件只编一个序号」)。
+      // 本组若没有代表件(同种箱体的其它件), 不标号也不标品名, 靠明细表坐标定位。
+      const seqs = items.filter(isRep).map(seqOf);
+      const badges = badgeOf(seqs);
+      const label = seqs.join('+');                          // 说明栏/索引用
       const bg = badgeGroup(badges);                         // 圈号组占位尺寸
       const fits = (x0, x1, y0, y1) =>
         x0 >= X + 0.2 && x1 <= X + W - 0.2 && y0 >= Y + 0.2 && y1 <= Y + H - 0.2;
       // 品名先排, 件号再避让 —— 两者不得叠字, 也都不得压在角标/重心上
       let nameBox = null;
-      if (W >= 22 && H >= 11) {
+      if (seqs.length && W >= 22 && H >= 11) {
         const nm = ellipsize(items[0].pkg.name || '', W - 2.0, FS.name);
         const nw = textW(nm || '', FS.name), nh = mm(FS.name) / 2;
         if (nm && nw <= W - 1.6) {
@@ -586,6 +767,8 @@
          ① 盒内 —— 圈号整块放进件框, 与品名/其它圈号互斥;
          ② 盒外 —— 引出标注: 45° 斜线 + 水平段 + 圈号(乐高说明书式);
          ③ 都放不下 —— 圈号压在**本件**边线上(白底可读), 说明栏注明。 */
+      // 本组没有代表件时整段跳过 —— 同种箱体不重复标号 (GB/T 4458.4「相同件只编一个序号」)
+      if (!seqs.length) return;
       const bgBox = (cx, cy) => ({ x0: cx - bg.w / 2, x1: cx + bg.w / 2, y0: cy - bg.h / 2, y1: cy + bg.h / 2 });
       const bgFree = (b) => !planTexts.some(q => q.lbl
         ? lblHit(b.x0, b.x1, b.y0, b.y1, q, BADGE_GAP)
@@ -751,7 +934,15 @@
         { x: gx + 5.4, y: gy - 3.8, anchor: 'start' },
         { x: gx + 5.4, y: gy + 3.8, anchor: 'start' },
         { x: gx - 5.4, y: gy - 3.8, anchor: 'end' },
-        { x: gx - 5.4, y: gy + 3.8, anchor: 'end' }
+        { x: gx - 5.4, y: gy + 3.8, anchor: 'end' },
+        { x: gx + 9.2, y: gy, anchor: 'start' },
+        { x: gx - 9.2, y: gy, anchor: 'end' },
+        { x: gx, y: gy - 9.2, anchor: 'middle' },
+        { x: gx, y: gy + 9.2, anchor: 'middle' },
+        { x: gx + 9.2, y: gy - 6.2, anchor: 'start' },
+        { x: gx + 9.2, y: gy + 6.2, anchor: 'start' },
+        { x: gx - 9.2, y: gy - 6.2, anchor: 'end' },
+        { x: gx - 9.2, y: gy + 6.2, anchor: 'end' }
       ];
       let gp = null;
       for (const c of gcands) {
@@ -759,11 +950,13 @@
         const y0 = c.y - gh, y1 = c.y + gh;
         if (x0 < planX + 0.4 || x1 > planX + planW - 0.4) continue;
         if (y0 < planBot + 0.4 || y1 > planTop - 0.4) continue;
-        if (planTexts.some(b => hitBox(x0, x1, y0, y1, b))) continue;
+        // 按「字形 + 白描边」的实际占位判定(与 check_overlap.py 同口径)
+        if (planTexts.some(b => lblHit(x0, x1, y0, y1, b, 1.7))) continue;
         gp = c; break;
       }
-      if (!gp) gp = gcands[0];
-      O.push(text({ x: gp.x, y: gp.y, s: gl,
+      // 无处安放时**不画文字** —— 旧版兜底硬塞到第一个候选位, 必然压住件号。
+      // 十字圆标仍在, 且说明栏第 2 条已给出偏心数值, 信息不丢。
+      if (gp) O.push(text({ x: gp.x, y: gp.y, s: gl,
         a: { size: FS.name, weight: 'bold', anchor: gp.anchor, baseline: 'center',
              fill: '#8b0000', bbox: true, bboxW: 1.7 } }));
     }
@@ -807,12 +1000,13 @@
       if (items.length > 1) O.push(rect({ x: X, y: Z, w: W, h: H, a: { stroke: '#000', sw: 0.8 } }));
       secBars.push({ z: Z, top: Z + H, gi });
       secVLines.push({ x: X, gi }, { x: X + W, gi });
-      const uids = items.map(p => p.pkg.uid + 1);
-      const badges = badgeOf(uids);
+      // 序号只标代表件 (GB/T 4458.4「相同件只编一个序号」); 同种其余箱体不标
+      const seqs = items.filter(isRep).map(seqOf);
+      const badges = badgeOf(seqs);
       const bgS = badgeGroup(badges);
-      if (bgS.w <= W - 1.0 && bgS.h <= H - 1.0)
+      if (seqs.length && bgS.w <= W - 1.0 && bgS.h <= H - 1.0)
         secCands.push({ kind: 'label', cx: X + W / 2, cy: Z + H / 2, badges, bg: bgS, X, W, Z, H, own: gi, bold: true });
-      if (items.length === 1 && W >= 24 && H >= 12) {
+      if (seqs.length && items.length === 1 && W >= 24 && H >= 12) {
         const nm = ellipsize(items[0].pkg.name || '', W - 2.0, FS.name);
         if (nm) secCands.push({ kind: 'name', cx: X + W / 2, cy: Z + H / 2, s: nm, sz: FS.name, X, W, Z, H, own: gi, bold: false });
       }
@@ -918,13 +1112,18 @@
       items.forEach(p => {
         const X = xs + p.y * S, Z = bot + p.z * S, W = p.w * S, H = p.h * S;
         hatchedBox(O, X, Z, W, H, hatchOf(p.pkg));
-        const badges = badgeOf([p.pkg.uid + 1]);
+        if (!isRep(p)) return;                          // 同种其余箱体不标号
+        const badges = badgeOf([seqOf(p)]);
         const g = badgeGroup(badges);
         let drawn = false;
         // ① 件内圈号(与邻件圈号横向重叠时改用引出)
+        //    只查横向是不够的: 断面里两个高度不同的件, 其件内号在垂直方向会压上
+        //    (实测「13」与「16」圈心相距 3.35 mm < 圈径 4.5 mm), 故再查二维占位。
         if (g.w <= W - 1.0 && g.h <= H - 1.0) {
           const cx0 = X + W / 2;
-          if (!xLabels.some(q => Math.abs(q.cx - cx0) < (q.w + g.w) / 2 + 0.6)) {
+          const bb0 = { x0: cx0 - g.w / 2, x1: cx0 + g.w / 2,
+                        y0: Z + H / 2 - g.h / 2, y1: Z + H / 2 + g.h / 2 };
+          if (!xLabels.some(q => Math.abs(q.cx - cx0) < (q.w + g.w) / 2 + 0.6) && !boxHit(bb0)) {
             drawBadges(O, badges, cx0, Z + H / 2);
             xLabels.push({ cx: cx0, w: g.w });
             pushBox(cx0, Z + H / 2, g.w, g.h, 0.2);
@@ -1049,20 +1248,23 @@
       O.push(circle({ x: lx + 2.0, y: lyy - 2.0, r: 1.75, a: { fill: '#fff', stroke: '#000', sw: 0.3 } }));
       O.push(text({ x: lx + 2.0, y: lyy - 2.0, s: '1',
         a: { size: 9, weight: 'bold', anchor: 'middle', baseline: 'center', cls: 'lg' } }));
-      legendText(lyy, '圈号=件号');
+      legendText(lyy, '圈号=序号');
       lyy -= 6.0;
       O.push(line({ x1: lx, y1: lyy, x2: lx + stripW - 2.0, y2: lyy, a: { sw: 0.35 } }));
       lyy -= 5.0;
       // 方案指标
       [
-        `叠放 ${stackN} 件`,
-        `长度利用 ${f(utilL, 1)}%`,
-        `体积利用 ${f(utilV, 1)}%`,
-        `重量利用 ${f(utilW, 1)}%`,
-        `横向偏心 ${f(cogY - CW / 2, 0)} mm`,
-        `纵向偏心 ${f(cogXOff, 0)} mm ${cogXOk ? '✓' : '✗'}`
+        `叠放 ${sStack} 件`,
+        `长度利用 ${f(sUtilL, 1)}%`,
+        `体积利用 ${f(sUtilV, 1)}%`,
+        `重量利用 ${f(sUtilW, 1)}%`,
+        `横偏 ${f(cogY - CW / 2, 0)} mm`,
+        `纵偏 ${f(cogXOff, 0)} mm ${cogXOk ? '✓' : '✗'}`
       ].forEach(s => {
-        O.push(text({ x: lx, y: lyy - 1.4, s, a: { size: FS.legend, baseline: 'center', fill: '#333' } }));
+        // 必须截在图例列宽内: 这一列的右边就是横断面图的竖向尺寸标注,
+        // 文字越界会压上去(实测「纵向偏心 -2436 mm ✗」压「柜内宽 2352」)。
+        O.push(text({ x: lx, y: lyy - 1.4, s: ellipsize(s, stripW - 3.0, FS.legend),
+          a: { size: FS.legend, baseline: 'center', fill: '#333' } }));
         lyy -= 5.6;
       });
     } else {
@@ -1082,38 +1284,58 @@
       O.push(text({ x: lx + 16.3, y: ly + 5.5, s: '虚线框 = 叠放件', a: { size: FS.legend, baseline: 'center' } }));
     }
 
-    /* ================= 装柜明细表 ================= */
+    /* ================= 装柜明细表 =================
+       明细栏按 GB/T 10609.2 的「序号 / 名称 / 数量 / 备注」骨架组织:
+       序号即图上圈号(按规格种类编), 数量填该种类的件数 —— 与 GB/T 4458.4
+       「相同零、部件只编一个序号, 数量填明细栏」严格对应。 */
     const COLS = [
-      { k: 'no', t: '件号', w: 12 },
-      { k: 'name', t: '品名 / 内容物', w: 66 },
+      { k: 'no', t: '序号', w: 10 },
+      { k: 'name', t: '品名 / 规格', w: 48 },
       { k: 'pack', t: '包装', w: 12 },
-      { k: 'size', t: '长×宽×高 (mm)', w: 38 },
-      { k: 'pos', t: '起点 x/y/z (mm)', w: 38 },
-      { k: 'gross', t: '毛重 kg', w: 16 },
-      { k: 'vol', t: '体积 m³', w: 14 }
+      { k: 'size', t: '长×宽×高 (mm)', w: 32 },
+      { k: 'qty', t: '数量', w: 11 },
+      { k: 'gross', t: '单毛重 kg', w: 15 },
+      { k: 'vol', t: '体积 m³', w: 13 },
+      { k: 'pos', t: '首件起点 x/y/z', w: 30 }
     ];
     // 窄表(拆两块并排): 列宽按「占位文本实测宽度」倒推, 保证「起点 x/y/z」不被截断
-    // 件号列必须放得下最长件号(如「132」= 3 字符 ≈ 8.7 mm @7.5pt) ——
-    //   件号截断后既认不出是哪件, 又会溢出压到相邻品名列上(实测压字就是这么来的)。
+    // 序号列必须放得下最长序号 —— 截断后既认不出是哪种, 又会溢出压到相邻品名列上。
     const NARROW = [
-      { k: 'no', t: '件号', w: 12 },
-      { k: 'name', t: '品名 / 内容物', w: 32 },
-      { k: 'size', t: '长×宽×高 (mm)', w: 25 },
-      { k: 'pos', t: '起点 x/y/z', w: 29 }
+      { k: 'no', t: '序号', w: 10 },
+      { k: 'name', t: '品名 / 规格', w: 28 },
+      { k: 'size', t: '长×宽×高', w: 24 },
+      { k: 'qty', t: '数量', w: 10 },
+      { k: 'pos', t: '首件起点 x/y/z', w: 26 }
     ];
-    // 明细表按件号排列 —— 不再标注任何装载顺序
-    const rowsAll = plan.slice().sort((a, b) => a.pkg.uid - b.pkg.uid).map(p => ({
-      no: String(p.pkg.uid + 1),
-      name: p.pkg.name + (p.rot ? ' (长宽旋转)' : ''), pack: packCn(p.pkg),
-      size: `${f(p.l, 0)}×${f(p.w, 0)}×${f(p.h, 0)}`,
-      pos: `${f(p.x, 0)} / ${f(p.y, 0)} / ${f(p.z, 0)}`,
-      gross: f(p.pkg.gross, 0), vol: f(p.pkg.cbm, 2)
+    // 明细表按序号(种类)排列, 每种一行 + 数量 —— 不再逐件一行
+    const kinds = [];
+    const kindRow = new Map();
+    plan.forEach(p => {
+      const k = KIND_KEY(p);
+      let e = kindRow.get(k);
+      if (!e) {
+        e = { seq: seqOf(p), name: p.pkg.name || '', spec: p.pkg.spec || '', pack: packCn(p.pkg),
+              l: p.l, w: p.w, h: p.h, gross: p.pkg.gross, cbm: p.pkg.cbm, qty: 0, first: p };
+        kindRow.set(k, e); kinds.push(e);
+      }
+      e.qty++;
+    });
+    kinds.sort((a, b) => a.seq - b.seq);
+    const rowsAll = kinds.map(e => ({
+      no: String(e.seq),
+      name: e.name + (e.spec ? ' ' + e.spec : ''),
+      pack: e.pack,
+      size: `${f(e.l, 0)}×${f(e.w, 0)}×${f(e.h, 0)}`,
+      qty: String((meta.kindQty && meta.kindQty[e.seq]) != null ? meta.kindQty[e.seq] : e.qty),
+      gross: f(e.gross, 0),
+      vol: f(e.cbm * e.qty, 2),
+      pos: `${f(e.first.x, 0)} / ${f(e.first.y, 0)} / ${f(e.first.z, 0)}`
     }));
-    // 合计行: 品名列放"件数 (叠放)"会顶到相邻列(实测「43 件 (叠放 0 件)」压「占用 …」),
-    // 改成短标签「共 43 件」, 叠放数在标题栏与图例里已有, 这里不重复。
+    // 合计行: 品名列放长文本会顶到相邻列(实测压字), 改成短标签, 叠放数在标题栏与图例里已有。
     const totalRow = {
-      no: '合计', name: `共 ${plan.length} 件`, pack: '',
-      size: `${T.occShort} ${f(used, 0)} / ${CL}`, pos: '', gross: f(gross, 0), vol: f(cbm, 2)
+      no: '合计', name: `共 ${kindN} 种`, pack: '',
+      size: `${T.occShort} ${f(used, 0)} / ${CL}`, qty: `${sCount} 件`,
+      gross: f(gross, 0), vol: f(cbm, 2), pos: ''
     };
 
     const tblX = L.tableX, tblTop = L.tableTop, tblBot = L.tableBot;
@@ -1196,7 +1418,7 @@
           const maxW = c.w - 2.4;
           // 截断口径:
           //   品名/尺寸/坐标 → 截断(内容长, 截了不影响识别的核心信息)
-          //   箱号/毛重/体积 → 不截断(截了就认不出是哪件/多重, 等于信息丢失);
+          //   序号/数量/毛重/体积 → 不截断(截了就认不出是哪种/几件/多重, 等于信息丢失);
           //     放不下说明列宽配错了, 由上方列宽表保证。
           const txt = (c.k === 'name' || c.k === 'size' || c.k === 'pos')
             ? ellipsize(val, maxW, fsTbl) : val;
@@ -1219,8 +1441,8 @@
     // 注意: 本图上并没有附页, 不能写"见附页"(空头承诺)。实际位置是应用打印选项里的
     // 「明细表页」——那一份是全量的, 每柜一页、件多自动分页。
     if (!shownAll) {
-      const rest = plan.length - rowsAll.length;
-      O.push(text({ x: tblX + availW, y: L.tblTitleY, s: `本图明细表未列全，余 ${rest} 件见「明细表页」`,
+      const rest = kindN - rowsAll.length;
+      O.push(text({ x: tblX + availW, y: L.tblTitleY, s: `本图明细表未列全，余 ${rest} 种见「明细表页」`,
         a: { size: FS.tblMin, baseline: 'bottom', anchor: 'end', fill: '#666' } }));
     }
 
@@ -1231,26 +1453,33 @@
     const notes = [
       `1. ${shortName} 长×宽×高 ${CL}×${CW}×${CH} mm，载重 ${C.payload} kg；${T.gross} ${f(gross, 0)} kg。`,
       `2. 纵向合成重心偏中线 ${f(cogXOff, 0)} mm（容差 ±${f(cogBand, 0)} mm，${cogXOk ? '合格' : '超差'}）；横向偏心 ${f(cogY - CW / 2, 0)} mm。`,
-      '3. 圈内数字即件号，与明细表件号一致；圈号带引出线时，斜线加水平段指向所属件；长/宽可水平互换（高度不变）。',
+      `3. 圈内数字为序号，按规格种类编号（GB/T 4458.4：规格相同的箱体只编一个序号，数量见明细表）；` +
+      `同种箱体图上只标一次，其余各件的起点坐标见明细表页坐标表；明细栏「数量」为该序号的全柜件数；` +
+      `圈号带引出线时，斜线加水平段指向所属件。`,
       // 坐标起算约定: 明细表直接给起点 x/y/z, 但 Y 从近侧还是远侧起算、Z 从底板还是货面起算,
       // 图上不写清楚, 现场照着装很容易把 Y 方向镜像一整条。
       `4. 坐标约定：X 自${T.head}内壁起算，Y 自俯视图下侧壁起算，Z 自载具底板起算；明细表起点坐标依此口径。`,
       '5. ' + T.tip,
       '6. 本图为几何方案，不含绑扎强度、轴荷分配与重心稳定性验算，装车前须另行核算并按规定绑扎。'
     ];
-    // 单柜件数超过图面可读上限时, 图上只标得出位置, 认不出号 —— 说明栏要讲清这件事。
-    // 上限取 60 件/柜: 再密件号(哪怕引出标注)就已经糊成一片, 超出图面呈现能力。
-    if (plan.length > LABEL_READABLE_MAX) {
+    // 单柜种类数超过图面可读上限时, 图上只标得出位置, 认不出号 —— 说明栏要讲清这件事。
+    if (kindN > LABEL_READABLE_MAX) {
       notes.splice(3, 0,
-        `本柜 ${plan.length} 件，超过图面可读上限 ${LABEL_READABLE_MAX} 件；件号仅供定位，以明细表件号为准。`);
+        `本柜 ${kindN} 种 / ${plan.length} 件，种类数超过图面可读上限 ${LABEL_READABLE_MAX} 种；序号仅供定位，以明细表为准。`);
     }
-    // 窄件件号放不下时用引出线引出(45° 斜线 + 水平段 + 圈号, 指向所属件)。
-    // 少量件号实在无位可排时会压在**本件**边线上(白底可读), 这里说明一下, 免得被当成压线错误。
-    if (unlabeled.length) {      notes.splice(3, 0, `件号 ${unlabeled.map(u => u.label).join('、')} 因件框过窄压在件框上（白底圈号可读）。`);
+    // 窄件序号放不下时用引出线引出(45° 斜线 + 水平段 + 圈号, 指向所属件)。
+    // 少量序号实在无位可排时会压在**本件**边线上(白底可读), 这里说明一下, 免得被当成压线错误。
+    if (unlabeled.length) {      notes.splice(3, 0, `序号 ${unlabeled.map(u => u.label).join('、')} 因件框过窄压在件框上（白底圈号可读）。`);
     }
-    // 极端密集工况下个别件号与邻号局部叠压(已取冲突面积最小的位置), 说明一下免得被当成漏标。
+    // 极端密集工况下个别序号与邻号局部叠压(已取冲突面积最小的位置), 说明一下免得被当成漏标。
     if (clashLabels.length) {
-      notes.splice(3, 0, `箱体密集, 件号 ${clashLabels.slice(0, 12).join('、')}${clashLabels.length > 12 ? ' 等 ' + clashLabels.length + ' 件' : ''} 与邻号局部叠压, 详见明细表件号。`);
+      notes.splice(3, 0, `箱体密集, 序号 ${clashLabels.slice(0, 12).join('、')}${clashLabels.length > 12 ? ' 等 ' + clashLabels.length + ' 种' : ''} 与邻号局部叠压, 详见明细表。`);
+    }
+    // 拆图时补一段说明: 讲清本图是全柜的哪一段, 否则各段数字对不上会被误当成矛盾。
+    if (meta.seg) {
+      notes.splice(3, 0,
+        `本图为 ${meta.tag} 柜第 ${meta.seg.i}/${meta.seg.n} 段（柜内 x=${f(meta.seg.x0, 0)}~${f(meta.seg.x1, 0)} mm），` +
+        `本段 ${kindN} 种 / ${plan.length} 件；全柜 ${sKindN} 种 / ${sCount} 件，各段共同构成该柜完整装载。`);
     }
     // 条目编号统一在最后重排 —— 增删条目后不会出现两个「4.」
     notes.forEach((n, i) => { notes[i] = `${i + 1}. ${n.replace(/^\d+\.\s*/, '')}`; });
@@ -1297,7 +1526,8 @@
     // 图名 (最上一行, 整行贯通) + 页码
     const pageTxt = meta.sheetTotal
       ? `第 ${meta.sheetIndex || 1} 页 / 共 ${meta.sheetTotal} 页` : '';
-    const titleTxt = ellipsize(`${meta.project || ''}  ${meta.tag} ${meta.vehTitle || '装载图'}`,
+    const segSuffix = meta.seg ? `  ${meta.seg.i}/${meta.seg.n} 段 x=${f(meta.seg.x0, 0)}~${f(meta.seg.x1, 0)}` : '';
+    const titleTxt = ellipsize(`${meta.project || ''}  ${meta.tag} ${meta.vehTitle || '装载图'}${segSuffix}`,
       tbw - 4 - (pageTxt ? textW(pageTxt, FS.tbKey) + 5 : 0), FS.tbName);
     O.push(text({ x: tbx + 1.8, y: tby + 41.0, s: titleTxt,
       a: { size: FS.tbName, weight: 'bold', baseline: 'center' } }));
@@ -1305,8 +1535,8 @@
       a: { size: FS.tbKey, anchor: 'end', baseline: 'center' } }));
     const tbRows = [
       [[0, '比  例', '1:' + scale], [1, '日  期', meta.date || ''], [2, '编  制', meta.preparedBy || ''], [3, '货  号', meta.projectNo || '']],
-      [[0, '图  号', meta.drawingNo || ''], [1, '审  核', meta.checkedBy || ''], [2, '体  积', f(cbm, 2) + ' m³'], [3, T.id.replace('号', ' 号'), meta.tag]],
-      [[0, '单  位', 'mm'], [1, '货  重', f(gross, 0) + ' kg'], [2, '件  数', plan.length + ' 件'], [3, '载重利用', f(utilW, 1) + '%']]
+      [[0, '图  号', meta.drawingNo || ''], [1, '审  核', meta.checkedBy || ''], [2, '体  积', f(sCbm, 2) + ' m³'], [3, T.id.replace('号', ' 号'), meta.tag]],
+      [[0, '单  位', 'mm'], [1, '货  重', f(sGross, 0) + ' kg'], [2, '件  数', sCount + ' 件'], [3, '载重利用', f(sUtilW, 1) + '%']]
     ];
     tbRows.forEach((cells, ri) => cells.forEach(([ci, k, v]) => {
       const left = COLX[ci];
@@ -1319,10 +1549,10 @@
     // 末行: 关键实测值 (加粗, 与字段名同行) —— 占用长度用货物块跨度, 尾端预留单列
     // 说明栏已精简, 原第 2/3 条的实测值全部集中在这里, 不重复写两遍
     const lastCells = [
-      [T.occ, f(used, 0) + '/' + CL],
-      [T.tail, f(tailGap, 0) + ' mm'],
-      ['叠  放', stackN === 0 ? '无(平铺)' : stackN + ' 件'],
-      ['木箱堆高', woodMax > 0 ? f(woodMax, 0) + '/' + (cons.woodStackMax || 2500) : '无叠放']
+      [T.occ, f(sUsed, 0) + '/' + CL],
+      [T.tail, f(sTailGap, 0) + ' mm'],
+      ['叠  放', sStack === 0 ? '无(平铺)' : sStack + ' 件'],
+      ['木箱堆高', sWood > 0 ? f(sWood, 0) + '/' + (cons.woodStackMax || 2500) : '无叠放']
     ];
     lastCells.forEach(([k, v], i) => {
       const left = COLX[i];
@@ -1332,7 +1562,7 @@
     });
 
     /* ================= 图名 ================= */
-    O.push(text({ x: 30, y: 281, s: ellipsize(`${meta.project || ''}   ${meta.tag}  ${meta.vehTitle || '装载图'}`, 350, FS.drawTitle),
+    O.push(text({ x: 30, y: 281, s: ellipsize(`${meta.project || ''}   ${meta.tag}  ${meta.vehTitle || '装载图'}${segSuffix}`, 350, FS.drawTitle),
       a: { size: FS.drawTitle, weight: 'bold', baseline: 'bottom' } }));
     O.push(text({ x: 30, y: 274.5, s: meta.vehSub || 'LOADING / STOWAGE PLAN',
       a: { size: FS.sub, baseline: 'bottom', fill: '#333' } }));
@@ -1358,23 +1588,29 @@ ${O.join('\n')}
   }
 
   /* ===================== 装柜明细表页 (随纸张尺寸自适应) ===================== */
-  const TCOLS = [
-    // 「排列序」只是表内行序(按落位排序), 不是装载顺序 —— 图纸圈号与明细表件号才是唯一权威编号。
-    // 旧版列名「序号」看着像装载顺序, 与件号两套编号并存, 容易误读。
-    { t: '排列序', w: 10, k: 'no' },
-    { t: '件号', w: 10, k: 'uid' },
+  /* 明细表页分左右两表:
+       左 = 明细栏(按规格种类, 与图纸圈号一致 —— GB/T 4458.4「相同件只编一个序号」);
+       右 = 坐标表(逐件起点坐标) —— 图上每种只标一次号, 现场按坐标逐件就位靠的就是它。 */
+  const KCOLS = [
+    { t: '序号', w: 10, k: 'seq' },
     { t: '品名', w: 34, k: 'name' },
     { t: '规格', w: 20, k: 'spec' },
     { t: '包装', w: 10, k: 'pack' },
     { t: '长×宽×高 mm', w: 30, k: 'dim' },
+    { t: '数量', w: 10, k: 'qty' },
+    { t: '单毛重 kg', w: 13, k: 'gross' },
+    { t: '体积 m³', w: 12, k: 'cbm' }
+  ];
+  const ICOLS = [
+    { t: '序号', w: 10, k: 'seq' },
+    { t: '件序', w: 10, k: 'no' },
     { t: '起点X', w: 14, k: 'x' },
     { t: '起点Y', w: 12, k: 'y' },
     { t: '起点Z', w: 10, k: 'z' },
-    { t: '毛重 kg', w: 12, k: 'gross' },
-    { t: '体积 m³', w: 12, k: 'cbm' },
     { t: '摆放', w: 14, k: 'mode' }
   ];
-  const TCOL_SUM = TCOLS.reduce((s, c) => s + c.w, 0);   // 186
+  const TCOLS = KCOLS;                       // 兼容旧名
+  const TCOL_SUM = KCOLS.reduce((s, c) => s + c.w, 0);   // 139
 
   /** 表格页文字 (y 向下为正, 与 SVG 一致) */
   function t2(x, y, s, sizePt, opt) {
@@ -1406,22 +1642,32 @@ ${O.join('\n')}
   }
 
   function drawTableSheets(opt) {
-    const rows = opt.rows || [];
+    const kinds = opt.kinds || [];
+    const items = opt.items || [];
     const meta = opt.meta || {};
     const TW = (opt.size && opt.size.w) || 210;
     const TH = (opt.size && opt.size.h) || 297;
     const TM = 12;                                   // 页边距
-    const TW_TOTAL = TCOL_SUM;
-    // 页面窄于 A4 纵向时按比例收窄列宽 (A4 横向/纵向都够宽, A3 更宽)
-    const scaleW = Math.min(1, (TW - 2 * TM) / TW_TOTAL);
-    const colX = []; let acc = TM;
-    TCOLS.forEach(c => { const w = c.w * scaleW; colX.push(acc); acc += w; });
-    const TW_TOTAL2 = acc - TM;
+    const availW = TW - 2 * TM;
+    // 左表(明细栏, 按规格种类) 62% 宽; 右表(坐标表, 逐件起点) 38% 宽
+    const KW = availW * 0.62, GAP = 8;
+    const IW = availW - KW - GAP;
+    const kScale = Math.min(1, KW / TCOL_SUM);
+    const iScale = Math.min(1, IW / ICOLS.reduce((s, c) => s + c.w, 0));
+    const kX = []; let a1 = TM;
+    KCOLS.forEach(c => { const w = c.w * kScale; kX.push(a1); a1 += w; });
+    const KW2 = a1 - TM;
+    const iX = []; let a2 = TM + KW + GAP;
+    ICOLS.forEach(c => { const w = c.w * iScale; iX.push(a2); a2 += w; });
+    const IW2 = a2 - (TM + KW + GAP);
     const perPage = tableRowsPerPage({ w: TW, h: TH });
-    const total = Math.max(1, Math.ceil(rows.length / perPage));
+    // 两表各自按 perPage 分页, 页数取大者 —— 左右并行推进, 不浪费版面
+    const total = Math.max(1, Math.ceil(kinds.length / perPage), Math.ceil(items.length / perPage));
     const pages = [];
     for (let p = 0; p < total; p++) {
-      const slice = rows.slice(p * perPage, (p + 1) * perPage);
+      const kSlice = kinds.slice(p * perPage, (p + 1) * perPage);
+      const iSlice = items.slice(p * perPage, (p + 1) * perPage);
+      const slice = kSlice;
       const O = [];
       /* 页眉 */
       O.push(t2(TM, TM + 4, meta.title || '装柜明细表', 14, { weight: 'bold' }));
@@ -1429,7 +1675,7 @@ ${O.join('\n')}
       O.push(t2(TM, TM + 12.5, `载具 ${meta.vehName || ''}   货号 ${meta.projectNo || '—'}   日期 ${meta.date || ''}`,
         8.5, { fill: '#333' }));
       // 编号口径说明: "排列序"是表内行序, 不是装载顺序; 件号才是与图纸圈号一致的权威编号
-      O.push(t2(TM, TM + 20.5, '件号与图纸圈号一致；排列序仅为表内行序，不代表装载顺序',
+      O.push(t2(TM, TM + 20.5, '序号与图纸圈号一致（按规格种类编号，GB/T 4458.4）；坐标表给出各件起点坐标',
         7.5, { fill: '#666' }));
       // 页码: 本柜第 N/M 页 + 全册页序。
       // 一柜明细跨多页时, 各页页眉必须能区分 —— 否则分出来的页看起来完全一样。
@@ -1439,32 +1685,52 @@ ${O.join('\n')}
       O.push(t2(TW - TM, TM + 12.5, `${inCab}${book}`, 8.5, { anchor: 'end', fill: '#333' }));
       O.push(line2(TM, TM + 16.5, TW - TM, TM + 16.5, 0.8));
 
-      /* 表头 */
+      /* 左表: 明细栏(按规格种类) */
       const top = TM + 20;
-      let cx = TM;
-      O.push(rect2(TM, top, TW_TOTAL2, 6.5, 0.5, '#ededed'));
-      TCOLS.forEach((c, i) => {
-        O.push(t2(colX[i] + (c.w * scaleW) / 2, top + 3.25, c.t, 7.5, { anchor: 'middle', weight: 'bold' }));
-        cx += c.w * scaleW;
+      O.push(t2(TM, top - 2, '明细栏（按规格种类）', 9, { weight: 'bold' }));
+      O.push(rect2(TM, top, KW2, 6.5, 0.5, '#ededed'));
+      KCOLS.forEach((c, i) => {
+        O.push(t2(kX[i] + (c.w * kScale) / 2, top + 3.25, c.t, 7.5, { anchor: 'middle', weight: 'bold' }));
       });
-      TCOLS.forEach((c, i) => {
-        O.push(line2(colX[i], top, colX[i], top + 6.5 + slice.length * TROW, 0.25));
+      KCOLS.forEach((c, i) => {
+        O.push(line2(kX[i], top, kX[i], top + 6.5 + kSlice.length * TROW, 0.25));
       });
-      O.push(line2(TM + TW_TOTAL2, top, TM + TW_TOTAL2, top + 6.5 + slice.length * TROW, 0.25));
+      O.push(line2(TM + KW2, top, TM + KW2, top + 6.5 + kSlice.length * TROW, 0.25));
+      /* 右表: 坐标表(逐件起点坐标) */
+      const iTop = TM + 20;
+      O.push(t2(TM + KW + GAP, iTop - 2, '坐标表（逐件起点 mm）', 9, { weight: 'bold' }));
+      O.push(rect2(TM + KW + GAP, iTop, IW2, 6.5, 0.5, '#ededed'));
+      ICOLS.forEach((c, i) => {
+        O.push(t2(iX[i] + (c.w * iScale) / 2, iTop + 3.25, c.t, 7.5, { anchor: 'middle', weight: 'bold' }));
+      });
+      ICOLS.forEach((c, i) => {
+        O.push(line2(iX[i], iTop, iX[i], iTop + 6.5 + iSlice.length * TROW, 0.25));
+      });
+      O.push(line2(TM + KW + GAP + IW2, iTop, TM + KW + GAP + IW2, iTop + 6.5 + iSlice.length * TROW, 0.25));
 
       /* 表体 */
-      slice.forEach((r, ri) => {
+      kSlice.forEach((r, ri) => {
         const y = top + 6.5 + ri * TROW;
-        TCOLS.forEach((c, i) => {
+        KCOLS.forEach((c, i) => {
           const v = r[c.k] == null ? '' : String(r[c.k]);
           const left = (c.k === 'name' || c.k === 'spec');
-          const w = c.w * scaleW;
-          O.push(t2(left ? colX[i] + 1 : colX[i] + w / 2, y + TROW / 2, v, 7.5,
+          const w = c.w * kScale;
+          O.push(t2(left ? kX[i] + 1 : kX[i] + w / 2, y + TROW / 2, v, 7.5,
             left ? { anchor: 'start' } : { anchor: 'middle' }));
         });
-        O.push(line2(TM, y + TROW, TM + TW_TOTAL2, y + TROW, 0.25));
+        O.push(line2(TM, y + TROW, TM + KW2, y + TROW, 0.25));
       });
-      O.push(rect2(TM, top, TW_TOTAL2, 6.5 + slice.length * TROW, 0.5));
+      O.push(rect2(TM, top, KW2, 6.5 + kSlice.length * TROW, 0.5));
+      iSlice.forEach((r, ri) => {
+        const y = iTop + 6.5 + ri * TROW;
+        ICOLS.forEach((c, i) => {
+          const v = r[c.k] == null ? '' : String(r[c.k]);
+          const w = c.w * iScale;
+          O.push(t2(iX[i] + w / 2, y + TROW / 2, v, 7.5, { anchor: 'middle' }));
+        });
+        O.push(line2(TM + KW + GAP, y + TROW, TM + KW + GAP + IW2, y + TROW, 0.25));
+      });
+      O.push(rect2(TM + KW + GAP, iTop, IW2, 6.5 + iSlice.length * TROW, 0.5));
 
       /* 页脚: 校验摘要 + 声明 */
       let fy2 = TH - TM - 16;
@@ -1485,5 +1751,7 @@ ${O.join('\n')}
     return pages;
   }
 
-  return { drawSheet, drawTableSheets, tableRowsPerPage, PW, PH, FS, textW, wrapText, ellipsize };
+  return { drawSheet, drawTableSheets, tableRowsPerPage, planSegments, countKinds, kindKeyOf,
+           renderSheets, woodStackMaxOf,
+           PW, PH, FS, textW, wrapText, ellipsize };
 });
