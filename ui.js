@@ -415,9 +415,12 @@
   }
 
   /* ------------------------------ 结果渲染 ------------------------------ */
+  /** 单张 A3 上允许的序号(种类)数上限: 超过就拆成分区放大图 (GB/T 14689 分区惯例) */
+  const MAX_SEQ_PER_SHEET = 60;
+
   function planOf(c) {
     return c.placements.map(p => ({
-      pkg: { uid: p.pkg.uid, name: p.pkg.name, packType: p.pkg.packType,
+      pkg: { uid: p.pkg.uid, name: p.pkg.name, spec: p.pkg.spec || '', packType: p.pkg.packType,
              gross: p.pkg.gross, cbm: p.pkg.l * p.pkg.w * p.pkg.h / 1e9 },
       x: p.x, y: p.y, z: p.z, l: p.l, w: p.w, h: p.h, rot: p.rot
     }));
@@ -572,26 +575,38 @@
     $('sheets').innerHTML = '';
     state.svgs = [];
     state.actualScale = 0;
-    sol.containers.forEach((c, ci) => {
-      const meta = sheetMeta(C, c.tag, ci + 1, sol.containers.length);
-      const svg = D.drawSheet({
-        container: C, plan: planOf(c), cons, meta
-      });
-      // draw.js 会把实际出图比例回写进 meta (可能因版面降级而不同于用户请求值)
-      state.actualScale = meta.actualScale || state.actualScale;
-      state.svgs.push({ tag: c.tag, svg });
+    // 图纸按柜分段绘制: 单柜序号(种类)过多时, 一张 A3 只画柜内一段(分区放大图),
+    // 各段图号全局连排 —— 否则几十个圈号挤在一张图上, 谁是谁根本认不出。
+    const segAll = sol.containers.map(c => ({ c: c, plan: planOf(c) }));
+    const segCounts = segAll.map(sp => D.planSegments(sp.plan, MAX_SEQ_PER_SHEET).length);
+    const totalSheets = segCounts.reduce((a, b) => a + b, 0);
+    let sheetNo = 0;
+    segAll.forEach(sp => {
+      const c = sp.c;
       const m = S.metrics(c, cons);
-      const div = document.createElement('div');
-      div.className = 'sheet';
-      div.innerHTML = `<div class="hd"><h3>${c.tag} ${V.short} 工程图</h3>
+      const base = sheetMeta(C, c.tag, sheetNo + 1, totalSheets);
+      const sheets = D.renderSheets(C, sp.plan, cons, base, MAX_SEQ_PER_SHEET, sheetNo, totalSheets);
+      sheetNo += sheets.length;
+      sheets.forEach(sh => {
+        const key = sh.key;
+        const svg = sh.svg;
+        // draw.js 会把实际出图比例回写进 meta (可能因版面降级而不同于用户请求值)
+        state.actualScale = sh.meta.actualScale || state.actualScale;
+        state.svgs.push({ tag: key, svg });
+        const div = document.createElement('div');
+        div.className = 'sheet';
+        const segNote = sh.seg
+          ? ` · 第 ${sh.seg.i}/${sh.seg.n} 段 (x=${sh.seg.x0.toFixed(0)}~${sh.seg.x1.toFixed(0)})` : '';
+        div.innerHTML = `<div class="hd"><h3>${c.tag} ${V.short} 工程图</h3>
         <span class="spacer"></span>
-        <span class="meta">${c.placements.length} 件 · ${V.occ} ${m.usedL.toFixed(0)}/${C.L} mm ·
+        <span class="meta">${c.placements.length} 件${segNote} · ${V.occ} ${m.usedL.toFixed(0)}/${C.L} mm ·
           毛重 ${m.gross.toFixed(0)} kg · 纵向重心偏 ${m.cogXOffset.toFixed(0)} mm（±${m.cogBand.toFixed(0)}）${m.cogXOk ? '✓' : '✗'}</span>
-        <button class="btn" data-act="zoom" data-svg="${c.tag}">放大查看</button>
-        <button class="btn" data-act="svg" data-svg="${c.tag}">SVG</button>
-        <button class="btn" data-act="png" data-svg="${c.tag}">PNG</button></div>
+        <button class="btn" data-act="zoom" data-svg="${key}">放大查看</button>
+        <button class="btn" data-act="svg" data-svg="${key}">SVG</button>
+        <button class="btn" data-act="png" data-svg="${key}">PNG</button></div>
         <div class="bd">${svg}</div>`;
-      $('sheets').appendChild(div);
+        $('sheets').appendChild(div);
+      });
     });
     document.querySelectorAll('#sheets .bd svg').forEach(s => {
       s.removeAttribute('width'); s.removeAttribute('height');
@@ -628,16 +643,23 @@
     // 记录本次打印区的口径, 供 ensurePrintAreaFresh 判断是否过期
     state.printAreaKey = printAreaKey(sol);
     // 图纸页 (A3 横向原图 420×297)
-    sol.containers.forEach((c, ci) => {
-      const meta = sheetMeta(C, c.tag, ci + 1, sol.containers.length);
-      const svg = D.drawSheet({
-        container: C, plan: planOf(c), cons, meta
+    // 打印区与屏幕一致: 同样按段拆图, 图号全局连排
+    const pSegs = sol.containers.map(c => ({ c: c, plan: planOf(c) }));
+    const pCounts = pSegs.map(sp => D.planSegments(sp.plan, MAX_SEQ_PER_SHEET).length);
+    const pTotal = pCounts.reduce((a, b) => a + b, 0);
+    let pNo = 0;
+    pSegs.forEach(sp => {
+      const c = sp.c;
+      const base = sheetMeta(C, c.tag, pNo + 1, pTotal);
+      const sheets = D.renderSheets(C, sp.plan, cons, base, MAX_SEQ_PER_SHEET, pNo, pTotal);
+      pNo += sheets.length;
+      sheets.forEach(sh => {
+        state.actualScale = sh.meta.actualScale || state.actualScale;
+        const d = document.createElement('div');
+        d.className = 'printpage sheetpage';
+        d.innerHTML = sh.svg;
+        pa.appendChild(d);
       });
-      state.actualScale = meta.actualScale || state.actualScale;
-      const d = document.createElement('div');
-      d.className = 'printpage sheetpage';
-      d.innerHTML = svg;
-      pa.appendChild(d);
     });
     // 装柜明细表页 (随所选纸张尺寸, 铺满整页)
     // 明细表页是"附加产物": 万一它生成失败, 不能连累上面的图纸页一起没掉
@@ -666,24 +688,42 @@
     const P = PAPER[pk] || PAPER.A3L;
     // 先算每柜的明细行数与每页行数, 得到全册页序(页眉要标"本柜第 N/M 页"和"全册第 K/T 页")
     const perPage = D.tableRowsPerPage({ w: P.wMm, h: P.hMm });
-    const pageCounts = sol.containers.map(c => Math.max(1, Math.ceil(c.placements.length / perPage)));
+    // 页数 = 明细栏(按种类)与坐标表(逐件)两表分页数的较大者
+    const pageCounts = sol.containers.map(c => {
+      const kk = D.countKinds(planOf(c));
+      return Math.max(1, Math.ceil(kk / perPage), Math.ceil(c.placements.length / perPage));
+    });
     const bookTotal = pageCounts.reduce((a, b) => a + b, 0);
     let bookIndex = 0;
     sol.containers.forEach((c, ci) => {
       const m = S.metrics(c, cons);
-      const order = c.placements.slice().sort((a, b) => b.x - a.x || a.z - b.z || a.y - b.y);
-      const rows = order.map((p, i) => ({
-        no: i + 1,
-        uid: p.pkg.uid + 1,
-        name: p.pkg.name || '—',
-        spec: p.pkg.spec || '',
-        pack: p.pkg.packType,
-        dim: `${p.l}×${p.w}×${p.h}`,
-        x: p.x, y: p.y, z: p.z,
-        gross: p.pkg.gross,
-        cbm: (p.pkg.l * p.pkg.w * p.pkg.h / 1e9).toFixed(2),
-        mode: (p.z > 0 ? '叠放' : '平铺') + ((p.l === p.pkg.w && p.w === p.pkg.l) ? ' 旋转' : '')
+      // 明细栏(按规格种类) + 坐标表(逐件起点) —— 图上每种只标一次号, 定位靠坐标表
+      const planAll = c.placements.map(p => ({
+        pkg: { uid: p.pkg.uid, name: p.pkg.name, spec: p.pkg.spec || '', packType: p.pkg.packType,
+               gross: p.pkg.gross, l: p.pkg.l, w: p.pkg.w, h: p.pkg.h },
+        x: p.x, y: p.y, z: p.z, l: p.l, w: p.w, h: p.h, rot: p.rot
       }));
+      const seqMap = new Map();
+      planAll.forEach(pp => {
+        const k = D.kindKeyOf(pp);
+        if (!seqMap.has(k)) seqMap.set(k, seqMap.size + 1);
+      });
+      const kinds = [], items = [], seen = {};
+      planAll.forEach(pp => {
+        const seq = seqMap.get(D.kindKeyOf(pp));
+        let kd = kinds.find(x => x.seq === seq);
+        if (!kd) {
+          kd = { seq, name: pp.pkg.name || '—', spec: pp.pkg.spec, pack: pp.pkg.packType,
+                 dim: `${pp.l}×${pp.w}×${pp.h}`, qty: 0, gross: pp.pkg.gross, cbm: 0 };
+          kinds.push(kd);
+        }
+        kd.qty++;
+        kd.cbm = +(kd.cbm + (pp.pkg.l * pp.pkg.w * pp.pkg.h / 1e9)).toFixed(2);
+        seen[seq] = (seen[seq] || 0) + 1;
+        items.push({ seq, no: seen[seq], x: pp.x, y: pp.y, z: pp.z,
+                     mode: (pp.z > 0 ? '叠放' : '平铺') + (pp.rot ? ' 旋转' : '') });
+      });
+      kinds.sort((a, b) => a.seq - b.seq);
       const summary = [
         `${c.tag} ${V.short}：${c.placements.length} 件，${V.occ} ${m.usedL.toFixed(0)}/${C.L} mm，` +
         `${V.tail} ${m.tail.toFixed(0)} mm，${V.gross} ${m.gross.toFixed(0)}/${C.payload} kg，` +
@@ -692,7 +732,7 @@
         `横向重心偏中线 ${m.cogOffset.toFixed(0)} mm　体积 ${m.vol.toFixed(2)} m³　叠放 ${m.stacked} 件`
       ];
       const pages = D.drawTableSheets({
-        rows,
+        kinds, items,
         size: { w: P.wMm, h: P.hMm },
         meta: {
           title: `${c.tag} ${V.short} ${V.tbl}`,
