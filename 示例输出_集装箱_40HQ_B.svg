@@ -832,9 +832,7 @@
 <line x1="143" y1="272.71" x2="250" y2="272.71" stroke="#000" stroke-width="0.3"/>
 <text x="144.1" y="276.26" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central" font-weight="bold">合计</text>
 <text x="152.15" y="276.26" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central" font-weight="bold">共 17 种</text>
-<text x="193.61" y="276.26" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central" font-weight="bold"></text>
 <text x="217.77" y="276.26" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central" font-weight="bold">45 件</text>
-<text x="227.07" y="276.26" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central" font-weight="bold"></text>
 <rect x="143" y="209" width="107" height="70.8" fill="none" stroke="#000" stroke-width="0.7"/>
 <line x1="151.05" y1="279.8" x2="151.05" y2="209" stroke="#000" stroke-width="0.3"/>
 <line x1="192.51" y1="279.8" x2="192.51" y2="209" stroke="#000" stroke-width="0.3"/>
