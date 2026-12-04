@@ -4461,7 +4461,9 @@ ${O.join('\n')}
   Camera.prototype.basis = function () {
     const el = clamp(this.el, -1.45, 1.45);
     const ce = Math.cos(el), se = Math.sin(el);
-    const f = v3(ce * Math.cos(this.az), ce * Math.sin(this.az), se);  // 视线方向
+    // f 是「eye → target」的视线方向。仰角取正 = 相机在目标上方,
+    // 所以 f 的 z 分量必须为负 —— 写成正会把相机放到货物下面去。
+    const f = v3(ce * Math.cos(this.az), ce * Math.sin(this.az), -se);  // 视线方向
     let r = cross(f, v3(0, 0, 1));
     if (len(r) < 1e-6) r = v3(1, 0, 0);
     r = norm(r);
@@ -4547,8 +4549,9 @@ ${O.join('\n')}
           id: id++, seq: 0, color: fc });
       };
       if (C.type === 'flatbed') {
-        // 平板车: 车板 + 四周低护栏
-        push(0, 0, -70, C.L, C.W, 70);
+        // 平板车: 车板 + 四周低护栏(车板用浅色, 免得货物压在一块深板上认不出)
+        boxes.push({ x: 0, y: 0, z: -70, l: C.L, w: C.W, h: 70, kind: 'frame',
+          id: id++, seq: 0, color: [176, 176, 170] });
         push(0, 0, 0, C.L, t, t);
         push(0, C.W - t, 0, C.L, t, t);
         push(0, 0, 0, t, C.W, t);
