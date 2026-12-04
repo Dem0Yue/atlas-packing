@@ -2098,11 +2098,18 @@
       ['叠  放', sStack === 0 ? '无(平铺)' : sStack + ' 件'],
       ['木箱堆高', sWood > 0 ? f(sWood, 0) + '/' + (cons.woodStackMax || 2500) : '无叠放']
     ];
+    // 末行实测值: 值列起点紧跟字段名(旧版固定 left+19.5, 把 "10210/12032" 这类
+    // 长值挤到列外被截成 "10210/120…")。改为按字段名实测宽度定起点,
+    // 再按可用宽度逐档降字号(下限 7pt), 宁可小一号也不截断实测值。
     lastCells.forEach(([k, v], i) => {
       const left = COLX[i];
+      const vx = left + Math.max(12.5, textW(k, FS.tbKey) + 2.2);
+      const avail = COLX[i + 1] - vx - 1.0;
+      let fs = FS.tbValBig;
+      while (fs > 7 && textW(String(v), fs) > avail) fs -= 0.5;
+      const s = (fs >= FS.tbValBig) ? ellipsize(String(v), avail, FS.tbValBig) : String(v);
       O.push(text({ x: left + 1.6, y: tby + 4.8, s: k, a: { size: FS.tbKey, baseline: 'center' } }));
-      O.push(text({ x: left + 19.5, y: tby + 4.8, s: ellipsize(String(v), COLX[i + 1] - left - 20.7, FS.tbValBig),
-        a: { size: FS.tbValBig, weight: 'bold', baseline: 'center' } }));
+      O.push(text({ x: vx, y: tby + 4.8, s, a: { size: fs, weight: 'bold', baseline: 'center' } }));
     });
 
     /* ================= 图名 ================= */
