@@ -37,7 +37,7 @@ function coverOf(rows, veh) {
   const C = veh || C40;
   const res = S.solve(rows, C, cons, { timeBudgetMs: 8000 });
   if (!res.best) return null;
-  let total = 0, labeled = 0, deferred = 0, missing = [];
+  let total = 0, labeled = 0, deferred = 0, missing = [], segBad = [];
   res.best.containers.forEach((c, ci) => {
     const plan = c.placements.map(p => ({
       pkg: { uid: p.pkg.uid, name: p.pkg.name, spec: p.pkg.spec || '', packType: p.pkg.packType,
@@ -54,6 +54,11 @@ function coverOf(rows, veh) {
             vehTitle: '40HQ 装箱图', vehSub: "40' HIGH CUBE CONTAINER STOWAGE PLAN",
             tag: c.tag, drawingNo: 'LD-' + c.tag + '-01', scale: 45,
             sheetIndex: ci + 1, sheetTotal: res.best.containers.length };
+    // 拆图硬约束: 单张 A3 的件数不得超过 PIECES_PER_SHEET_MAX(60)
+    const segs = D.planSegments(plan, 60);
+    segs.forEach((sg, si) => {
+      if (sg.items.length > 60) segBad.push('段' + (si + 1) + '件数' + sg.items.length + '>60');
+    });
     const sheets = D.renderSheets(C, plan, cons, meta, 60, 0, 1);
     // 全柜的件 uid 集合(按种类判重: 同一 uid 只算一件)
     const allUids = new Set(plan.map(p => p.pkg.uid));
@@ -70,7 +75,7 @@ function coverOf(rows, veh) {
       if (!gotLabel.has(u) && !gotDeferred.has(u)) missing.push(u);
     });
   });
-  return { total, labeled, missing };
+  return { total, labeled, missing, segBad };
 }
 
 console.log('');
@@ -97,6 +102,8 @@ SCENES.forEach(sc => {
     r.missing.length === 0
       ? `${r.total} 件全部有号`
       : `缺 ${r.missing.length} 件(${r.missing.slice(0, 8).join(',')})`);
+  chk(`${sc.id} 单张图纸件数 ≤ 60`, r.segBad.length === 0,
+    r.segBad.length === 0 ? '所有分段均 ≤ 60 件' : r.segBad.slice(0, 4).join(';'));
 });
 
 console.log('');
