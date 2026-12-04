@@ -4983,33 +4983,36 @@ ${O.join('\n')}
        旧版直接拿当前 zoom 去拟合 —— 每帧都把缩放抵消掉, 滚轮与 ＋/－ 看起来毫无反应
        (实测 zoom=1.12~12 时有效相机距离恒为 14231 mm)。故拟合期间必须把 zoom 临时置 1。 */
     const zoom = cam.zoom;
-    cam.zoom = 1;
     let dist = cam.fitDist > 0 ? cam.fitDist : scene.radius * 2.55;
-    for (let it = 0; it < 10; it++) {
-      const save = cam.fitDist;
-      cam.fitDist = dist;
-      const P = frameParams(scene, cam, W, H);
-      cam.fitDist = save;
-      let maxX = 0, maxY = 0, bad = false;
-      for (const c of corners) {
-        const vx = c.x - P.eye.x, vy = c.y - P.eye.y, vz = c.z - P.eye.z;
-        const z = vx * P.b.f.x + vy * P.b.f.y + vz * P.b.f.z;
-        if (z <= 1) { bad = true; break; }
-        const xr = vx * P.b.r.x + vy * P.b.r.y + vz * P.b.r.z;
-        const yr = vx * P.b.u.x + vy * P.b.u.y + vz * P.b.u.z;
-        const sx = Math.abs(xr / z), sy = Math.abs(yr / z);
-        if (sx > maxX) maxX = sx;
-        if (sy > maxY) maxY = sy;
+    try {
+      cam.zoom = 1;
+      for (let it = 0; it < 10; it++) {
+        const save = cam.fitDist;
+        cam.fitDist = dist;
+        const P = frameParams(scene, cam, W, H);
+        cam.fitDist = save;
+        let maxX = 0, maxY = 0, bad = false;
+        for (const c of corners) {
+          const vx = c.x - P.eye.x, vy = c.y - P.eye.y, vz = c.z - P.eye.z;
+          const z = vx * P.b.f.x + vy * P.b.f.y + vz * P.b.f.z;
+          if (z <= 1) { bad = true; break; }
+          const xr = vx * P.b.r.x + vy * P.b.r.y + vz * P.b.r.z;
+          const yr = vx * P.b.u.x + vy * P.b.u.y + vz * P.b.u.z;
+          const sx = Math.abs(xr / z), sy = Math.abs(yr / z);
+          if (sx > maxX) maxX = sx;
+          if (sy > maxY) maxY = sy;
+        }
+        if (bad) break;
+        const limX = (W / 2 - 26) / P.focal, limY = (H / 2 - 26) / P.focal;
+        const k = Math.max(maxX / limX, maxY / limY);
+        if (!isFinite(k) || k <= 0) break;
+        if (Math.abs(k - 1) < 0.01) break;
+        dist *= Math.pow(k, 0.85);
       }
-      if (bad) break;
-      const limX = (W / 2 - 26) / P.focal, limY = (H / 2 - 26) / P.focal;
-      const k = Math.max(maxX / limX, maxY / limY);
-      if (!isFinite(k) || k <= 0) break;
-      if (Math.abs(k - 1) < 0.01) break;
-      dist *= Math.pow(k, 0.85);
+    } finally {
+      cam.zoom = zoom;      // 中途抛错也不能把缩放钉死在 1
     }
     cam.fitDist = dist;
-    cam.zoom = zoom;
   };
 
   /* 叠加层: 序号圈号 / 选中高亮 / 柜门端标记 —— 画在像素缓冲之上 */
