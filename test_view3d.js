@@ -232,6 +232,50 @@ console.log('-- 8) 可见件数量(序号标注的覆盖面) --');
   ok('顶面可见的件有足够数量(可标序号)', vis >= 10, 'visible=' + vis + '/' + items.length);
 }
 
+console.log('-- 9) 缩放真实生效(走 _fit 的真实渲染路径) --');
+{
+  // 回归: 旧版 _fit 每帧用当前 zoom 重新拟合相机距离, 把缩放完全抵消 ——
+  // 滚轮与 ＋/－ 看起来毫无反应(实测 zoom=1.12~12 有效距离恒为 14231 mm)。
+  const cam = new V.Camera();
+  cam.tx = L / 2; cam.ty = W / 2; cam.tz = H / 2;
+  const fit = () => V.View3D.prototype._fit.call({ cam: cam }, scene, 900, 430);
+  fit();
+  const base = V.frameParams(scene, cam, 900, 430).dist;
+  let worst = 0;
+  for (const z of [1.12, 2, 3, 6, 12]) {
+    cam.zoom = z; fit();
+    const ratio = base / V.frameParams(scene, cam, 900, 430).dist;
+    const good = Math.abs(ratio - z) / z <= 0.02;
+    if (!good) worst++;
+    ok('zoom=' + z + ' 有效相机距离按比例拉近', good, '基准/实际=' + ratio.toFixed(3));
+  }
+  ok('缩放不被 _fit 抵消', worst === 0);
+  cam.zoom = 1; fit();
+  const back = V.frameParams(scene, cam, 900, 430).dist;
+  ok('回到 zoom=1 基准距离还原', Math.abs(back - base) / base < 0.02,
+     'base=' + base.toFixed(1) + ' now=' + back.toFixed(1));
+}
+
+console.log('-- 10) 相机进到件内部时, 拾取与光栅口径一致 --');
+{
+  const b = scene.boxes.find(x => x.kind === 'item');
+  const cam = new V.Camera();
+  cam.tx = b.x + b.l / 2; cam.ty = b.y + b.w / 2; cam.tz = b.z + b.h / 2;
+  cam.fitDist = 10;                 // 相机贴在件中心
+  const P = V.frameParams(scene, cam, 320, 200);
+  const inside = P.eye.x > b.x && P.eye.x < b.x + b.l &&
+                 P.eye.y > b.y && P.eye.y < b.y + b.w &&
+                 P.eye.z > b.z && P.eye.z < b.z + b.h;
+  const id = V.rayPick(scene, cam, 320, 200, 160, 100);
+  ok('相机确实在该件内部', inside);
+  ok('件内部的相机拾取不到该件(它此时不可见)', id !== b.id, 'pick=' + id + ' 该件=' + b.id);
+}
+
+console.log('-- 11) 用户录入文本转义 --');
+{
+  ok('转义 < > & "', V.esc('<b>&"') === '&lt;b&gt;&amp;&quot;', V.esc('<b>&"'));
+  ok('空值不报错', V.esc(null) === '' && V.esc(undefined) === '');
+}
 console.log('');
 console.log(fails === 0 ? '===== 三维视图自测: 全部通过 =====' : '===== 三维视图自测: 失败 ' + fails + ' 项 =====');
 process.exit(fails === 0 ? 0 : 1);
