@@ -13,7 +13,8 @@ BASE = "https://dem0yue.github.io/atlas-packing/"
 DEFAULT = ["solver.js", "draw.js", "ui.js", "pdf.js", "index.html",
            "使用说明.md", "Atlas_单文件.html",
            "rows_xstress.js", "make_xstress.js", "shot_ui.py",
-           "test_labels.js", "check_limit.js", "check_labels.js", "make_preview.js"]
+           "test_labels.js", "check_limit.js", "check_labels.js", "make_preview.js",
+           "test_coverage.js", "check_coverage.py"]
 
 
 def sha256_bytes(b):
