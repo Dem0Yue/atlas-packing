@@ -609,7 +609,7 @@
     }
     // 柜门端标记
     if (this.C && this.C.type !== 'flatbed') {
-      const wp = v3(-this.C.L * 0.02, this.C.W / 2, this.C.H * 0.62);
+      const wp = v3(-this.C.L * 0.045, this.C.W / 2, this.C.H * 0.42);
       const p = projectPoint(wp, P);
       if (p && p.x > 0 && p.x < W && p.y > 0 && p.y < H) {
         ctx.font = '600 11px "Microsoft YaHei",sans-serif';
