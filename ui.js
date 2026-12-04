@@ -213,25 +213,33 @@
 
   /* ------------------------------ 粘贴导入 ------------------------------ */
   const COL_KEYS = ['name', 'spec', 'packType', 'mode', 'l', 'w', 'h', 'qty', 'unitGross', 'unitNet', 'perBox'];
-  // 表头别名: 命中 3 个以上即认定首行是表头, 按表头名取列(列序可任意);
-  // 否则退回默认列序(品名/规格/包装/模式/长/宽/高/件数/单毛重/单净重/每箱件)
+  /* 表头别名: 命中 3 个以上即认定首行是表头, 按表头名取列(列序可任意);
+     否则退回默认列序(品名/规格/包装/模式/长/宽/高/件数/单毛重/单净重/每箱件)。
+     别名表覆盖常见叫法, 故**不要求与任何固定模板一致** —— 只要列名能对上,
+     或者干脆没有表头按固定列序排, 都能导进来。 */
   const HEADER_ALIAS = {
     '品名': 'name', '名称': 'name', '物料': 'name', '物料名称': 'name', '货名': 'name',
-    '规格': 'spec', '规格型号': 'spec', '型号': 'spec',
-    '包装': 'packType', '包装方式': 'packType', '包装型式': 'packType',
-    '模式': 'mode', '装载模式': 'mode',
-    '长': 'l', '长度': 'l', '长mm': 'l', '长(mm)': 'l',
+    '设备名称': 'name', '货物名称': 'name', '品名规格': 'name',
+    '规格': 'spec', '规格型号': 'spec', '型号': 'spec', '规格/型号': 'spec',
+    '包装': 'packType', '包装方式': 'packType', '包装型式': 'packType', '包装类型': 'packType',
+    '模式': 'mode', '装载模式': 'mode', '装载方式': 'mode',
+    '长': 'l', '长度': 'l', '长mm': 'l', '长(mm)': 'l', '长mm长': 'l',
     '宽': 'w', '宽度': 'w', '宽mm': 'w', '宽(mm)': 'w',
     '高': 'h', '高度': 'h', '高mm': 'h', '高(mm)': 'h',
-    '件数': 'qty', '数量': 'qty', '箱数': 'qty',
-    '单毛重': 'unitGross', '毛重': 'unitGross', '单件毛重': 'unitGross',
+    '件数': 'qty', '数量': 'qty', '箱数': 'qty', '数量件': 'qty', '件': 'qty',
+    '单毛重': 'unitGross', '毛重': 'unitGross', '单件毛重': 'unitGross', '单件重量': 'unitGross',
     '单净重': 'unitNet', '净重': 'unitNet', '单件净重': 'unitNet',
-    '每箱件': 'perBox', '每箱数量': 'perBox'
+    '每箱件': 'perBox', '每箱数量': 'perBox', '每箱装': 'perBox', '每箱件数': 'perBox'
   };
+  // 分隔符: Excel 复制区域是制表符; CSV 是逗号。两者都支持。
+  // 判定规则: **只要有制表符就按制表符切** —— 否则品名里带逗号(如「阀门, 40A」)
+  // 的 CSV 行会被切碎; 纯 CSV(全无制表符)才按逗号切。
   function parseTsv(text) {
-    return String(text).replace(/\r\n?/g, '\n').split('\n')
-      .filter(l => l.trim() !== '')
-      .map(l => l.split('\t'));
+    const lines = String(text).replace(/\r\n?/g, '\n').split('\n').filter(l => l.trim() !== '');
+    if (!lines.length) return [];
+    const hasTab = lines.some(l => l.indexOf('\t') >= 0);
+    const sep = hasTab ? '\t' : ',';
+    return lines.map(l => l.split(sep));
   }
   /** 探测首行是否为表头, 是则返回 {列名→列号} 映射 */
   function headerMap(cells) {
@@ -243,9 +251,10 @@
     });
     return hits >= 3 ? map : null;
   }
+  /** 导入结果 + 用了哪种识别方式(供提示条如实告知用户) */
   function rowsFromGrid(grid) {
     const out = [];
-    if (!grid.length) return out;
+    if (!grid.length) return { rows: out, byHeader: false, cols: 0 };
     const hmap = headerMap(grid[0]);
     const start = hmap ? 1 : 0;
     for (let ri = start; ri < grid.length; ri++) {
@@ -271,20 +280,21 @@
       });
       out.push(r);
     }
-    return out;
+    return { rows: out, byHeader: !!hmap, cols: hmap ? Object.keys(hmap).length : COL_KEYS.length };
   }
   function handlePaste(e) {
     const cd = e.clipboardData || window.clipboardData;
     if (!cd) return;
     const text = cd.getData('text/plain');
-    if (!text || text.indexOf('\t') < 0) return;          // 非表格数据, 交给浏览器默认处理
+    if (!text || (text.indexOf('\t') < 0 && text.indexOf(',') < 0)) return;   // 非表格数据, 交给浏览器默认处理
     e.preventDefault();
     const grid = parseTsv(text);
-    const rows = rowsFromGrid(grid);
-    if (!rows.length) { toast('剪贴板里没有可识别的表格数据', 'bad'); return; }
-    state.rows = state.rows.filter(r => r.name || r.l).concat(rows);
+    const res = rowsFromGrid(grid);
+    if (!res.rows.length) { toast('剪贴板里没有可识别的表格数据', 'bad'); return; }
+    state.rows = state.rows.filter(r => r.name || r.l).concat(res.rows);
     renderRows(); scheduleSave();
-    toast(`已从剪贴板导入 <b>${rows.length}</b> 行`, 'ok');
+    toast(`已从剪贴板导入 <b>${res.rows.length}</b> 行` +
+      (res.byHeader ? `（按表头识别 ${res.cols} 列）` : '（未识别到表头，按默认列序：品名/规格/包装/模式/长/宽/高/件数/单毛重/单净重/每箱件）'), 'ok');
   }
 
   /* ------------------------------ 载具预设(集装箱 / 平板车) ------------------------------ */
@@ -1050,11 +1060,13 @@
         const txt = await navigator.clipboard.readText();
         const grid = parseTsv(txt);
         if (!grid.length) { toast('剪贴板里没有表格数据', 'bad'); return; }
-        const rows = rowsFromGrid(grid);
-        state.rows = state.rows.filter(r => r.name || r.l).concat(rows);
+        const res = rowsFromGrid(grid);
+        if (!res.rows.length) { toast('剪贴板里没有可识别的表格数据', 'bad'); return; }
+        state.rows = state.rows.filter(r => r.name || r.l).concat(res.rows);
         renderRows(); scheduleSave();
-        toast(`已从剪贴板导入 <b>${rows.length}</b> 行`, 'ok');
-      } catch (e) { toast('浏览器不允许直接读剪贴板，请在表格中按 Ctrl+V 粘贴', 'bad'); }
+        toast(`已从剪贴板导入 <b>${res.rows.length}</b> 行` +
+          (res.byHeader ? `（按表头识别 ${res.cols} 列）` : '（未识别到表头，按默认列序：品名/规格/包装/模式/长/宽/高/件数/单毛重/单净重/每箱件）'), 'ok');
+      } catch (e) { toast('浏览器不允许直接读剪贴板，请在明细表内按 Ctrl+V 粘贴', 'bad'); }
     });
 
     // 目标切换
