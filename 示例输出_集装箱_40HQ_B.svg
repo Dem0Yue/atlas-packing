@@ -12,28 +12,6 @@
 </defs>
 <rect x="0" y="0" width="420" height="297" fill="#fff" stroke="#000" stroke-width="1.8"/>
 <rect x="25" y="10" width="385" height="277" fill="none" stroke="#000" stroke-width="0.9"/>
-<line x1="73.13" y1="10" x2="73.13" y2="7.8" stroke="#000" stroke-width="0.35"/>
-<text x="73.13" y="6.4" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="middle" dominant-baseline="alphabetic">1</text>
-<line x1="121.25" y1="10" x2="121.25" y2="7.8" stroke="#000" stroke-width="0.35"/>
-<text x="121.25" y="6.4" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="middle" dominant-baseline="alphabetic">2</text>
-<line x1="169.38" y1="10" x2="169.38" y2="7.8" stroke="#000" stroke-width="0.35"/>
-<text x="169.38" y="6.4" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="middle" dominant-baseline="alphabetic">3</text>
-<line x1="217.5" y1="10" x2="217.5" y2="7.8" stroke="#000" stroke-width="0.35"/>
-<text x="217.5" y="6.4" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="middle" dominant-baseline="alphabetic">4</text>
-<line x1="265.63" y1="10" x2="265.63" y2="7.8" stroke="#000" stroke-width="0.35"/>
-<text x="265.63" y="6.4" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="middle" dominant-baseline="alphabetic">5</text>
-<line x1="313.75" y1="10" x2="313.75" y2="7.8" stroke="#000" stroke-width="0.35"/>
-<text x="313.75" y="6.4" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="middle" dominant-baseline="alphabetic">6</text>
-<line x1="361.88" y1="10" x2="361.88" y2="7.8" stroke="#000" stroke-width="0.35"/>
-<text x="361.88" y="6.4" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="middle" dominant-baseline="alphabetic">7</text>
-<line x1="22.8" y1="287" x2="25" y2="287" stroke="#000" stroke-width="0.35"/>
-<text x="21.2" y="287" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="middle" dominant-baseline="alphabetic">A</text>
-<line x1="22.8" y1="217.75" x2="25" y2="217.75" stroke="#000" stroke-width="0.35"/>
-<text x="21.2" y="217.75" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="middle" dominant-baseline="alphabetic">B</text>
-<line x1="22.8" y1="148.5" x2="25" y2="148.5" stroke="#000" stroke-width="0.35"/>
-<text x="21.2" y="148.5" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="middle" dominant-baseline="alphabetic">C</text>
-<line x1="22.8" y1="79.25" x2="25" y2="79.25" stroke="#000" stroke-width="0.35"/>
-<text x="21.2" y="79.25" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="middle" dominant-baseline="alphabetic">D</text>
 <rect x="46" y="33" width="267.38" height="52.27" fill="none" stroke="#000" stroke-width="1.1"/>
 <rect x="67.47" y="45.24" width="13.33" height="40" fill="#efefef" stroke="#000" stroke-width="0.8" class="cg"/>
 <rect x="80.8" y="45.24" width="13.33" height="40" fill="#efefef" stroke="#000" stroke-width="0.8" class="cg"/>
@@ -733,137 +711,137 @@
 <rect x="30" y="209" width="107" height="7" fill="#d9d9d9" stroke="#000" stroke-width="0.7"/>
 <text x="31.1" y="212.5" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central" font-weight="bold">序号</text>
 <text x="39.15" y="212.5" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central" font-weight="bold">品名 / 规格</text>
-<text x="65.15" y="212.5" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central" font-weight="bold">长×宽×高</text>
-<text x="104.78" y="212.5" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central" font-weight="bold">数量</text>
-<text x="114.08" y="212.5" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central" font-weight="bold">首件起点 x/y/z</text>
+<text x="80.61" y="212.5" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central" font-weight="bold">长×宽×高</text>
+<text x="104.77" y="212.5" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central" font-weight="bold">数量</text>
+<text x="114.07" y="212.5" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central" font-weight="bold">首件起点 x/y/z</text>
 <line x1="30" y1="216" x2="137" y2="216" stroke="#000" stroke-width="0.3"/>
 <text x="31.1" y="219.54" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">1</text>
-<text x="39.15" y="219.54" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">展示货架组件 RK-…</text>
-<text x="65.15" y="219.54" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">600×1800×2000</text>
-<text x="104.78" y="219.54" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">2</text>
-<text x="114.08" y="219.54" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">966 / 1 / 0</text>
+<text x="39.15" y="219.54" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">展示货架组件 RK-180</text>
+<text x="80.61" y="219.54" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">600×1800×2000</text>
+<text x="104.77" y="219.54" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">2</text>
+<text x="114.07" y="219.54" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">966 / 1 / 0</text>
 <line x1="30" y1="223.09" x2="137" y2="223.09" stroke="#000" stroke-width="0.3"/>
 <text x="31.1" y="226.63" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">2</text>
-<text x="39.15" y="226.63" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">高低温环境试验箱…</text>
-<text x="65.15" y="226.63" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">900×1500×1600</text>
-<text x="104.78" y="226.63" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">2</text>
-<text x="114.08" y="226.63" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">2166 / 1 / 0</text>
+<text x="39.15" y="226.63" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">高低温环境试验箱 CL-1500</text>
+<text x="80.61" y="226.63" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">900×1500×1600</text>
+<text x="104.77" y="226.63" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">2</text>
+<text x="114.07" y="226.63" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">2166 / 1 / 0</text>
 <line x1="30" y1="230.18" x2="137" y2="230.18" stroke="#000" stroke-width="0.3"/>
 <text x="31.1" y="233.72" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">3</text>
 <text x="39.15" y="233.72" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">折叠椅 CH-90</text>
-<text x="65.15" y="233.72" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">900×450×900</text>
-<text x="104.78" y="233.72" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">5</text>
-<text x="114.08" y="233.72" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">966 / 1801 / 0</text>
+<text x="80.61" y="233.72" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">900×450×900</text>
+<text x="104.77" y="233.72" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">5</text>
+<text x="114.07" y="233.72" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">966 / 1801 / 0</text>
 <line x1="30" y1="237.27" x2="137" y2="237.27" stroke="#000" stroke-width="0.3"/>
 <text x="31.1" y="240.81" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">4</text>
 <text x="39.15" y="240.81" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">真空干燥箱 VD-110</text>
-<text x="65.15" y="240.81" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">700×1100×800</text>
-<text x="104.78" y="240.81" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">2</text>
-<text x="114.08" y="240.81" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">4416 / 1 / 0</text>
+<text x="80.61" y="240.81" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">700×1100×800</text>
+<text x="104.77" y="240.81" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">2</text>
+<text x="114.07" y="240.81" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">4416 / 1 / 0</text>
 <line x1="30" y1="244.36" x2="137" y2="244.36" stroke="#000" stroke-width="0.3"/>
 <text x="31.1" y="247.9" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">5</text>
 <text x="39.15" y="247.9" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">折叠展台 TB-120</text>
-<text x="65.15" y="247.9" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">600×1200×800</text>
-<text x="104.78" y="247.9" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">3</text>
-<text x="114.08" y="247.9" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">5116 / 1 / 0</text>
+<text x="80.61" y="247.9" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">600×1200×800</text>
+<text x="104.77" y="247.9" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">3</text>
+<text x="114.07" y="247.9" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">5116 / 1 / 0</text>
 <line x1="30" y1="251.44" x2="137" y2="251.44" stroke="#000" stroke-width="0.3"/>
 <text x="31.1" y="254.99" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">6</text>
-<text x="39.15" y="254.99" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">玻璃器皿运输箱 G…</text>
-<text x="65.15" y="254.99" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">700×1000×800</text>
-<text x="104.78" y="254.99" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">2</text>
-<text x="114.08" y="254.99" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">6316 / 1 / 0</text>
+<text x="39.15" y="254.99" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">玻璃器皿运输箱 GL-100</text>
+<text x="80.61" y="254.99" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">700×1000×800</text>
+<text x="104.77" y="254.99" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">2</text>
+<text x="114.07" y="254.99" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">6316 / 1 / 0</text>
 <line x1="30" y1="258.53" x2="137" y2="258.53" stroke="#000" stroke-width="0.3"/>
 <text x="31.1" y="262.08" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">7</text>
-<text x="39.15" y="262.08" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">实验室纯水机 PW…</text>
-<text x="65.15" y="262.08" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">450×550×750</text>
-<text x="104.78" y="262.08" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">2</text>
-<text x="114.08" y="262.08" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">3666 / 1801 / 0</text>
+<text x="39.15" y="262.08" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">实验室纯水机 PW-55</text>
+<text x="80.61" y="262.08" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">450×550×750</text>
+<text x="104.77" y="262.08" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">2</text>
+<text x="114.07" y="262.08" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">3666 / 1801 / 0</text>
 <line x1="30" y1="265.62" x2="137" y2="265.62" stroke="#000" stroke-width="0.3"/>
 <text x="31.1" y="269.17" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">8</text>
-<text x="39.15" y="269.17" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">EPE 缓冲材料 EPE…</text>
-<text x="65.15" y="269.17" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">1060×1280×700</text>
-<text x="104.78" y="269.17" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">1</text>
-<text x="114.08" y="269.17" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">7016 / 1 / 0</text>
+<text x="39.15" y="269.17" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">EPE 缓冲材料 EPE-100</text>
+<text x="80.61" y="269.17" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">1060×1280×700</text>
+<text x="104.77" y="269.17" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">1</text>
+<text x="114.07" y="269.17" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">7016 / 1 / 0</text>
 <line x1="30" y1="272.71" x2="137" y2="272.71" stroke="#000" stroke-width="0.3"/>
 <text x="31.1" y="276.26" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">9</text>
-<text x="39.15" y="276.26" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">恒温水浴槽 WB-1…</text>
-<text x="65.15" y="276.26" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">1200×600×700</text>
-<text x="104.78" y="276.26" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">2</text>
-<text x="114.08" y="276.26" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">7016 / 1281 / 0</text>
+<text x="39.15" y="276.26" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">恒温水浴槽 WB-120</text>
+<text x="80.61" y="276.26" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">1200×600×700</text>
+<text x="104.77" y="276.26" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">2</text>
+<text x="114.07" y="276.26" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">7016 / 1281 / 0</text>
 <rect x="30" y="209" width="107" height="70.8" fill="none" stroke="#000" stroke-width="0.7"/>
 <line x1="38.05" y1="279.8" x2="38.05" y2="209" stroke="#000" stroke-width="0.3"/>
-<line x1="64.05" y1="279.8" x2="64.05" y2="209" stroke="#000" stroke-width="0.3"/>
-<line x1="103.68" y1="279.8" x2="103.68" y2="209" stroke="#000" stroke-width="0.3"/>
-<line x1="112.98" y1="279.8" x2="112.98" y2="209" stroke="#000" stroke-width="0.3"/>
+<line x1="79.51" y1="279.8" x2="79.51" y2="209" stroke="#000" stroke-width="0.3"/>
+<line x1="103.67" y1="279.8" x2="103.67" y2="209" stroke="#000" stroke-width="0.3"/>
+<line x1="112.97" y1="279.8" x2="112.97" y2="209" stroke="#000" stroke-width="0.3"/>
 <text x="30" y="282.8" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.47" fill="#666" text-anchor="start" dominant-baseline="alphabetic">(续)</text>
 <rect x="143" y="209" width="107" height="7" fill="#d9d9d9" stroke="#000" stroke-width="0.7"/>
 <text x="144.1" y="212.5" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central" font-weight="bold">序号</text>
 <text x="152.15" y="212.5" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central" font-weight="bold">品名 / 规格</text>
-<text x="178.15" y="212.5" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central" font-weight="bold">长×宽×高</text>
-<text x="217.78" y="212.5" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central" font-weight="bold">数量</text>
-<text x="227.08" y="212.5" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central" font-weight="bold">首件起点 x/y/z</text>
+<text x="193.61" y="212.5" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central" font-weight="bold">长×宽×高</text>
+<text x="217.77" y="212.5" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central" font-weight="bold">数量</text>
+<text x="227.07" y="212.5" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central" font-weight="bold">首件起点 x/y/z</text>
 <line x1="143" y1="216" x2="250" y2="216" stroke="#000" stroke-width="0.3"/>
 <text x="144.1" y="219.54" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">10</text>
 <text x="152.15" y="219.54" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">电缆卷盘 DR-80</text>
-<text x="178.15" y="219.54" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">800×800×700</text>
-<text x="217.78" y="219.54" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">1</text>
-<text x="227.08" y="219.54" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">8216 / 1201 / 0</text>
+<text x="193.61" y="219.54" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">800×800×700</text>
+<text x="217.77" y="219.54" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">1</text>
+<text x="227.07" y="219.54" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">8216 / 1201 / 0</text>
 <line x1="143" y1="223.09" x2="250" y2="223.09" stroke="#000" stroke-width="0.3"/>
 <text x="144.1" y="226.63" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">11</text>
 <text x="152.15" y="226.63" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">台式离心机 CF-70</text>
-<text x="178.15" y="226.63" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">700×550×500</text>
-<text x="217.78" y="226.63" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">3</text>
-<text x="227.08" y="226.63" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">5566 / 1801 / 0</text>
+<text x="193.61" y="226.63" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">700×550×500</text>
+<text x="217.77" y="226.63" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">3</text>
+<text x="227.07" y="226.63" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">5566 / 1801 / 0</text>
 <line x1="143" y1="230.18" x2="250" y2="230.18" stroke="#000" stroke-width="0.3"/>
 <text x="144.1" y="233.72" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">12</text>
 <text x="152.15" y="233.72" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">LED 模组箱 LED-50</text>
-<text x="178.15" y="233.72" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">500×500×400</text>
-<text x="217.78" y="233.72" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">4</text>
-<text x="227.08" y="233.72" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">9016 / 1401 / 0</text>
+<text x="193.61" y="233.72" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">500×500×400</text>
+<text x="217.77" y="233.72" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">4</text>
+<text x="227.07" y="233.72" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">9016 / 1401 / 0</text>
 <line x1="143" y1="237.27" x2="250" y2="237.27" stroke="#000" stroke-width="0.3"/>
 <text x="144.1" y="240.81" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">13</text>
-<text x="152.15" y="240.81" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">便携式拉曼光谱仪…</text>
-<text x="178.15" y="240.81" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">600×450×350</text>
-<text x="217.78" y="240.81" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">2</text>
-<text x="227.08" y="240.81" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">7016 / 1881 / 0</text>
+<text x="152.15" y="240.81" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">便携式拉曼光谱仪 RAM-08</text>
+<text x="193.61" y="240.81" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">600×450×350</text>
+<text x="217.77" y="240.81" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">2</text>
+<text x="227.07" y="240.81" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">7016 / 1881 / 0</text>
 <line x1="143" y1="244.36" x2="250" y2="244.36" stroke="#000" stroke-width="0.3"/>
 <text x="144.1" y="247.9" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">14</text>
-<text x="152.15" y="247.9" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">紧固件散装包 FB-…</text>
-<text x="178.15" y="247.9" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">320×340×340</text>
-<text x="217.78" y="247.9" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">4</text>
-<text x="227.08" y="247.9" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">2766 / 1951 / 0</text>
+<text x="152.15" y="247.9" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">紧固件散装包 FB-M8</text>
+<text x="193.61" y="247.9" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">320×340×340</text>
+<text x="217.77" y="247.9" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">4</text>
+<text x="227.07" y="247.9" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">2766 / 1951 / 0</text>
 <line x1="143" y1="251.44" x2="250" y2="251.44" stroke="#000" stroke-width="0.3"/>
 <text x="144.1" y="254.99" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">15</text>
-<text x="152.15" y="254.99" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">亚克力灯箱面板 A…</text>
-<text x="178.15" y="254.99" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">1000×1000×300</text>
-<text x="217.78" y="254.99" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">2</text>
-<text x="227.08" y="254.99" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">10016 / 1001 / 0</text>
+<text x="152.15" y="254.99" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">亚克力灯箱面板 AC-100</text>
+<text x="193.61" y="254.99" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">1000×1000×300</text>
+<text x="217.77" y="254.99" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">2</text>
+<text x="227.07" y="254.99" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">10016 / 1001 / 0</text>
 <line x1="143" y1="258.53" x2="250" y2="258.53" stroke="#000" stroke-width="0.3"/>
 <text x="144.1" y="262.08" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">16</text>
 <text x="152.15" y="262.08" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">摄影三脚架 TP-120</text>
-<text x="178.15" y="262.08" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">1200×300×300</text>
-<text x="217.78" y="262.08" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">2</text>
-<text x="227.08" y="262.08" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">8216 / 2001 / 0</text>
+<text x="193.61" y="262.08" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">1200×300×300</text>
+<text x="217.77" y="262.08" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">2</text>
+<text x="227.07" y="262.08" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">8216 / 2001 / 0</text>
 <line x1="143" y1="265.62" x2="250" y2="265.62" stroke="#000" stroke-width="0.3"/>
 <text x="144.1" y="269.17" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">17</text>
-<text x="152.15" y="269.17" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">移液器套件 PIP-S…</text>
-<text x="178.15" y="269.17" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">400×300×250</text>
-<text x="217.78" y="269.17" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">6</text>
-<text x="227.08" y="269.17" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">2166 / 1501 / 0</text>
+<text x="152.15" y="269.17" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">移液器套件 PIP-SET</text>
+<text x="193.61" y="269.17" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">400×300×250</text>
+<text x="217.77" y="269.17" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">6</text>
+<text x="227.07" y="269.17" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central">2166 / 1501 / 0</text>
 <rect x="143" y="272.71" width="107" height="7.09" fill="#ececec" stroke="#000" stroke-width="0.7"/>
 <line x1="143" y1="272.71" x2="250" y2="272.71" stroke="#000" stroke-width="0.3"/>
 <text x="144.1" y="276.26" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central" font-weight="bold">合计</text>
 <text x="152.15" y="276.26" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central" font-weight="bold">共 17 种</text>
-<text x="178.15" y="276.26" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central" font-weight="bold"></text>
-<text x="217.78" y="276.26" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central" font-weight="bold">45 件</text>
-<text x="227.08" y="276.26" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central" font-weight="bold"></text>
+<text x="193.61" y="276.26" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central" font-weight="bold"></text>
+<text x="217.77" y="276.26" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central" font-weight="bold">45 件</text>
+<text x="227.07" y="276.26" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="2.65" fill="#000" text-anchor="start" dominant-baseline="central" font-weight="bold"></text>
 <rect x="143" y="209" width="107" height="70.8" fill="none" stroke="#000" stroke-width="0.7"/>
 <line x1="151.05" y1="279.8" x2="151.05" y2="209" stroke="#000" stroke-width="0.3"/>
-<line x1="177.05" y1="279.8" x2="177.05" y2="209" stroke="#000" stroke-width="0.3"/>
-<line x1="216.68" y1="279.8" x2="216.68" y2="209" stroke="#000" stroke-width="0.3"/>
-<line x1="225.98" y1="279.8" x2="225.98" y2="209" stroke="#000" stroke-width="0.3"/>
+<line x1="192.51" y1="279.8" x2="192.51" y2="209" stroke="#000" stroke-width="0.3"/>
+<line x1="216.67" y1="279.8" x2="216.67" y2="209" stroke="#000" stroke-width="0.3"/>
+<line x1="225.97" y1="279.8" x2="225.97" y2="209" stroke="#000" stroke-width="0.3"/>
 <text x="258" y="199" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="3.18" fill="#000" text-anchor="start" dominant-baseline="alphabetic" font-weight="bold">说  明</text>
-<text x="258" y="200.8" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="3" fill="#000" text-anchor="start" dominant-baseline="text-before-edge"><tspan x="258" y="200.8">1. 40HQ 长×宽×高 12032×2352×2698 mm，载重 26000 kg；柜毛重 3200 kg。</tspan><tspan x="258" y="205.15">2. 纵向合成重心偏中线 -830 mm（容差 ±1203 mm，合格）；横向偏心 -131 mm。</tspan><tspan x="258" y="209.5">3. 圈内数字为序号，按规格种类编号（GB/T 4458.4：规格相同的箱体只编一个序号，数量见明细表）；同种箱体</tspan><tspan x="258" y="213.84">图上只标一次，其余各件的起点坐标见明细表页坐标表；明细栏「数量」为该序号的全柜件数；圈号带引出线时，</tspan><tspan x="258" y="218.19">斜线加水平段指向所属件。</tspan><tspan x="258" y="222.54">4. 坐标约定：X 自柜门端内壁起算，Y 自俯视图下侧壁起算，Z 自载具底板起算；明细表起点坐标依此口径。</tspan><tspan x="258" y="226.89">5. 重件置于载具中部；装载时铺垫木、绑扎加固。</tspan><tspan x="258" y="231.24">6. 本图为几何方案，不含绑扎强度、轴荷分配与重心稳定性验算，装车前须另行核算并按规定绑扎。</tspan></text>
+<text x="258" y="200.8" font-family="'Microsoft YaHei','微软雅黑','SimHei','DengXian',sans-serif" font-size="3" fill="#000" text-anchor="start" dominant-baseline="text-before-edge"><tspan x="258" y="200.8">1. 40HQ 长×宽×高 12032×2352×2698 mm，载重 26000 kg；柜毛重 3200 kg。</tspan><tspan x="258" y="205.15">2. 纵向合成重心偏中线 -830 mm（容差 ±1203 mm，合格）；横向偏心 -131 mm。</tspan><tspan x="258" y="209.5">3. 圈内数字为序号，按规格种类编号（GB/T 4458.4：规格相同的箱体只编一个序号，数量见明细表）；同种箱体</tspan><tspan x="258" y="213.84">在图上重复标同一序号，明细栏「数量」为该序号的全柜件数，逐件起点坐标见明细表页坐标表；圈号带引出线</tspan><tspan x="258" y="218.19">时，斜线加水平段指向所属件。</tspan><tspan x="258" y="222.54">4. 坐标约定：X 自柜门端内壁起算，Y 自俯视图下侧壁起算，Z 自载具底板起算；明细表起点坐标依此口径。</tspan><tspan x="258" y="226.89">5. 重件置于载具中部；装载时铺垫木、绑扎加固。</tspan><tspan x="258" y="231.24">6. 本图为几何方案，不含绑扎强度、轴荷分配与重心稳定性验算，装车前须另行核算并按规定绑扎。</tspan></text>
 <rect x="258" y="239" width="152" height="46" fill="none" stroke="#000" stroke-width="0.9"/>
 <line x1="258" y1="276" x2="410" y2="276" stroke="#000" stroke-width="0.4"/>
 <line x1="258" y1="267" x2="410" y2="267" stroke="#000" stroke-width="0.4"/>
