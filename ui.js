@@ -576,8 +576,9 @@
           }))
         };
       });
-      view3d.setData(c3, C);
+      // 先显示面板再喂数据: setData 内部要按画布实际尺寸渲染, 面板隐藏时拿不到尺寸
       $('v3d').style.display = '';
+      view3d.setData(c3, C);
     }
 
     // 方案对比
