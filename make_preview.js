@@ -42,7 +42,7 @@ Object.keys(STRESS).forEach(key => {
   if (!res.best) { console.log('stress/' + key, '无解, 跳过'); return; }
   // 按段出图: 单柜序号(种类)过多时拆成多张 A3 (与界面同一口径)
   const plans = res.best.containers.map(c => planOf(c));
-  const counts = plans.map(pl => D.planSegments(pl, 60).length);
+  const counts = plans.map(pl => D.sheetCount(C40, pl, 60, 45));
   const totalSheets = counts.reduce((a, b) => a + b, 0);
   let no = 0;
   res.best.containers.forEach((c, i) => {
