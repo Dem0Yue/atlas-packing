@@ -8,7 +8,8 @@
 (function () {
   'use strict';
   const $ = id => document.getElementById(id);
-  const S = window.装箱Solver, D = window.装箱Draw;
+  const S = window.装箱Solver, D = window.装箱Draw, V3 = window.装箱View3D;
+  let view3d = null;                 // 三维装载视图实例(屏幕查看, 不进打印/PDF)
 
   // 版本化存储键: 升级后不自动恢复旧版缓存(旧版里可能存有真实客户数据), 从空白开始
   const LS_KEY = 'packing_app_state_v2';
@@ -415,6 +416,7 @@
         toast('计算失败：' + escHtml(e.message || e), 'bad');
         $('cards').innerHTML = ''; $('sheets').innerHTML = '';
         $('altBox').innerHTML = ''; $('checkBox').innerHTML = ''; $('exportBar').style.display = 'none';
+        if (view3d) { view3d.setData([], null); $('v3d').style.display = 'none'; }
       } finally {
         btn.disabled = false;
         $('btnSolve2').disabled = false;
@@ -505,6 +507,7 @@
         `· <b>${escHtml(r.why)}</b>：${escHtml(r.fix)}`).join('<br>'), 'bad');
       $('cards').innerHTML = ''; $('sheets').innerHTML = ''; $('altBox').innerHTML = '';
       $('checkBox').innerHTML = ''; $('exportBar').style.display = 'none';
+      if (view3d) { view3d.setData([], null); $('v3d').style.display = 'none'; }
       return;
     }
     const sol = res.solutions[state.picked] || res.best;
@@ -557,6 +560,25 @@
             <tr><td>纵向重心偏中线</td><td colspan="3" class="${m.cogXOk ? 'ok' : 'bad'}">${m.cogXOffset.toFixed(0)} mm（容差 ±${m.cogBand.toFixed(0)} mm）${m.cogXOk ? ' ✓' : ' ✗'}</td></tr>
           </tbody></table></div>`;
       }).join('') + `</div></div>`;
+
+    // 三维装载视图: 序号与工程图同源(draw.js 的 kindSeqMap), 图上号 = 三维号
+    if (view3d) {
+      const c3 = sol.containers.map(c => {
+        const plan = planOf(c);
+        const seq = D.kindSeqMap ? D.kindSeqMap(plan) : null;
+        return {
+          tag: c.tag,
+          items: plan.map(pl => ({
+            x: pl.x, y: pl.y, z: pl.z, l: pl.l, w: pl.w, h: pl.h,
+            seq: seq ? (seq.byUid.get(pl.pkg.uid) || 0) : 0,
+            packType: pl.pkg.packType, name: pl.pkg.name, spec: pl.pkg.spec,
+            gross: pl.pkg.gross, uid: pl.pkg.uid
+          }))
+        };
+      });
+      view3d.setData(c3, C);
+      $('v3d').style.display = '';
+    }
 
     // 方案对比
     const alts = res.solutions;
@@ -1005,6 +1027,17 @@
     // 升级清理: 旧版本缓存可能存有真实客户数据, 一律删除, 不再自动恢复
     try { localStorage.removeItem('packing_app_state_v1'); } catch (e) {}
 
+    // 三维装载视图: 有模块才建(单文件包里也有), 没有就静默跳过
+    if (V3 && V3.View3D && $('v3d')) {
+      try { view3d = new V3.View3D($('v3d')); } catch (e) { view3d = null; }
+      $('v3d').style.display = 'none';
+      let rzT = null;
+      window.addEventListener('resize', () => {
+        clearTimeout(rzT);
+        rzT = setTimeout(() => { if (view3d) view3d.render(); }, 160);
+      });
+    }
+
     const box = $('stackTypes');
     box.innerHTML = ['木箱', '铁托', '铁架', '纸箱'].map(t =>
       `<label class="chk" style="margin:0"><input type="checkbox" value="${t}"${t === '木箱' ? ' checked' : ''}>${t}</label>`).join('');
@@ -1037,6 +1070,7 @@
       $('cards').innerHTML = ''; $('sheets').innerHTML = ''; $('cbox').innerHTML = '';
       $('altBox').innerHTML = ''; $('checkBox').innerHTML = ''; $('exportBar').style.display = 'none';
       $('msg').innerHTML = '';
+      if (view3d) { view3d.setData([], null); $('v3d').style.display = 'none'; }
     });
     $('btnDemo').addEventListener('click', () => {
       // 已有录入内容时先确认: 旧版直接覆盖且写回 localStorage, 手滑一下就找不回来了
