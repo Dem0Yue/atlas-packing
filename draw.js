@@ -95,17 +95,12 @@
     return w;
   }
 
-  /** 估算文本宽度(mm): 中文按 1em, 西文按 0.55em(窄字符 0.30em) */
+  /** 文本宽度(mm): 与 textWa 同源(实测字宽)。
+      旧版是"中文 1em / 西文 0.55em"的粗估, 对小写与数字低估 3%~30%,
+      于是所有"放不放得下"的判定都偏乐观 —— 文字会压到框线或相邻标注上。
+      现统一走实测字宽, 粗估模型已废弃。 */
   function textW(s, sizePt) {
-    const em = mm(sizePt);
-    let w = 0;
-    for (const ch of String(s == null ? '' : s)) {
-      const c = ch.codePointAt(0);
-      if (c === 32) w += 0.28 * em;
-      else if (c < 128) w += (/[ilj.,'!:;|()\[\]]/.test(ch) ? 0.32 : (ch === '%' ? 0.90 : 0.55)) * em;
-      else w += em;
-    }
-    return w;
+    return textWa(s, sizePt);
   }
   /** 超宽截断为 … (按实测字宽, 保证截断后确实放得下) */
   function ellipsize(s, maxMm, sizePt) {
@@ -156,7 +151,7 @@
     return `<rect x="${fx(o.x)}" y="${fy(o.y + o.h)}" width="${fx(o.w)}" height="${fx(o.h)}"` +
       ` fill="${a.fill || 'none'}"${a.stroke ? ` stroke="${a.stroke}"` : ''}` +
       `${a.sw ? ` stroke-width="${a.sw}"` : ''}${a.ls ? ` stroke-dasharray="${a.ls}"` : ''}` +
-      `${a.op ? ` opacity="${a.op}"` : ''}/>`;
+      `${a.cls ? ` class="${a.cls}"` : ''}${a.op ? ` opacity="${a.op}"` : ''}/>`;
   }
   function line(o) {
     const a = o.a || {};
@@ -221,25 +216,31 @@
     badges.forEach((b, i) => { if (i) w += BADGE_GAP; w += b.w; if (b.h > h) h = b.h; });
     return { w, h };
   }
-  /** 画一组圈号: 白底黑圈 + 加粗数字 */
-  function drawBadges(O, badges, cx, cy) {
+  /** 画一组圈号: 白底黑圈 + 加粗数字
+      ext: true = 引出标注的圈号(画在件框外, 靠引线指回所属件) */
+  function drawBadges(O, badges, cx, cy, ext, view) {
     const total = badgeGroup(badges).w;
+    // view: 'plan'(俯视图) | 'sec'(纵剖面/横断面)。
+    // 断面/剖面是投影, 箱体框天然互相叠压 —— 归属判定必须按视图分别处理,
+    // 不能把剖面里"号落在好几个框内"当成俯视图那样的归属歧义。
+    const cls = (ext ? 'badge ext' : 'badge') + (view === 'sec' ? ' sec' : '');
     let x = cx - total / 2;
     badges.forEach(b => {
       const bx = x + b.r;
-      O.push(circle({ x: bx, y: cy, r: b.r, a: { fill: '#fff', stroke: '#000', sw: 0.3, cls: 'badge' } }));
+      O.push(circle({ x: bx, y: cy, r: b.r, a: { fill: '#fff', stroke: '#000', sw: 0.3, cls } }));
       O.push(text({ x: bx, y: cy, s: b.s,
         a: { size: b.fs, weight: 'bold', anchor: 'middle', baseline: 'center', cls: 'bnum' } }));
       x += b.w + BADGE_GAP;
     });
   }
 
-  /** 填充 + 剖面线 + 边框 (分层绘制, 避免剖面线压住边框) */
-  function hatchedBox(O, x, y, w, h, hatchId) {
+  /** 填充 + 剖面线 + 边框 (分层绘制, 避免剖面线压住边框)
+      cls: 给边框加类名, 供 check_legibility.py 识别"件框"(俯视图 cg / 剖面 cx) */
+  function hatchedBox(O, x, y, w, h, hatchId, cls) {
     if (h <= 0 || w <= 0) return;
     O.push(rect({ x, y, w, h, a: { fill: '#efefef' } }));
     O.push(rect({ x, y, w, h, a: { fill: `url(#${hatchId})` } }));
-    O.push(rect({ x, y, w, h, a: { stroke: '#000', sw: 0.8 } }));
+    O.push(rect({ x, y, w, h, a: { stroke: '#000', sw: 0.8, cls } }));
   }
 
   /* ------------------------------ 尺寸标注 ------------------------------ */
@@ -416,6 +417,172 @@
     return mx;
   }
 
+  /* ------------------------------ 局部放大区 ------------------------------ */
+  /* 1:45 的 A3 上, 序号圈外径 3.5~6.6 mm; 而 40×40 mm 的小件在纸上只有 0.9 mm 见方 ——
+     圈号比件框还大, 物理上根本放不下; 几十个号挤在巴掌大一块里必然叠压,
+     这不是排版没排好, 是"标注不可能清晰"。
+     工程制图的标准解法是**局部放大图**: 主图上把该区域圈出来、只画件框,
+     另出局部放大图, 用更大的比例把件画开, 圈号就能各就各位。 */
+  const DETAIL_SCALES = [2, 2.5, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40];
+  const DETAIL_AVAIL_W = 356;   // 局部放大图的可用宽(mm): 视图区 x=46~402
+  const DETAIL_AVAIL_H = 146;   // 局部放大图的可用高(mm): 视图区 y=118~264
+
+  /** 序号圈外径(mm): 与 BADGE_SPEC 的半径一致 (1/2/3/4 位数) */
+  function badgeDia(no) {
+    const n = String(no == null ? 1 : no).length;
+    return [3.5, 4.5, 5.4, 6.6][Math.min(3, Math.max(0, n - 1))];
+  }
+
+  /**
+   * 找出需要局部放大的小件区。
+   * 判据: 件框在纸面上的短边 < 该件序号圈外径 + 留量 → 圈号放不进件框。
+   * 聚类: 先按 500 mm 网格分格, 再把相邻格(8 邻域)连通成簇, 最后按件的包围盒收敛。
+   * 返回 [{ id, x0, x1, y0, y1, items, minItem, maxScale }]
+   */
+  function detectDetailZones(plan, seqMap, scale) {
+    const S = 1 / (scale || 45);
+    const items = plan || [];
+    if (!items.length) return [];
+    const diaOf = p => {
+      const no = seqMap ? seqMap[p.pkg.uid] : null;
+      return badgeDia(no || 1);
+    };
+    const small = items.filter(p => Math.min(p.l * S, p.w * S) < diaOf(p) + 0.8);
+    if (small.length < 8) return [];              // 零星几件不值得单独出图
+    // 网格聚类
+    const CELL = 500;
+    const cellOf = p => [Math.floor(p.x / CELL), Math.floor(p.y / CELL)];
+    const cells = new Map();
+    small.forEach(p => {
+      const k = cellOf(p).join(',');
+      (cells.get(k) || cells.set(k, []).get(k)).push(p);
+    });
+    // 8 邻域连通
+    const seen = new Set(), groups = [];
+    cells.forEach((v, k) => {
+      if (seen.has(k)) return;
+      const [cx, cy] = k.split(',').map(Number);
+      const stack = [[cx, cy]], grp = [];
+      seen.add(k);
+      while (stack.length) {
+        const [gx, gy] = stack.pop();
+        grp.push(...(cells.get(gx + ',' + gy) || []));
+        for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
+          const nk = (gx + dx) + ',' + (gy + dy);
+          if (!cells.has(nk) || seen.has(nk)) continue;
+          seen.add(nk); stack.push([gx + dx, gy + dy]);
+        }
+      }
+      groups.push(grp);
+    });
+    const zones = [];
+    groups.forEach(g => {
+      if (g.length < 6 && g.length < small.length * 0.12) return;
+      let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, minItem = Infinity;
+      g.forEach(p => {
+        x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x + p.l);
+        y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y + p.w);
+        minItem = Math.min(minItem, Math.min(p.l, p.w));
+      });
+      // 局部放大后仍要放得下圈号: 该区最小的件在纸上至少要有一个圈号那么高
+      // (局部图的比例是绝对比例, 与主图比例无关)
+      const dmax = Math.max(...g.map(p => diaOf(p)));
+      const cap = minItem / (dmax + 0.8);
+      if (!(cap > 0.6)) return;              // 实在太小, 放大也没用 → 留在主图
+      // 比例取"不超过 cap 的最大档" —— 比例越大, 同样大小的一块区域在纸上越小,
+      // 需要出的局部图就越少; 而圈号仍然放得下(这正是 cap 的含义)。
+      let sc = DETAIL_SCALES[0];
+      for (const v of DETAIL_SCALES) if (v <= cap + 1e-9) sc = v;
+      // 一块区域在比例 sc 下最多能画多大(纸面 mm → 实际 mm)
+      const tileW = DETAIL_AVAIL_W * sc * 0.90;
+      const tileH = DETAIL_AVAIL_H * sc * 0.85;
+      // 过大的簇按"能放得下的块"切开: 先沿 y 分带, 带内沿 x 分列, 件按中心归块。
+      // 带宽均分(而不是切到最后剩一条窄带) —— 窄带里往往只有两三件, 白占一张 A3。
+      const nBands = Math.max(1, Math.ceil((y1 - y0) / tileH));
+      const nCols = Math.max(1, Math.ceil((x1 - x0) / tileW));
+      const bandH = (y1 - y0) / nBands, colW = (x1 - x0) / nCols;
+      for (let bi = 0; bi < nBands; bi++) {
+        const bTop = y0 + bi * bandH, bBot = bTop + bandH;
+        for (let ci = 0; ci < nCols; ci++) {
+          const cLeft = x0 + ci * colW, cRight = cLeft + colW;
+          const it = g.filter(p => {
+            const cx = p.x + p.l / 2, cy = p.y + p.w / 2;
+            return cx >= cLeft && cx < cRight && cy >= bTop && cy < bBot;
+          });
+          if (!it.length) continue;
+          let tx0 = Infinity, tx1 = -Infinity, ty0 = Infinity, ty1 = -Infinity;
+          it.forEach(p => {
+            tx0 = Math.min(tx0, p.x); tx1 = Math.max(tx1, p.x + p.l);
+            ty0 = Math.min(ty0, p.y); ty1 = Math.max(ty1, p.y + p.w);
+          });
+          // 这一块实际要占多大纸面: 必须放得下(留边距一起算), 且比例不超过 cap
+          const pad = Math.max(30, Math.min(tx1 - tx0, ty1 - ty0) * 0.05);
+          const lb = Math.max((tx1 - tx0 + 2 * pad) / DETAIL_AVAIL_W,
+                              (ty1 - ty0 + 2 * pad) / DETAIL_AVAIL_H);
+          // 放不下就降低比例重试(逐档降), 不能一丢了之 ——
+          // 丢掉的件在主图上也不标号(它们被判为"圈号放不下"), 于是件号会彻底消失。
+          // 真的降到底仍放不下(比例要小于最小档)才放弃, 该块退回主图由主图承担标注。
+          let ds = null;
+          for (const v of DETAIL_SCALES) { if (v >= lb - 1e-9 && v <= cap + 1e-9) { ds = v; break; } }
+          if (ds == null) continue;          // 连最小档都放不下 → 退回主图
+          zones.push({ x0: tx0, x1: tx1, y0: ty0, y1: ty1, items: it, pad: pad,
+                       minItem: minItem, maxScale: cap, scale: ds });
+        }
+      }
+    });
+    // 零星几件不必单独占一张 A3: 并入相邻的块(合并后仍放得下才并)
+    for (let i = zones.length - 1; i > 0; i--) {
+      const z = zones[i];
+      if (z.items.length >= 4) continue;
+      const prev = zones[i - 1];
+      const mx0 = Math.min(prev.x0, z.x0), mx1 = Math.max(prev.x1, z.x1);
+      const my0 = Math.min(prev.y0, z.y0), my1 = Math.max(prev.y1, z.y1);
+      const pad = Math.max(30, Math.min(mx1 - mx0, my1 - my0) * 0.05);
+      const lb = Math.max((mx1 - mx0 + 2 * pad) / DETAIL_AVAIL_W, (my1 - my0 + 2 * pad) / DETAIL_AVAIL_H);
+      if (lb > prev.scale) continue;             // 并进去就放不下了 → 保持独立
+      prev.x0 = mx0; prev.x1 = mx1; prev.y0 = my0; prev.y1 = my1; prev.pad = pad;
+      prev.items = prev.items.concat(z.items);
+      zones.splice(i, 1);
+    }
+    // 按位置编号(A/B/C…), 同一张图上从上到下、从左到右
+    zones.sort((a, b) => (a.x0 - b.x0) || (a.y0 - b.y0));
+    zones.forEach((z, i) => { z.id = String.fromCharCode(65 + i); });
+    return zones;
+  }
+
+  /**
+   * 比例选择: 保证版面放得下, 且图面标注的比例 == 实际绘制比例。
+   * detail=true(局部放大图): 只有俯视图, 版面宽松; 比例从放大档位里取,
+   * 且不得超过 cap(再大圈号也放不进件框, 放大无意义)。
+   */
+  function pickScale(CL, CW, CH, userScale, detail, cap) {
+    const SEC_DIMS = 22, LEGEND_MIN = 26;
+    if (detail) {
+      const cands = DETAIL_SCALES.filter(sc => !cap || sc <= cap + 1e-9);
+      for (const sc of cands) {
+        const St = 1 / sc;
+        if (CL * St <= DETAIL_AVAIL_W && CW * St <= DETAIL_AVAIL_H) return sc;
+      }
+      for (const sc of DETAIL_SCALES) {
+        const St = 1 / sc;
+        if (CL * St <= DETAIL_AVAIL_W && CW * St <= DETAIL_AVAIL_H) return sc;
+      }
+      return cands.length ? cands[0] : DETAIL_SCALES[0];
+    }
+    let scale = Math.max(1, Math.round(+userScale || 45));
+    const maxScale = Math.min(999, Math.max(scale + 20, Math.ceil((CL + CW) / 3.2) + 10));
+    for (let k = 0; k < maxScale; k++) {
+      const St = 1 / scale;
+      const rightColW = CW * St + 18;               // 横断面 + 尺寸链 + 间隙
+      const availW = (L.frameR - rightColW - 8) - L.viewX;
+      const availH = (L.viewTop - 100) - (CW + CH) * St - 2 * SEC_DIMS;
+      const stripW = (L.frameR - 1.2 - 9.4) - (L.viewX + 4) - (CL + CW) * St;  // 图例条净宽
+      if (CL * St <= availW && availH >= 0 && stripW >= LEGEND_MIN) break;
+      scale++;
+    }
+    return scale;
+  }
+
   /**
    * 把一柜的装载出成一组图: 单柜序号(种类)过多时按柜长分段, 每段一张 A3。
    * metaBase 的 drawingNo 自动带段号后缀; 页码由 pageBase/pageTotal 给定(跨柜连排)。
@@ -451,7 +618,11 @@
     const kindCnt = new Map();
     plan.forEach(p => { const k = kindKeyOf(p); kindCnt.set(k, (kindCnt.get(k) || 0) + 1); });
     seqByKind.forEach((no, k) => { kindQty[no] = kindCnt.get(k); });
-    return segs.map((sg, i) => {
+    // 整柜口径的比例: 判断"件框在纸上有多小"必须用整柜比例(段图与整柜同一比例)
+    const sheetScale = pickScale(container.L, container.W, container.H, +(metaBase.scale || 45), false);
+    const out = [];
+    let sheetNo = pageBase || 0;
+    segs.forEach((sg, i) => {
       const meta = Object.assign({}, metaBase);
       meta.stats = stats;
       meta.seqMap = seqMap;
@@ -469,15 +640,68 @@
       segByKind.forEach(uid => { segRep[uid] = true; });
       meta.repSet = segRep;
       meta.seg = segs.length > 1 ? { i: i + 1, n: segs.length, x0: sg.x0, x1: sg.x1 } : null;
-      meta.sheetIndex = (pageBase || 0) + i + 1;
+      meta.sheetIndex = ++sheetNo;
       meta.sheetTotal = pageTotal || segs.length;
       if (meta.seg) meta.drawingNo = (metaBase.drawingNo || '') + '-' + (i + 1);
-      return {
+      // 小件簇 → 局部放大图: 主图上只画件框, 号到放大图上标
+      const zones = detectDetailZones(sg.items, seqMap, sheetScale);
+      meta.detailZones = zones;
+      out.push({
         svg: drawSheet({ container: container, plan: sg.items, cons: cons, meta: meta }),
         meta: meta, seg: meta.seg,
         key: meta.seg ? (metaBase.tag + '-' + (i + 1)) : metaBase.tag
-      };
+      });
+      // 局部放大图: 放大区单独成图, 用更大的比例把件画开
+      zones.forEach(z => {
+        const pad = z.pad || Math.max(30, Math.min(z.x1 - z.x0, z.y1 - z.y0) * 0.05);
+        const dx0 = z.x0 - pad, dy0 = z.y0 - pad;
+        const dPlan = z.items.map(pp => Object.assign({}, pp, { x: pp.x - dx0, y: pp.y - dy0 }));
+        const dMeta = Object.assign({}, metaBase);
+        dMeta.stats = stats;
+        dMeta.seqMap = seqMap;
+        dMeta.kindQty = kindQty;
+        dMeta.repSet = segRep;
+        dMeta.detailZones = [];
+        dMeta.detail = { id: z.id, x0: z.x0, x1: z.x1, y0: z.y0, y1: z.y1, baseScale: sheetScale };
+        dMeta.detailCap = z.maxScale;
+        dMeta.detailScale = z.scale;
+        // 放大图仍归属某个分段: 图号必须带上段号, 否则多段时各段的 A 区会编成同一个
+        // 「-DA」, 图号撞车; 说明栏也要讲清它是哪一段的放大区。
+        dMeta.seg = meta.seg;
+        dMeta.detailParent = true;
+        dMeta.vehTitle = '局部放大图 ' + z.id;
+        dMeta.drawingNo = (metaBase.drawingNo || '') +
+          (meta.seg ? '-' + (i + 1) : '') + '-D' + z.id;
+        dMeta.sheetIndex = ++sheetNo;
+        dMeta.sheetTotal = pageTotal || segs.length;
+        const dVeh = {
+          L: (z.x1 - z.x0) + 2 * pad, W: (z.y1 - z.y0) + 2 * pad, H: container.H,
+          payload: container.payload, name: container.name
+        };
+        out.push({
+          svg: drawSheet({ container: dVeh, plan: dPlan, cons: cons, meta: dMeta }),
+          meta: dMeta, seg: null, detail: z.id,
+          key: (meta.seg ? (metaBase.tag + '-' + (i + 1)) : metaBase.tag) + '-D' + z.id
+        });
+      });
     });
+    return out;
+  }
+
+  /** 一柜要出几张图(分段图 + 局部放大图) —— 供界面预先算总页数 */
+  function sheetCount(container, plan, maxSeq, userScale) {
+    const segs = planSegments(plan, maxSeq || 60);
+    const scale = pickScale(container.L, container.W, container.H, +(userScale || 45), false);
+    const seqMap = {};
+    const byKind = new Map();
+    (plan || []).forEach(p => {
+      const k = kindKeyOf(p);
+      if (!byKind.has(k)) byKind.set(k, byKind.size + 1);
+      seqMap[p.pkg.uid] = byKind.get(k);
+    });
+    let n = segs.length;
+    segs.forEach(sg => { n += detectDetailZones(sg.items, seqMap, scale).length; });
+    return n;
   }
 
   /* ---------------------- 载具措辞表(集装箱 / 平板车) ---------------------- */
@@ -508,6 +732,8 @@
     const C = ctx.container, plan = ctx.plan || [], cons = ctx.cons || {}, meta = ctx.meta || {};
     const CL = C.L, CW = C.W, CH = C.H;
     const T = TERMS[meta.vehType === 'flatbed' ? 'flatbed' : 'container'];   // 载具措辞
+    // 局部放大图模式: 只有俯视图 + 明细栏 + 说明 + 标题栏, 不画纵剖面/横断面/图例
+    const DETAIL = meta.detail || null;
     const O = [];
 
     /* ---------- 序号: 按规格种类编号 ----------
@@ -611,20 +837,8 @@
        同时保证俯视图右侧留得出图例条宽度, 图例不会挤到说明栏。 */
     const userScale = Math.max(1, Math.round(+meta.scale || 45));
     const SEC_DIMS = 22;                       // 每个视图组的固定高度(尺寸链+标题)
-    const LEGEND_MIN = 26;                     // 右侧图例条最小净宽 (mm)
-    let scale = userScale;
-    // 循环上限按"所需比例"动态给: 再多迭代也放不下时, 必须带着已知不满足的版面退出,
-    // 否则会在一个放不下的比例上死转 200 次还画不出可读的图。
-    const maxScale = Math.min(999, Math.max(userScale + 20, Math.ceil((CL + CW) / 3.2) + 10));
-    for (let k = 0; k < maxScale; k++) {
-      const St = 1 / scale;
-      const rightColW = CW * St + 18;          // 横断面 + 尺寸链 + 间隙
-      const availW = (L.frameR - rightColW - 8) - L.viewX;
-      const availH = (L.viewTop - 100) - (CW + CH) * St - 2 * SEC_DIMS;
-      const stripW = (L.frameR - 1.2 - 9.4) - (L.viewX + 4) - (CL + CW) * St;  // 图例条净宽
-      if (CL * St <= availW && availH >= 0 && stripW >= LEGEND_MIN) break;
-      scale++;
-    }
+    const scale = (DETAIL && meta.detailScale) ? meta.detailScale
+               : pickScale(CL, CW, CH, userScale, !!DETAIL, meta.detailCap);
     const S = 1 / scale;
     // 比例自动降级不写进图面 —— 图面只呈现最终比例(标题栏「比例」栏), 不暴露内部排版过程
     // 但必须回传给调用方: 下拉框里的"用户请求比例"与"实际出图比例"可能不同,
@@ -668,7 +882,9 @@
       (pgroups[k] = pgroups[k] || []).push(p);
     });
     // 合成重心位置先算出来: 件号 / 品名 / 「重心」文字都要避开它, 否则互相压字
-    const cogPt = tw > 0 ? { x: planX + cogX * S, y: planBot + cogY * S, r: 4.6 } : null;
+    // 局部放大图不画重心十字: 那是"该局部区域的合成重心", 对装载判断没有意义,
+    // 反而会被误当成全柜重心(全柜重心在主图上)。
+    const cogPt = (tw > 0 && !DETAIL) ? { x: planX + cogX * S, y: planBot + cogY * S, r: 4.6 } : null;
     const planTexts = [];                                   // 俯视图已排文字的包围盒
     const unlabeled = [];                                   // 俯视图排不下件号的件(进索引表)
     const clashLabels = [];                                 // 实在避不开、件号与邻号局部叠压的件
@@ -720,6 +936,17 @@
     }));
     const overCargo = (x0, x1, y0, y1) => cargoRects.some(r =>
       !(x1 <= r.x0 || x0 >= r.x1 || y1 <= r.y0 || y0 >= r.y1));
+    /* 圈号压住**别的**件框 = 该件的框线被白底圆盖掉一截, 归属也就说不清了。
+       本件自己的框不算(圈号本来就该在本件框内)。 */
+    const overlapOtherBoxes = (x0, x1, y0, y1, ownX0, ownX1, ownY0, ownY1) => {
+      for (const r of cargoRects) {
+        if (r.x0 === ownX0 && r.x1 === ownX1 && r.y0 === ownY0 && r.y1 === ownY1) continue;
+        const ix = Math.min(x1, r.x1) - Math.max(x0, r.x0);
+        const iy = Math.min(y1, r.y1) - Math.max(y0, r.y0);
+        if (ix > 0.01 && iy > 0.01) return true;
+      }
+      return false;
+    };
     /* 引出标注(乐高说明书式): 件框边锚点 → 45° 斜线 → 水平段 → 圈号。
        斜线长 / 水平段长逐档加大, 圈号落在水平段末端之外, 引线指向所属件。 */
     const LEADER_L = [2.2, 3.6, 5.0];                       // 斜线段长度(mm)
@@ -757,13 +984,41 @@
       }
       return t;
     };
+    // 本图要出局部放大区的小件簇(主图上只留件框, 号到放大图上标)
+    const zones = meta.detailZones || [];
+    /* 放大区成员必须按 **uid 集合** 判定, 不能按几何包围盒:
+       放大区框是"这块区域整体放大", 区域里除小件簇成员外还可能有别的件;
+       早期用 bbox 包含判断, 结果放大区框一旦罩住大半个柜子,
+       那些并不在放大图上的件也被当成"在放大区"而跳过标号,
+       而放大图上又没有它们 —— 件号就此消失 (实测 narrowStrip 60 件缺 15 个号)。
+       故此处建立 uid 集合, 只认真正被画进放大图的件。 */
+    const zoneUid = new Set();
+    zones.forEach(z => (z.items || []).forEach(p => zoneUid.add(p.pkg.uid)));
+    const inZoneUid = p => zoneUid.has(p.pkg.uid);
+    /* 局部放大区的索引圈(圈字母)必须先占位, 件号圈号要避开它:
+       索引圈是白底实心圆, 后画会盖住先画的件号 —— 结果那个件号看不见。
+       (实测 vTiny_A-2: 索引「A」压住一个件号圈, 检查器报 1 对重叠。) */
+    const ZONE_MARK_R = 3.3;
+    const zoneMarks = (!DETAIL ? zones : []).map(z => ({
+      x: planX + z.x0 * S + ZONE_MARK_R + 0.5,
+      y: planBot + z.y0 * S + Math.max(1.2, (z.y1 - z.y0) * S) - ZONE_MARK_R - 0.5
+    }));
+    const markHit = (x0, x1, y0, y1) => zoneMarks.some(m =>
+      x1 > m.x - ZONE_MARK_R - 0.3 && m.x + ZONE_MARK_R + 0.3 > x0 &&
+      y1 > m.y - ZONE_MARK_R - 0.3 && m.y + ZONE_MARK_R + 0.3 > y0);
     Object.values(pgroups).forEach(items => {
       const b = items[0];
+      // 该组里的代表件是否已被放大图接管(接管后号在放大图上标)
+      const repsIn = items.filter(isRep);
+      const inZone = !DETAIL && repsIn.length > 0 && repsIn.every(inZoneUid);
       const X = planX + b.x * S, Y = planBot + b.y * S, W = b.l * S, H = b.w * S;
-      O.push(rect({ x: X, y: Y, w: W, h: H, a: { fill: '#efefef', stroke: '#000', sw: 0.8 } }));
+      O.push(rect({ x: X, y: Y, w: W, h: H, a: { fill: '#efefef', stroke: '#000', sw: 0.8, cls: 'cg' } }));
       const hasStack = items.some(p => p.z > 0);
-      if (hasStack) O.push(rect({ x: X, y: Y, w: W, h: H, a: { stroke: '#000', sw: 0.8, ls: '1.2 0.8' } }));
+      if (hasStack) O.push(rect({ x: X, y: Y, w: W, h: H, a: { stroke: '#000', sw: 0.8, ls: '1.2 0.8', cls: 'cg' } }));
       const hits = (x0, x1, y0, y1) => cogHit(x0, x1, y0, y1);
+      // 局部放大区: 主图上只画件框, 圈号改到局部放大图去标 ——
+      // 件框比圈号还小的时候, 在主图上怎么排都是一团叠压, 属物理上不可能清晰。
+      if (inZone) return;
       // 序号: 只标代表件 —— 每个种类全图只标一次 (GB/T 4458.4「相同件只编一个序号」)。
       // 本组若没有代表件(同种箱体的其它件), 不标号也不标品名, 靠明细表坐标定位。
       const seqs = items.filter(isRep).map(seqOf);
@@ -816,6 +1071,7 @@
         const b = bgBox(cd.cx, cd.cy);
         if (!fits(b.x0, b.x1, b.y0, b.y1)) continue;
         if (cogHit(b.x0, b.x1, b.y0, b.y1)) continue;
+        if (markHit(b.x0, b.x1, b.y0, b.y1)) continue;   // 避开局部放大区索引圈
         if (!bgFree(b)) continue;
         lab = { kind: 'in', cd, box: b };
         break;
@@ -828,6 +1084,7 @@
           if (b.x0 < planX + 0.4 || b.x1 > planX + planW - 0.4) continue;
           if (b.y0 < planBot + 0.4 || b.y1 > planTop - 0.4) continue;
           if (cogHit(b.x0, b.x1, b.y0, b.y1)) continue;
+          if (markHit(b.x0, b.x1, b.y0, b.y1)) continue;   // 避开局部放大区索引圈
           const conf = conflictArea(b.x0, b.x1, b.y0, b.y1, BADGE_GAP);
           const over = cargoOverlapArea(b);
           const sc = conf * 1000 + over;
@@ -843,6 +1100,7 @@
         let cyo = Y + H / 2, cyoConf = Infinity;
         for (const dy of dys) {
           const b = bgBox(cxo, Y + H / 2 + dy);
+          if (markHit(b.x0, b.x1, b.y0, b.y1)) continue;   // 兜底位也不能压住索引圈
           const conf = conflictArea(b.x0, b.x1, b.y0, b.y1, BADGE_GAP);
           if (conf < cyoConf) { cyoConf = conf; cyo = Y + H / 2 + dy; }
           if (conf === 0) break;
@@ -903,6 +1161,7 @@
           if (!(b.x0 >= rec.X + 0.2 && b.x1 <= rec.X + rec.W - 0.2 &&
                 b.y0 >= rec.Y + 0.2 && b.y1 <= rec.Y + rec.H - 0.2)) continue;
           if (cogHit(b.x0, b.x1, b.y0, b.y1)) continue;
+          if (markHit(b.x0, b.x1, b.y0, b.y1)) continue;
           if (conflictWithOthers(rec, b) > 0) continue;
           applyMove(rec, 'in', cd, b, null);
           return true;
@@ -912,6 +1171,7 @@
           if (b.x0 < planX + 0.4 || b.x1 > planX + planW - 0.4) continue;
           if (b.y0 < planBot + 0.4 || b.y1 > planTop - 0.4) continue;
           if (cogHit(b.x0, b.x1, b.y0, b.y1)) continue;
+          if (markHit(b.x0, b.x1, b.y0, b.y1)) continue;
           if (!allowCargo && cargoOverlapArea(b) > 0) continue;
           if (conflictWithOthers(rec, b) > 0) continue;
           applyMove(rec, 'lead', cd, b, cd.seg);
@@ -938,12 +1198,13 @@
           O.push(line({ x1: a[0], y1: a[1], x2: b[0], y2: b[1], a: { stroke: '#000', sw: 0.4 } }));
         }
       }
-      drawBadges(O, rec.badges, rec.cd.cx, rec.cd.cy);
+      drawBadges(O, rec.badges, rec.cd.cx, rec.cd.cy, rec.kind !== 'in');
     });
 
 
     // 合成重心 (十字圆标): 配载图须标出偏载位置
-    if (tw > 0) {
+    // (局部放大图不画: 那是局部区域的质心, 对配载判断无意义)
+    if (tw > 0 && cogPt) {
       const gx = cogPt.x, gy = cogPt.y;
       O.push(circle({ x: gx, y: gy, r: 2.1, a: { fill: '#fff', stroke: '#8b0000', sw: 0.7 } }));
       O.push(line({ x1: gx - 2.1, y1: gy, x2: gx + 2.1, y2: gy, a: { stroke: '#8b0000', sw: 0.5 } }));
@@ -1009,6 +1270,22 @@
     O.push(text({ x: planX + planW / 2, y: planBot - 18.0, s: '俯视图  PLAN   1:' + scale,
       a: { size: FS.viewTitle, weight: 'bold', anchor: 'middle', baseline: 'bottom' } }));
 
+    // 局部放大区标记 (GB/T 14689 索引式分区): 粗虚线框 + 圈字母
+    if (!DETAIL && zones.length) {
+      zones.forEach(z => {
+        const ZX = planX + z.x0 * S, ZY = planBot + z.y0 * S;
+        const ZW = Math.max(1.2, (z.x1 - z.x0) * S), ZH = Math.max(1.2, (z.y1 - z.y0) * S);
+        O.push(rect({ x: ZX, y: ZY, w: ZW, h: ZH, a: { stroke: '#000', sw: 0.85, ls: '3.2 1.8' } }));
+        const mr = 3.3, mx = ZX + mr + 0.5, my = ZY + ZH - mr - 0.5;
+        O.push(circle({ x: mx, y: my, r: mr, a: { fill: '#fff', stroke: '#000', sw: 0.6 } }));
+        O.push(text({ x: mx, y: my, s: z.id,
+          a: { size: 9, weight: 'bold', anchor: 'middle', baseline: 'center' } }));
+      });
+    }
+
+    // 局部放大图: 不画纵剖面 / 横断面 / 图例 —— 那三块是整柜尺度的内容,
+    // 放到局部放大图上既没有意义, 又会把放大区挤小。
+    if (!DETAIL) {
     /* ================= 纵剖面图 ================= */
     const secTop = planBot - SEC_DIMS;
     const secH = CH * S, secBot = secTop - secH;
@@ -1018,27 +1295,25 @@
     // 两遍绘制: 先画所有箱体轮廓, 再统一画标注, 避免后画的箱体盖住前面箱体的字
     const secPlaced = [];
     const secCands = [];
-    const secBars = [];                       // 所有箱体的上下边线 {z, top, gi}
+    const secBars = [];                       // 所有箱体的上下边线 {z, top, gi, x0, x1}
     const secVLines = [{ x: planX, gi: -1 }, { x: planX + planW, gi: -1 }]; // 箱体竖线 + 柜体轮廓
+    const secBoxes = [];                      // 各箱体在剖面上的框 {X, Z, W, H, gi, area}
     Object.values(grp).forEach((items, gi) => {
       const gx = items[0].x, gl = items[0].l;
       const z0 = Math.min(...items.map(p => p.z));
       const h0 = Math.max(...items.map(p => p.z + p.h)) - z0;
       const X = planX + gx * S, Z = secBot + z0 * S, W = gl * S, H = h0 * S;
-      hatchedBox(O, X, Z, W, H, hatchOf(items[0].pkg));
-      if (items.length > 1) O.push(rect({ x: X, y: Z, w: W, h: H, a: { stroke: '#000', sw: 0.8 } }));
+      hatchedBox(O, X, Z, W, H, hatchOf(items[0].pkg), 'cx');
+      if (items.length > 1) O.push(rect({ x: X, y: Z, w: W, h: H, a: { stroke: '#000', sw: 0.8, cls: 'cx' } }));
       secBars.push({ z: Z, top: Z + H, gi });
       secVLines.push({ x: X, gi }, { x: X + W, gi });
+      secBoxes.push({ X, Z, W, H, gi, area: W * H });
       // 序号只标代表件 (GB/T 4458.4「相同件只编一个序号」); 同种其余箱体不标
       const seqs = items.filter(isRep).map(seqOf);
       const badges = badgeOf(seqs);
       const bgS = badgeGroup(badges);
       if (seqs.length && bgS.w <= W - 1.0 && bgS.h <= H - 1.0)
         secCands.push({ kind: 'label', cx: X + W / 2, cy: Z + H / 2, badges, bg: bgS, X, W, Z, H, own: gi, bold: true });
-      if (seqs.length && items.length === 1 && W >= 24 && H >= 12) {
-        const nm = ellipsize(items[0].pkg.name || '', W - 2.0, FS.name);
-        if (nm) secCands.push({ kind: 'name', cx: X + W / 2, cy: Z + H / 2, s: nm, sz: FS.name, X, W, Z, H, own: gi, bold: false });
-      }
     });
     /* 统一排标注:
        ① 不得越出本箱体(白描边也须留在箱体内)
@@ -1073,6 +1348,20 @@
       const offsY = c.kind === 'label' ? [0, 3.0, -3.0, 6.0, -6.0, 9.0, -9.0]
                                       : [4.2, -4.2, 7.6, -7.6, 11.0, -11.0];
       const offsX = [0, 2.6, -2.6, 5.2, -5.2, 7.8, -7.8, 10.4, -10.4];
+      /* 圈号不得落在**别的**箱体框里: 纵剖面是投影, 同起点不同长度的箱体框线交错,
+         大箱里套着小箱时, 大箱的号若正好落在小箱框内, 读者无从判断这个号属于谁
+         (实测 x150tiny_A-2: 圈径 5.4mm 的号落进短边 4.44mm 的小框里)。
+         故候选位要求: 与任何**更小**的其它箱体框都不相交。 */
+      const inSmallerBox = (x, y, w, hh, own) => {
+        const ownBox = secBoxes.find(b => b.gi === own);
+        for (const b of secBoxes) {
+          if (b.gi === own) continue;
+          if (ownBox && b.area >= ownBox.area) continue;      // 只挡更小的框
+          if (x + w / 2 > b.X + 0.05 && b.X + b.W > x - w / 2 + 0.05 &&
+              y + hh > b.Z + 0.05 && b.Z + b.H > y - hh + 0.05) return true;
+        }
+        return false;
+      };
       const gather = (pad) => {
         const out = [];
         for (const oy of offsY) for (const ox of offsX) {
@@ -1080,6 +1369,7 @@
           if (yy - hh - pad < c.Z || yy + hh + pad > c.Z + c.H) continue;
           if (xx - w / 2 - pad < c.X || xx + w / 2 + pad > c.X + c.W) continue;
           if (secHits(xx, yy, w, hh, m)) continue;
+          if (isLbl && inSmallerBox(xx, yy, w, hh, c.own)) continue;
           out.push({ xx, yy, sc: lineScore(c, xx, yy, w, hh, m), ox: Math.abs(ox), oy: Math.abs(oy) });
         }
         return out;
@@ -1091,10 +1381,15 @@
       cands.sort((a, b) => (a.sc - b.sc) || (a.ox - b.ox) || (a.oy - b.oy));
       const p = cands[0];                                     // 不压线 > 横向居中 > 竖向居中
       secPlaced.push({ x: p.xx, y: p.yy, w, hh, m });
-      if (isLbl) drawBadges(O, c.badges, p.xx, p.yy);
+      if (isLbl) drawBadges(O, c.badges, p.xx, p.yy, false, 'sec');
       else O.push(text({ x: p.xx, y: p.yy, s: c.s,
         a: { size: c.sz, anchor: 'middle', baseline: 'center', bbox: true, bboxW: 1.7 } }));
     });
+    /* 纵剖面不标品名 —— 该视图沿宽度方向投影, 不同宽度位置的件在图上必然叠压
+       (同一 x 起点、不同长度的件框线完全交错), 品名无法可靠归属到某一件:
+       按本组箱体长度截断时实测 24~27mm 宽的文字会横跨到 11~16mm 宽的邻箱上,
+       读者会误判归属; 而投影里几乎不存在不被框线切过的空档。
+       按工程惯例, 剖面图只标序号(件号), 品名由俯视图与「装柜明细表」承担。 */
     // 顶部余量 (货物顶面 → 内高/限高), 画在断面右侧净空处
     const clear = CH - gzmax;
     if (clear > 0) {
@@ -1121,6 +1416,10 @@
     const secW = CW * S;
     const xs = L.frameR - secW - 1.2;              // 右对齐(与图框留 1.2mm 间隙)
     function crossSection(xsec, oy3, title) {
+      // 局部放大区里的件在断面上也只有几毫米见方, 圈号必然叠压 —— 该区只画剖面盒、不标号
+      // 同样按 uid 成员判定(与俯视图一致), 不能用几何包围盒:
+      // 放大区框罩住的其它件并不在放大图上, 按几何判定会让它们在断面上也丢号。
+      const inZoneItem = p => inZoneUid(p);
       const items = plan.filter(p => p.x - 1e-6 <= xsec && xsec <= p.x + p.l + 1e-6);
       const bot = oy3 - secH;
       O.push(rect({ x: xs, y: bot, w: secW, h: secH, a: { stroke: '#000', sw: 1.1 } }));
@@ -1138,10 +1437,20 @@
       const boxHit = b => lblBoxes.some(q =>
         b.x1 > q.x0 && q.x1 > b.x0 && b.y1 > q.y0 && q.y1 > b.y0);
       /* ---------- 第一遍: 件号 ---------- */
+      /* 断面是沿柜长方向的投影: 处在不同 x 的件会投到同一个 (y,z) 位置, 框线互相叠压。
+         件内圈号若同时落在**另一个**件的框里, 读者无法判断这个号属于谁 —— 白底圆还会
+         盖掉那件的框线。故件内圈号必须只落在本件框内, 不许压到任何别的件框。 */
+      const secRects = items.map(q => ({
+        x: xs + q.y * S, y: bot + q.z * S, w: q.w * S, h: q.h * S, uid: q.pkg.uid
+      }));
+      const hitsOtherBox = (b, uid) => secRects.some(r => r.uid !== uid &&
+        b.x1 > r.x + 0.05 && r.x + r.w > b.x0 + 0.05 &&
+        b.y1 > r.y + 0.05 && r.y + r.h > b.y0 + 0.05);
       items.forEach(p => {
         const X = xs + p.y * S, Z = bot + p.z * S, W = p.w * S, H = p.h * S;
-        hatchedBox(O, X, Z, W, H, hatchOf(p.pkg));
+        hatchedBox(O, X, Z, W, H, hatchOf(p.pkg), 'cx');
         if (!isRep(p)) return;                          // 同种其余箱体不标号
+        if (inZoneItem(p)) return;                      // 放大区的件: 圈号在放大图上标
         const badges = badgeOf([seqOf(p)]);
         const g = badgeGroup(badges);
         let drawn = false;
@@ -1152,8 +1461,9 @@
           const cx0 = X + W / 2;
           const bb0 = { x0: cx0 - g.w / 2, x1: cx0 + g.w / 2,
                         y0: Z + H / 2 - g.h / 2, y1: Z + H / 2 + g.h / 2 };
-          if (!xLabels.some(q => Math.abs(q.cx - cx0) < (q.w + g.w) / 2 + 0.6) && !boxHit(bb0)) {
-            drawBadges(O, badges, cx0, Z + H / 2);
+          if (!xLabels.some(q => Math.abs(q.cx - cx0) < (q.w + g.w) / 2 + 0.6) &&
+              !boxHit(bb0) && !hitsOtherBox(bb0, p.pkg.uid)) {
+            drawBadges(O, badges, cx0, Z + H / 2, false, 'sec');
             xLabels.push({ cx: cx0, w: g.w });
             pushBox(cx0, Z + H / 2, g.w, g.h, 0.2);
             drawn = true;
@@ -1176,7 +1486,7 @@
             if (boxHit(bb)) continue;
             O.push(line({ x1: ax, y1: ay, x2: ex, y2: ey, a: { stroke: '#000', sw: 0.35 } }));
             O.push(line({ x1: ex, y1: ey, x2: hx, y2: ey, a: { stroke: '#000', sw: 0.35 } }));
-            drawBadges(O, badges, cx, cy);
+            drawBadges(O, badges, cx, cy, true, 'sec');
             outLabels.push({ cx, w: g.w });
             pushBox(cx, cy, g.w, g.h, 0.2);
             drawn = true;
@@ -1210,8 +1520,23 @@
           break;
         }
       });
-      O.push(text({ x: xs + secW / 2, y: oy3 - 4.6, s: title,
-        a: { size: FS.secTitle, weight: 'bold', anchor: 'middle', baseline: 'bottom', bbox: true, bboxW: 1.8 } }));
+      /* 断面标题: 断面框很窄时(平板车 17.5m 断面仅 40mm 宽)一行标题会顶到图框线,
+         故超宽就拆成两行("横断面图 ①" / "货物块首断面 x=…"), 保证不越框。 */
+      const titleLines = (() => {
+        const avail = Math.min(secW, L.frameR - xs) - 1.0;
+        if (textWa(title, FS.secTitle) <= avail) return [title];
+        const sp = title.indexOf('  ');
+        if (sp > 0) {
+          const a = title.slice(0, sp), b = title.slice(sp).trim();
+          if (textWa(a, FS.secTitle) <= avail && textWa(b, FS.secTitle) <= avail) return [a, b];
+        }
+        return [ellipsize(title, avail, FS.secTitle)];
+      })();
+      const tlh = mm(FS.secTitle) * 1.35 + 1.9;   // 行距要容得下白描边光晕(1.8mm)
+      titleLines.forEach((ln, i) => {
+        O.push(text({ x: xs + secW / 2, y: oy3 - 4.6 - i * tlh, s: ln,
+          a: { size: FS.secTitle, weight: 'bold', anchor: 'middle', baseline: 'bottom', bbox: true, bboxW: 1.8 } }));
+      });
       bands(items, 'y', 'w').forEach(b => dimV(O, bot + b.a * S, bot + b.b * S, xs - 4.2, String(f(b.b - b.a, 0)), FS.dim, null, true, true));
       dimV(O, bot, oy3, xs - 9.4, T.wide + ' ' + CW, FS.dim, xs - 4.2);
       dimH(O, xs, xs + secW, bot - 6.5, T.wide + ' ' + CW, FS.dim);
@@ -1313,6 +1638,8 @@
       O.push(text({ x: lx + 16.3, y: ly + 5.5, s: '虚线框 = 叠放件', a: { size: FS.legend, baseline: 'center' } }));
     }
 
+    }   // end of (!DETAIL): 纵剖面 / 横断面 / 图例
+
     /* ================= 装柜明细表 =================
        明细栏按 GB/T 10609.2 的「序号 / 名称 / 数量 / 备注」骨架组织:
        序号即图上圈号(按规格种类编), 数量填该种类的件数 —— 与 GB/T 4458.4
@@ -1370,7 +1697,8 @@
     const tblX = L.tableX, tblTop = L.tableTop, tblBot = L.tableBot;
     const availH = tblTop - tblBot;
     const availW = 250 - tblX;                      // 左侧表格区宽度 (说明区从 x=258 起)
-    O.push(text({ x: tblX, y: L.tblTitleY, s: `${meta.tag} ${T.tbl}`,
+    O.push(text({ x: tblX, y: L.tblTitleY,
+      s: DETAIL ? (`局部放大图 ${DETAIL.id} ${T.tbl}`) : (`${meta.tag} ${T.tbl}`),
       a: { size: FS.noteTitle, weight: 'bold', baseline: 'bottom' } }));
 
     // 计算块数与行高
@@ -1515,7 +1843,12 @@
     // 只写图面别处没有的事实: 尺寸/载重在标题栏没有 → 写; 毛重/堆高/叠放/占长/端部空档
     // 已在标题栏末行 → 不重复; 剖面线与虚线框在图例里 → 不重复; 顶部余量直接标在纵剖面上 → 不重复。
     const shortName = meta.vehShort || (meta.containerName || C.name || '40HQ');
-    const notes = [
+    const notes = DETAIL ? [
+      `局部放大图 ${DETAIL.id}：${shortName} 局部区域 x=${f(DETAIL.x0, 0)}~${f(DETAIL.x1, 0)} mm、y=${f(DETAIL.y0, 0)}~${f(DETAIL.y1, 0)} mm 的放大视图；本图比例 1:${scale}（主图 1:${DETAIL.baseScale || 45}，放大 ${f((DETAIL.baseScale || 45) / scale, 1)} 倍）。`,
+      `本区共 ${plan.length} 件 / ${kindN} 种；圈内数字为序号，与主图及「明细表页」完全一致。`,
+      `全柜的载重、毛重、体积、占用长度与合成重心见主图与「明细表页」，本图不重复标注。`,
+      '本图为几何方案，不含绑扎强度、轴荷分配与重心稳定性验算，装车前须另行核算并按规定绑扎。'
+    ] : [
       `1. ${shortName} 长×宽×高 ${CL}×${CW}×${CH} mm，载重 ${C.payload} kg；${T.gross} ${f(gross, 0)} kg。`,
       `2. 纵向合成重心偏中线 ${f(cogXOff, 0)} mm（容差 ±${f(cogBand, 0)} mm，${cogXOk ? '合格' : '超差'}）；横向偏心 ${f(cogY - CW / 2, 0)} mm。`,
       `3. 圈内数字为序号，按规格种类编号（GB/T 4458.4：规格相同的箱体只编一个序号，数量见明细表）；` +
@@ -1527,6 +1860,12 @@
       '5. ' + T.tip,
       '6. 本图为几何方案，不含绑扎强度、轴荷分配与重心稳定性验算，装车前须另行核算并按规定绑扎。'
     ];
+    // 小件区(局部放大图)的件号不在本图上标 —— 说明栏必须指向放大图, 否则现场找不到号
+    if (!DETAIL && zones.length) {
+      notes.splice(2, 0,
+        `小件区 ${zones.map(z => z.id).join('、')} 的件框在 1:${scale} 下小于圈号尺寸, ` +
+        `该区圈号改在局部放大图(另页)上标注, 其余各图件号不变。`);
+    }
     // 单柜种类数超过图面可读上限时, 图上只标得出位置, 认不出号 —— 说明栏要讲清这件事。
     if (kindN > LABEL_READABLE_MAX) {
       notes.splice(3, 0,
@@ -1541,10 +1880,15 @@
       notes.splice(3, 0, `箱体密集, 序号 ${clashLabels.slice(0, 12).join('、')}${clashLabels.length > 12 ? ' 等 ' + clashLabels.length + ' 种' : ''} 与邻号局部叠压, 详见明细表。`);
     }
     // 拆图时补一段说明: 讲清本图是全柜的哪一段, 否则各段数字对不上会被误当成矛盾。
-    if (meta.seg) {
+    if (meta.seg && !DETAIL) {
       notes.splice(3, 0,
         `本图为 ${meta.tag} 柜第 ${meta.seg.i}/${meta.seg.n} 段（柜内 x=${f(meta.seg.x0, 0)}~${f(meta.seg.x1, 0)} mm），` +
         `本段 ${kindN} 种 / ${plan.length} 件；全柜 ${sKindN} 种 / ${sCount} 件，各段共同构成该柜完整装载。`);
+    }
+    // 局部放大图: 也要讲清它是哪一段的放大区, 否则多段时不知道 A 区属于哪一段。
+    if (DETAIL && meta.seg) {
+      notes.splice(3, 0,
+        `本图为主图第 ${meta.seg.i}/${meta.seg.n} 段（柜内 x=${f(meta.seg.x0, 0)}~${f(meta.seg.x1, 0)} mm）小件区 ${DETAIL.id} 的局部放大图。`);
     }
     // 条目编号统一在最后重排 —— 增删条目后不会出现两个「4.」
     notes.forEach((n, i) => { notes[i] = `${i + 1}. ${n.replace(/^\d+\.\s*/, '')}`; });
@@ -1591,7 +1935,11 @@
     // 图名 (最上一行, 整行贯通) + 页码
     const pageTxt = meta.sheetTotal
       ? `第 ${meta.sheetIndex || 1} 页 / 共 ${meta.sheetTotal} 页` : '';
-    const segSuffix = meta.seg ? `  ${meta.seg.i}/${meta.seg.n} 段 x=${f(meta.seg.x0, 0)}~${f(meta.seg.x1, 0)}` : '';
+    // 局部放大图的标题栏不重复段号区间(说明栏已写清它属于哪一段), 只标第几段
+    const segSuffix = meta.seg
+      ? (meta.detailParent ? `  第 ${meta.seg.i}/${meta.seg.n} 段`
+                           : `  ${meta.seg.i}/${meta.seg.n} 段 x=${f(meta.seg.x0, 0)}~${f(meta.seg.x1, 0)}`)
+      : '';
     const titleTxt = ellipsize(`${meta.project || ''}  ${meta.tag} ${meta.vehTitle || '装载图'}${segSuffix}`,
       tbw - 4 - (pageTxt ? textW(pageTxt, FS.tbKey) + 5 : 0), FS.tbName);
     O.push(text({ x: tbx + 1.8, y: tby + 41.0, s: titleTxt,
@@ -1817,6 +2165,6 @@ ${O.join('\n')}
   }
 
   return { drawSheet, drawTableSheets, tableRowsPerPage, planSegments, countKinds, kindKeyOf,
-           renderSheets, woodStackMaxOf,
+           renderSheets, woodStackMaxOf, sheetCount, detectDetailZones, badgeDia, pickScale,
            PW, PH, FS, textW, wrapText, ellipsize };
 });
