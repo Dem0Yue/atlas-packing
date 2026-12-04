@@ -310,13 +310,36 @@ td input,td select{padding:3px 5px;font-size:12px}
 #lbBody:active{cursor:grabbing}
 #lbInner{position:absolute;left:0;top:0;transform-origin:0 0}
 #lbInner svg{display:block;background:#fff;box-shadow:0 8px 30px rgba(0,0,0,.45)}
+/* ---------- 三维装载视图 ----------
+   屏幕上的三维查看(旋转/缩放), 与工程图是两套东西:
+   工程图仍是纯黑白 A3 制图, 进打印与 PDF; 三维视图只作现场核对, 标 noprint 不进打印。 */
+.v3d{background:var(--panel);border:1px solid var(--hairline);border-radius:var(--radius);padding:12px 14px 11px;margin:10px 0}
+.v3d-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:9px}
+.v3d-head b{font-size:14px;letter-spacing:.5px;color:var(--ink)}
+.v3d-head .hint{font-size:11.5px}
+.v3d-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:9px}
+.v3d-tabs{display:flex;gap:6px}
+.v3d-tab.on{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
+.v3d-sel{height:26px;padding:0 6px;border:1px solid var(--hairline);border-radius:var(--radius);background:var(--panel);font-size:12px}
+.v3d-stage{position:relative;background:#f4f4f1;border:1px solid var(--hairline);border-radius:var(--radius);overflow:hidden}
+.v3d-canvas{display:block;width:100%;height:430px;cursor:grab;touch-action:none}
+.v3d-canvas:active{cursor:grabbing}
+.v3d-tip{
+  position:absolute;display:none;max-width:240px;
+  background:rgba(28,31,34,.95);color:#f3f3f1;padding:6px 9px;border-radius:4px;
+  font-size:12px;line-height:1.55;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.25);
+}
+.v3d-info{display:flex;align-items:center;gap:13px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:var(--muted)}
+.v3d-info b{color:var(--ink);font-weight:600}
+.v3d-chip{display:inline-flex;align-items:center;gap:5px}
+.v3d-chip i{width:11px;height:11px;border-radius:2px;display:inline-block;border:1px solid rgba(0,0,0,.28)}
 #printArea{display:none}
 
 /* 打印: 纸张与内容由 body 上的 pr-* 类控制 (打印时由 ui.js 注入) */
 @media print{
   @page{size:A3 landscape;margin:0}
   body{overflow:visible;background:#fff;height:auto}
-  header,.side,.main>.noprint,.toolbar,#lightbox,.printopts{display:none!important}
+  header,.side,.main>.noprint,.toolbar,#lightbox,.printopts,#v3d{display:none!important}
   .layout{display:block;height:auto}
   .main{overflow:visible;padding:0}
   .sheet{border:none;margin:0;overflow:visible}
@@ -488,6 +511,7 @@ body.pr-tables .printpage.sheetpage{display:none!important}
     <div id="msg" class="noprint"></div>
     <div class="cards noprint" id="cards"></div>
     <div class="noprint" id="cbox"></div>
+    <div id="v3d"></div>
     <div class="noprint" id="altBox"></div>
     <div class="noprint" id="checkBox"></div>
     <div id="sheets"></div>
@@ -545,6 +569,7 @@ body.pr-tables .printpage.sheetpage{display:none!important}
 <script src="draw.js"></script>
 <script src="rows_demo.js"></script>
 <script src="pdf.js"></script>
+<script src="view3d.js"></script>
 <script src="ui.js"></script>
 </body>
 </html>
