@@ -2710,17 +2710,6 @@ body.pr-tables .printpage.sheetpage{display:none!important}
     }));
     const overCargo = (x0, x1, y0, y1) => cargoRects.some(r =>
       !(x1 <= r.x0 || x0 >= r.x1 || y1 <= r.y0 || y0 >= r.y1));
-    /* 圈号压住**别的**件框 = 该件的框线被白底圆盖掉一截, 归属也就说不清了。
-       本件自己的框不算(圈号本来就该在本件框内)。 */
-    const overlapOtherBoxes = (x0, x1, y0, y1, ownX0, ownX1, ownY0, ownY1) => {
-      for (const r of cargoRects) {
-        if (r.x0 === ownX0 && r.x1 === ownX1 && r.y0 === ownY0 && r.y1 === ownY1) continue;
-        const ix = Math.min(x1, r.x1) - Math.max(x0, r.x0);
-        const iy = Math.min(y1, r.y1) - Math.max(y0, r.y0);
-        if (ix > 0.01 && iy > 0.01) return true;
-      }
-      return false;
-    };
     /* 引出标注(乐高说明书式): 件框边锚点 → 45° 斜线 → 水平段 → 圈号。
        斜线长 / 水平段长逐档加大, 圈号落在水平段末端之外, 引线指向所属件。 */
     const LEADER_L = [2.2, 3.6, 5.0];                       // 斜线段长度(mm)
