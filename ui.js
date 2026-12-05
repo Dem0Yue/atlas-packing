@@ -1318,7 +1318,9 @@
          2) 算完后把结果区滚进视野, 并在结果区顶部给一条「回到参数」的返回路。 */
     (function () {
       const groups = Array.from(document.querySelectorAll('.side fieldset'));
-      const NARROW = '(max-width:1080px)';
+      // 判定跟"页面是否切成上下堆叠"一致 (900px), 而不是 1080px ——
+      // 901~1200px 是左右分栏, 参数与结果并排, 不该折叠也不该滚动
+      const NARROW = '(max-width:900px)';
       const KEY = 'atlas_group_state_v1';
       const isNarrow = () => window.matchMedia(NARROW).matches;
       let saved = null;
@@ -1353,7 +1355,7 @@
           const lg = fs.querySelector('legend');
           const key = lg.textContent.trim();
           let collapsed;
-          if (!narrow) collapsed = false;              // 宽屏侧栏与结果并列, 分组始终展开
+          if (!narrow) collapsed = false;              // 宽屏(含平板横屏)侧栏与结果并列, 分组始终展开
           else if (inited && !force) collapsed = fs.classList.contains('fs-collapsed');  // 缩放时保持用户当前状态
           else if (saved && typeof saved[key] === 'boolean') collapsed = saved[key];
           else collapsed = i > 0;
