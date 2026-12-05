@@ -1247,9 +1247,15 @@
       e.preventDefault();
     });
     const lbEnd = e => {
+      const wasPinch = lbPts.size >= 2;
       lbPts.delete(e.pointerId);
       if (lbPts.size < 2) lbPinch = null;
       if (lbPts.size === 0) state.lb.drag = null;
+      else if (wasPinch) {
+        // 捏合中抬起一根手指: 剩下的那根按当前落点重新起拖, 不跳变也不误拖
+        const it = [...lbPts.values()][0];
+        state.lb.drag = { x: it.x, y: it.y, ox: state.lb.x, oy: state.lb.y };
+      }
     };
     $('lbBody').addEventListener('pointerup', lbEnd);
     $('lbBody').addEventListener('pointercancel', lbEnd);
