@@ -276,6 +276,85 @@ console.log('-- 11) 用户录入文本转义 --');
   ok('转义 < > & "', V.esc('<b>&"') === '&lt;b&gt;&amp;&quot;', V.esc('<b>&"'));
   ok('空值不报错', V.esc(null) === '' && V.esc(undefined) === '');
 }
+console.log('-- 12) 相邻箱体的公共棱不被面片盖掉 --');
+{
+  // 两个并排的箱体: 公共棱必须画出来, 否则两个箱体「连成一片」
+  const C2 = { L: 4000, W: 2000, H: 2000, type: 'container' };
+  const items2 = [
+    { x: 0, y: 0, z: 0, l: 2000, w: 2000, h: 2000, seq: 1, packType: '木箱', name: '甲', spec: '', gross: 100, uid: 'x1' },
+    { x: 2000, y: 0, z: 0, l: 2000, w: 2000, h: 2000, seq: 2, packType: '木箱', name: '乙', spec: '', gross: 100, uid: 'x2' }
+  ];
+  const sc2 = V.buildScene({ container: C2, items: items2, showFrame: false });
+  const cam = new V.Camera();
+  cam.tx = 2000; cam.ty = 1000; cam.tz = 1000; cam.az = Math.PI / 2; cam.el = 0.02;   // 侧看: 两箱并排
+  const W2 = 400, H2 = 300;
+  const r = V.rasterize(sc2, cam, W2, H2, { showFrame: false });
+  const P = V.frameParams(sc2, cam, W2, H2);
+  const p = V.projectPoint({ x: 2000, y: 0, z: 1000 }, P);      // 公共竖棱的中点
+  const inView = p && p.x >= 2 && p.x < W2 - 2 && p.y >= 2 && p.y < H2 - 2;
+  ok('公共棱投影在画面内', inView, p ? (p.x.toFixed(1) + ',' + p.y.toFixed(1)) : 'null');
+  if (inView) {
+    const px = Math.round(p.x), py = Math.round(p.y);
+    const lum = c => 0.299 * (c & 255) + 0.587 * ((c >> 8) & 255) + 0.114 * ((c >> 16) & 255);
+    const le = lum(r.color[py * W2 + px]);
+    const ll = lum(r.color[py * W2 + (px - 14)]);
+    const lr = lum(r.color[py * W2 + (px + 14)]);
+    ok('公共棱处是棱线色(明显深于两侧箱面)', le < ll - 40 && le < lr - 40,
+       '棱=' + le.toFixed(0) + ' 左=' + ll.toFixed(0) + ' 右=' + lr.toFixed(0));
+  }
+}
+
+console.log('-- 13) 旋转时不再忽大忽小(不再莫名缩放) --');
+{
+  const cam = new V.Camera();
+  cam.tx = L / 2; cam.ty = W / 2; cam.tz = H / 2;
+  const host = { cam: cam, _fitDirty: true, _fitRef: null };
+  V.View3D.prototype._fit.call(host, scene, 900, 430);
+  const d0 = V.frameParams(scene, cam, 900, 430).dist;
+  let maxD = d0, minD = d0;
+  for (const az of [0, 0.4, 0.9, 1.6, 2.4, 3.2, 4.0, 5.0, 6.0]) {
+    cam.az = az;
+    V.View3D.prototype._fit.call(host, scene, 900, 430);
+    const d = V.frameParams(scene, cam, 900, 430).dist;
+    if (d > maxD) maxD = d;
+    if (d < minD) minD = d;
+  }
+  ok('只转方位角: 相机距离变化 ≤ 12%(旧版是 68%)', (maxD - minD) / d0 <= 0.12,
+     '基准=' + d0.toFixed(1) + ' 区间=' + minD.toFixed(1) + '~' + maxD.toFixed(1));
+  ok('旋转时模型不会突然变大(距离不小于基准)', minD >= d0 - 1, 'min=' + minD.toFixed(1));
+  cam.az = 0.72;
+  V.View3D.prototype._fit.call(host, scene, 900, 430);
+  const dBack = V.frameParams(scene, cam, 900, 430).dist;
+  ok('转回原方位角距离还原(不会越拉越远)', Math.abs(dBack - d0) / d0 < 0.02, '距离=' + dBack.toFixed(1));
+  cam.el = 1.30;
+  V.View3D.prototype._fit.call(host, scene, 900, 430);
+  const dTop = V.frameParams(scene, cam, 900, 430).dist;
+  ok('俯视(仰角大变)会拉远以装下整柜', dTop > d0 * 1.05, '俯视距离=' + dTop.toFixed(1));
+}
+
+console.log('-- 14) 超采样: 降采样平均正确 + 渲染耗时可接受 --');
+{
+  const col = new Uint32Array(4), dep = new Float32Array(4), ids = new Int32Array(4);
+  for (let i = 0; i < 4; i++) { col[i] = V.u32(10 + i * 10, 20, 30); dep[i] = 100 + i; ids[i] = i; }
+  const d = V.downsample(col, dep, ids, 1, 1, 2);
+  const c = d.color[0];
+  ok('降采样取块内平均', (c & 255) === 25 && ((c >> 8) & 255) === 20 && ((c >> 16) & 255) === 30,
+     'RGB=' + (c & 255) + ',' + ((c >> 8) & 255) + ',' + ((c >> 16) & 255));
+  ok('降采样深度取最近', d.depth[0] === 100, 'depth=' + d.depth[0]);
+  ok('降采样 id 取最近面样本(与深度一致)', d.ids[0] === 0, 'id=' + d.ids[0]);
+  const sc3 = V.buildScene({ container: { L: L, W: W, H: H, type: 'container' },
+                             items: makeItems(200, L, W, H), showFrame: true });
+  const cam = new V.Camera();
+  cam.tx = L / 2; cam.ty = W / 2; cam.tz = H / 2;
+  const t0 = Date.now();
+  const r2 = V.rasterize(sc3, cam, 900, 460, { showFrame: true, ssaa: 2 });
+  const dt2 = Date.now() - t0;
+  const t1 = Date.now();
+  V.rasterize(sc3, cam, 900, 460, { showFrame: true, ssaa: 1 });
+  const dt1 = Date.now() - t1;
+  ok('200 件 2× 超采样渲染 < 900 ms', dt2 < 900, dt2 + ' ms (1× 为 ' + dt1 + ' ms)');
+  ok('2× 渲染结果尺寸与画布一致', r2.color.length === 900 * 460);
+}
 console.log('');
 console.log(fails === 0 ? '===== 三维视图自测: 全部通过 =====' : '===== 三维视图自测: 失败 ' + fails + ' 项 =====');
 process.exit(fails === 0 ? 0 : 1);
