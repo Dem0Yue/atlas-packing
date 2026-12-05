@@ -4566,7 +4566,7 @@ ${O.join('\n')}
   }
 
   /* --------------------------- 相机与投影参数 --------------------------- */
-  function frameParams(scene, cam, W, H) {
+  function frameParams(scene, cam, W, H, panScale) {
     const b = cam.basis();
     // 目标点: 构造函数把 tx/ty/tz 初始化为 0 表示「未设置」, 故用 || 回落柜中心。
     // 别改成「有值就用」: 0 是哨兵值, 那样未设置的相机就会盯着柜角而不是柜中心(自测 3 会挂)。
@@ -4575,7 +4575,8 @@ ${O.join('\n')}
     const dist = base / (cam.zoom > 0 ? cam.zoom : 1);
     const eye = v3(target.x - b.f.x * dist, target.y - b.f.y * dist, target.z - b.f.z * dist);
     const focal = (H / 2) / Math.tan(cam.fov / 2);
-    const cx = W / 2 + cam.panX, cy = H / 2 + cam.panY;
+    const ps = panScale || 1;                     // 超采样时平移量按倍数放大
+    const cx = W / 2 + cam.panX * ps, cy = H / 2 + cam.panY * ps;
     return { b: b, target: target, dist: dist, eye: eye, focal: focal, cx: cx, cy: cy };
   }
   function projectPoint(p, P) {
@@ -4605,20 +4606,32 @@ ${O.join('\n')}
     return c;
   }
 
-  /* 光栅化整个场景 -> { color:Uint32Array, depth:Float32Array, ids:Int32Array } */
+  /* 光栅化整个场景 -> { color:Uint32Array, depth:Float32Array, ids:Int32Array }
+     两遍绘制:
+       ① 面片: 逐像素「射线与平面求交」算真实深度, 写进 z-buffer;
+       ② 棱线: 全部面片写完之后再统一画。
+     旧版把棱线夹在面片之间交替画 —— 共面的相邻箱体, 谁的面后画谁就把公共棱盖掉,
+     几个箱体于是「连成一片」; 而且棱线沿棱每 2px 撒一个点, 画出来是虚线;
+     拖动旋转时还会整段跳过棱线, 转起来箱与箱之间就没了分界。
+     现在: 棱线按线段逐像素走 + 覆盖率混合(抗锯齿), 公共棱不会被面片盖掉, 拖动时也照画。
+     ssaa>1 时先超采样再降采样 —— 轮廓边缘不再锯齿。 */
   function rasterize(scene, cam, W, H, opts) {
     opts = opts || {};
-    const color = new Uint32Array(W * H);
-    const depth = new Float32Array(W * H);
-    const ids = new Int32Array(W * H);
+    const ssaa = opts.ssaa > 1 ? Math.round(opts.ssaa) : 1;
+    const RW = W * ssaa, RH = H * ssaa;
+    const color = new Uint32Array(RW * RH);
+    const depth = new Float32Array(RW * RH);
+    const ids = new Int32Array(RW * RH);
     const bg = opts.bg != null ? opts.bg : u32(246, 246, 243);
     color.fill(bg);
     depth.fill(Infinity);
     ids.fill(-1);
-    const P = frameParams(scene, cam, W, H);
-    const fast = !!opts.fast;                 // 拖动中: 不画棱线, 少算很多像素
-    for (const b of scene.boxes) {
-      if (b.kind === 'frame' && opts.showFrame === false) continue;
+    const P = frameParams(scene, cam, RW, RH, ssaa);
+    const showFrame = opts.showFrame !== false;
+    const boxes = [];
+    for (const b of scene.boxes) if (showFrame || b.kind !== 'frame') boxes.push(b);
+    // ① 面片
+    for (const b of boxes) {
       const cs = cornersOf(b);
       const bc = v3(b.x + b.l / 2, b.y + b.w / 2, b.z + b.h / 2);
       for (const f of FACES) {
@@ -4631,14 +4644,44 @@ ${O.join('\n')}
         // 于是放大到相机进入柜内时整屏空白。
         if (scr.some(s => !s)) continue;
         const col = u32.apply(null, shadeColor(b.color, n));
-        fillPoly(scr, n, q[0], P, col, b.id, color, depth, ids, W, H);
+        fillPoly(scr, n, q[0], P, col, b.id, color, depth, ids, RW, RH);
       }
-      if (!fast) drawBoxEdges(b, cs, P, color, depth, W, H);
     }
+    // ② 棱线(所有面片之后画, 不会被后画的面盖掉)
+    for (const b of boxes) drawBoxEdges(b, cornersOf(b), P, color, depth, RW, RH, ssaa);
+    if (ssaa > 1) return downsample(color, depth, ids, W, H, ssaa);
     return finish(color, depth, ids, W, H);
   }
   function finish(color, depth, ids, W, H) {
     return { color: color, depth: depth, ids: ids, W: W, H: H };
+  }
+  /* 超采样降采样: 颜色取块内平均(得到抗锯齿的轮廓), 深度取最近(可见面), id 取块心样本 */
+  function downsample(color, depth, ids, W, H, s) {
+    const oc = new Uint32Array(W * H);
+    const od = new Float32Array(W * H);
+    const oi = new Int32Array(W * H);
+    const inv = 1 / (s * s);
+    const half = Math.floor(s / 2);
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        let r = 0, g = 0, b = 0, dmin = Infinity, idMin = -1;
+        for (let sy = 0; sy < s; sy++) {
+          const row = (y * s + sy) * (W * s);
+          for (let sx = 0; sx < s; sx++) {
+            const idx = row + x * s + sx;
+            const c = color[idx];
+            r += c & 255; g += (c >> 8) & 255; b += (c >> 16) & 255;
+            const dd = depth[idx];
+            if (dd < dmin) { dmin = dd; idMin = ids[idx]; }   // id 与深度取同一个「最近面」样本
+          }
+        }
+        const o = y * W + x;
+        oc[o] = u32(Math.round(r * inv), Math.round(g * inv), Math.round(b * inv));
+        od[o] = dmin;
+        oi[o] = idMin;
+      }
+    }
+    return finish(oc, od, oi, W, H);
   }
   function faceNormal(q, bc) {
     const n = norm(cross(sub(q[1], q[0]), sub(q[2], q[0])));
@@ -4694,29 +4737,54 @@ ${O.join('\n')}
       }
     }
   }
-  /* 箱体棱线: 沿棱采样投影点, 与深度缓冲比较 -> 被挡住的棱不画 */
-  function drawBoxEdges(b, cs, P, color, depth, W, H) {
-    const dark = u32(46, 50, 54);
+  /* 棱线: 沿投影线段逐像素走, 每步按到线段的距离做覆盖率混合(抗锯齿),
+     再与深度缓冲比较 —— 被前面的东西挡住的棱不画。
+     旧版沿棱每 2px 撒一个点(虚线), 且与面片交替绘制(公共棱被后画的面盖掉)。 */
+  const EDGE_RGB = [46, 50, 54];
+  const EDGE_TOL = 2.0;          // 棱线允许比可见面深 2mm(共面相邻件正好落在容差内)
+  function drawBoxEdges(b, cs, P, color, depth, W, H, ssaa) {
+    const half = ssaa > 1 ? 1.0 : 0.5;      // 线半宽(像素): 超采样时画粗一倍, 降采样后约 1px
     for (const e of EDGES) {
       const a = cs[e[0]], c = cs[e[1]];
       const pa = projectPoint(a, P), pc = projectPoint(c, P);
       if (!pa || !pc) continue;
-      const n = Math.max(2, Math.ceil(Math.hypot(pc.x - pa.x, pc.y - pa.y) / 2));
-      for (let s = 0; s <= n; s++) {
-        const t = s / n;
-        const p = projectPoint(v3(a.x + (c.x - a.x) * t, a.y + (c.y - a.y) * t, a.z + (c.z - a.z) * t), P);
-        if (!p) continue;
-        const px = Math.round(p.x), py = Math.round(p.y);
-        if (px < 0 || py < 0 || px >= W || py >= H) continue;
-        const d = Math.sqrt((a.x + (c.x - a.x) * t - P.eye.x) * (a.x + (c.x - a.x) * t - P.eye.x) +
-                            (a.y + (c.y - a.y) * t - P.eye.y) * (a.y + (c.y - a.y) * t - P.eye.y) +
-                            (a.z + (c.z - a.z) * t - P.eye.z) * (a.z + (c.z - a.z) * t - P.eye.z));
-        const idx = py * W + px;
-        if (d <= depth[idx] + 2.0) color[idx] = dark;
+      drawEdgeSeg(a, c, pa, pc, P, color, depth, W, H, half);
+    }
+  }
+  function drawEdgeSeg(a3, c3, pa, pc, P, color, depth, W, H, half) {
+    const dx = pc.x - pa.x, dy = pc.y - pa.y;
+    const len = Math.hypot(dx, dy);
+    if (!(len > 0.02)) return;
+    const steps = Math.max(1, Math.ceil(len));
+    const ex = P.eye.x, ey = P.eye.y, ez = P.eye.z;
+    for (let s = 0; s <= steps; s++) {
+      const t = s / steps;
+      const x = pa.x + dx * t, y = pa.y + dy * t;
+      const qx = a3.x + (c3.x - a3.x) * t;
+      const qy = a3.y + (c3.y - a3.y) * t;
+      const qz = a3.z + (c3.z - a3.z) * t;
+      const d3 = Math.sqrt((qx - ex) * (qx - ex) + (qy - ey) * (qy - ey) + (qz - ez) * (qz - ez));
+      const ix = Math.floor(x), iy = Math.floor(y);
+      for (let oy = -1; oy <= 1; oy++) {
+        for (let ox = -1; ox <= 1; ox++) {
+          const px = ix + ox, py = iy + oy;
+          if (px < 0 || py < 0 || px >= W || py >= H) continue;
+          const cov = half + 0.5 - Math.hypot(px + 0.5 - x, py + 0.5 - y);
+          if (cov <= 0) continue;
+          const idx = py * W + px;
+          if (d3 > depth[idx] + EDGE_TOL) continue;    // 被挡住的棱不画
+          color[idx] = mixU32(color[idx], EDGE_RGB, cov > 1 ? 1 : cov);
+        }
       }
     }
   }
-
+  /* 颜色混合(按覆盖率) */
+  function mixU32(dst, rgb, a) {
+    const dr = dst & 255, dg = (dst >> 8) & 255, db = (dst >> 16) & 255;
+    return u32(Math.round(dr + (rgb[0] - dr) * a),
+               Math.round(dg + (rgb[1] - dg) * a),
+               Math.round(db + (rgb[2] - db) * a));
+  }
   /* ------------------------------ 拾取 ------------------------------ */
   /* 与光栅化无关的独立实现(射线-AABB), 用来做拾取与遮挡校验 */
   function rayPick(scene, cam, W, H, px, py) {
@@ -4776,6 +4844,9 @@ ${O.join('\n')}
     this._moved = 0;
     this._img = null;
     this._scene = null;
+    this._fitDirty = true;      // 需要重新拟合相机距离
+    this._fitRef = null;         // 取景基准距离(自由旋转期间锁定, 模型不会忽大忽小)
+    this._fineT = null;          // 补清晰帧的定时器
     this._buildDom();
     this._bind();
     this._watchResize();
@@ -4790,7 +4861,7 @@ ${O.join('\n')}
     try {
       this._ro = new ResizeObserver(() => {
         if (t) clearTimeout(t);
-        t = setTimeout(() => self.render(), 60);
+        t = setTimeout(() => self.render(false), 60);
       });
       this._ro.observe(this.canvas);
     } catch (e) { this._ro = null; }
@@ -4850,7 +4921,7 @@ ${O.join('\n')}
           self.cam.az -= dx * 0.008;
           self.cam.el = clamp(self.cam.el + dy * 0.006, -1.45, 1.45);
         }
-        self.render();
+        self.render(true); self._renderSoon();
       } else {
         self._hoverAt(mx, my);
       }
@@ -4862,51 +4933,54 @@ ${O.join('\n')}
         const r = cv.getBoundingClientRect();
         self._clickAt(e.clientX - r.left, e.clientY - r.top);
       }
-      self.render();
+      self.render(true); self._renderSoon();
     };
     cv.addEventListener('pointerup', end);
     // 取消(系统手势打断等)不是点击: 旧版与 pointerup 共用一个处理函数, 会误选中一件
-    cv.addEventListener('pointercancel', () => { self.dragging = false; self.render(); });
-    cv.addEventListener('pointerleave', () => { self.hover = -1; self._hideTip(); self.render(); });
+    cv.addEventListener('pointercancel', () => { self.dragging = false; self.render(true); self._renderSoon(); });
+    // 悬停只在 DOM 提示框里显示, 画布上不画高亮 -> 不必重绘(旧版每次鼠标移动都重画一遍, 很费)
+cv.addEventListener('pointerleave', () => { self.hover = -1; self._hideTip(); });
     cv.addEventListener('wheel', e => {
       e.preventDefault();
       const f = e.deltaY < 0 ? 1.12 : 1 / 1.12;
       self.cam.zoom = clamp(self.cam.zoom * f, 0.25, 12);
-      self.render();
+      self.render(true); self._renderSoon();
     }, { passive: false });
     cv.addEventListener('contextmenu', e => e.preventDefault());
     cv.addEventListener('dblclick', () => { self.resetView(); });
-    this.root.querySelector('.v3d-in').addEventListener('click', () => { self.cam.zoom = clamp(self.cam.zoom * 1.25, 0.25, 12); self.render(); });
-    this.root.querySelector('.v3d-out').addEventListener('click', () => { self.cam.zoom = clamp(self.cam.zoom / 1.25, 0.25, 12); self.render(); });
+    this.root.querySelector('.v3d-in').addEventListener('click', () => { self.cam.zoom = clamp(self.cam.zoom * 1.25, 0.25, 12); self.render(true); self._renderSoon(); });
+    this.root.querySelector('.v3d-out').addEventListener('click', () => { self.cam.zoom = clamp(self.cam.zoom / 1.25, 0.25, 12); self.render(true); self._renderSoon(); });
     this.root.querySelector('.v3d-reset').addEventListener('click', () => { self.resetView(); });
     this.root.querySelector('.v3d-iso').addEventListener('click', () => { self.setView('iso'); });
     this.root.querySelector('.v3d-top').addEventListener('click', () => { self.setView('top'); });
     this.root.querySelector('.v3d-front').addEventListener('click', () => { self.setView('front'); });
     this.root.querySelector('.v3d-side').addEventListener('click', () => { self.setView('side'); });
     this.root.querySelector('.v3d-png').addEventListener('click', () => { self.exportPng(); });
-    this.root.querySelector('.v3d-sel').addEventListener('change', e => { self.colorMode = e.target.value; self._scene = null; self.render(); });
-    this.root.querySelector('.v3d-seq').addEventListener('change', e => { self.showSeq = e.target.checked; self.render(); });
-    this.root.querySelector('.v3d-frame').addEventListener('change', e => { self.showFrame = e.target.checked; self._scene = null; self.render(); });
+    this.root.querySelector('.v3d-sel').addEventListener('change', e => { self.colorMode = e.target.value; self._scene = null; self.render(false); });
+    this.root.querySelector('.v3d-seq').addEventListener('change', e => { self.showSeq = e.target.checked; self.render(false); });
+    this.root.querySelector('.v3d-frame').addEventListener('change', e => { self.showFrame = e.target.checked; self._scene = null; self.render(false); });
   };
 
   View3D.prototype.setData = function (containers, C) {
     this.containers = containers || [];
     this.C = C || null;
     this._scene = null;
+    this._fitDirty = true;
     if (this.cur >= this.containers.length) this.cur = 0;
     this.selId = -1;
     this.resetView(true);
     this._syncTabs();
-    this.render();
+    this.render(false);
   };
   View3D.prototype.setContainer = function (i) {
     if (i < 0 || i >= this.containers.length) return;
     this.cur = i;
     this.selId = -1;
     this._scene = null;
+    this._fitDirty = true;
     this.resetView(true);
     this._syncTabs();
-    this.render();
+    this.render(false);
   };
   View3D.prototype._syncTabs = function () {
     if (!this.tabsEl) return;
@@ -4920,7 +4994,8 @@ ${O.join('\n')}
   View3D.prototype.resetView = function (silent) {
     this.cam = new Camera();
     if (this.C) { this.cam.tx = this.C.L / 2; this.cam.ty = this.C.W / 2; this.cam.tz = this.C.H / 2; }
-    if (!silent) this.render();
+    this._fitDirty = true;
+    if (!silent) this.render(false);
   };
   View3D.prototype.setView = function (kind) {
     const c = this.cam;
@@ -4929,7 +5004,15 @@ ${O.join('\n')}
     else if (kind === 'front') { c.az = 0; c.el = 0.02; }
     else if (kind === 'side') { c.az = Math.PI / 2; c.el = 0.02; }
     c.panX = 0; c.panY = 0;
-    this.render();
+    this._fitDirty = true;        // 预设视角要重新取景(否则侧视/俯视可能出画)
+    this.render(false);
+  };
+
+  /* 交互中用快渲染, 停手 160ms 后补一张 2× 超采样的清晰帧 */
+  View3D.prototype._renderSoon = function () {
+    const self = this;
+    if (this._fineT) clearTimeout(this._fineT);
+    this._fineT = setTimeout(() => { self._fineT = null; self.render(false); }, 160);
   };
 
   View3D.prototype.scene = function () {
@@ -4953,7 +5036,8 @@ ${O.join('\n')}
     if (this.infoEl) this.infoEl.innerHTML = '';
   };
 
-  View3D.prototype.render = function () {
+  /* fast=true: 1× 快渲染(拖动/连续交互用); fast=false: 2× 超采样的清晰帧(抗锯齿)。 */
+  View3D.prototype.render = function (fast) {
     const cv = this.canvas;
     if (!this.C || !this.containers.length) { this._clear(); return; }
     const rect = cv.getBoundingClientRect();
@@ -4962,10 +5046,12 @@ ${O.join('\n')}
     if (!(rect.width > 0 && rect.height > 0)) return;
     const W = Math.max(240, Math.round(rect.width));
     const H = Math.max(180, Math.round(rect.height));
-    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; this._img = null; }
+    if (cv.width !== W || cv.height !== H) {
+      cv.width = W; cv.height = H; this._img = null; this._fitDirty = true;
+    }
     const scene = this.scene();
     this._fit(scene, W, H);
-    const res = rasterize(scene, this.cam, W, H, { fast: this.dragging, showFrame: this.showFrame });
+    const res = rasterize(scene, this.cam, W, H, { showFrame: this.showFrame, ssaa: fast ? 1 : 2 });
     if (!this._img) this._img = this.ctx.createImageData(W, H);
     new Uint32Array(this._img.data.buffer).set(res.color);
     this.ctx.putImageData(this._img, 0, 0);
@@ -4979,11 +5065,12 @@ ${O.join('\n')}
     const C = scene.container;
     const corners = [];
     for (const x of [0, C.L]) for (const y of [0, C.W]) for (const z of [0, C.H]) corners.push({ x: x, y: y, z: z });
-    /* 拟合的是「zoom=1 时刚好装进画布」的基准距离 fitDist, 缩放是在这个基准上乘除的。
+    /* 拟合的是「zoom=1 时刚好装进画布」的基准距离, 缩放是在这个基准上乘除的。
        旧版直接拿当前 zoom 去拟合 —— 每帧都把缩放抵消掉, 滚轮与 ＋/－ 看起来毫无反应
        (实测 zoom=1.12~12 时有效相机距离恒为 14231 mm)。故拟合期间必须把 zoom 临时置 1。 */
     const zoom = cam.zoom;
     let dist = cam.fitDist > 0 ? cam.fitDist : scene.radius * 2.55;
+    let req = dist;
     try {
       cam.zoom = 1;
       for (let it = 0; it < 10; it++) {
@@ -5006,13 +5093,25 @@ ${O.join('\n')}
         const limX = (W / 2 - 26) / P.focal, limY = (H / 2 - 26) / P.focal;
         const k = Math.max(maxX / limX, maxY / limY);
         if (!isFinite(k) || k <= 0) break;
-        if (Math.abs(k - 1) < 0.01) break;
+        if (Math.abs(k - 1) < 0.01) { req = dist; break; }
         dist *= Math.pow(k, 0.85);
+        req = dist;
       }
     } finally {
       cam.zoom = zoom;      // 中途抛错也不能把缩放钉死在 1
     }
-    cam.fitDist = dist;
+    /* 取景规则:
+       · 基准距离 _fitRef: 在「取景基准」确定时(数据/换柜/画布尺寸/预设视角/复位)定下;
+       · 自由旋转时**不**重新取景 —— 旧版每帧按当前朝向重新拟合, 柜长在屏幕上的投影宽度
+         随方位角在 7.9~12.0 m 之间摆动(差 1.68 倍), 于是模型转一圈像在呼吸,
+         看着像莫名缩放。现在只改方位角时相机距离保持不动(物体在原地转, 像 CAD);
+       · 但当前朝向若确实装不下(比如俯视时载具在屏幕上变长), 就把相机往后拉;
+         拉回来时又回到基准距离 —— 不会越拉越远, 也不会忽大忽小。 */
+    if (this._fitDirty || this._fitRef == null) {
+      this._fitRef = req;
+      this._fitDirty = false;
+    }
+    cam.fitDist = Math.max(this._fitRef, req);
   };
 
   /* 叠加层: 序号圈号 / 选中高亮 / 柜门端标记 —— 画在像素缓冲之上 */
@@ -5093,7 +5192,7 @@ ${O.join('\n')}
     const scene = this.scene();
     const W = this.canvas.width, H = this.canvas.height;
     const id = rayPick(scene, this.cam, W, H, mx, my);
-    if (id !== this.hover) { this.hover = id; this.render(); }
+    if (id !== this.hover) this.hover = id;      // 悬停不改画面, 不必重绘
     if (id < 0) { this._hideTip(); return; }
     const b = scene.boxes.find(x => x.id === id);
     if (!b) { this._hideTip(); return; }
@@ -5116,7 +5215,7 @@ ${O.join('\n')}
     const scene = this.scene();
     const id = rayPick(scene, this.cam, this.canvas.width, this.canvas.height, mx, my);
     this.selId = id;
-    this.render();
+    this.render(true); this._renderSoon();
   };
   View3D.prototype.exportPng = function () {
     const tag = (this.containers[this.cur] || {}).tag || 'view';
@@ -5127,7 +5226,8 @@ ${O.join('\n')}
   };
   return { Camera: Camera, View3D: View3D, buildScene: buildScene, rasterize: rasterize,
            rayPick: rayPick, projectPoint: projectPoint, frameParams: frameParams,
-           baseColorOf: baseColorOf, shadeColor: shadeColor, u32: u32, esc: esc };
+           baseColorOf: baseColorOf, shadeColor: shadeColor, u32: u32, esc: esc,
+           downsample: downsample };
 });
 
 <!-- ===== ui.js ===== -->
