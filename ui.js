@@ -585,6 +585,7 @@
     const alts = res.solutions;
     $('altBox').innerHTML = alts.length >= 2 ? `
       <div class="sec noprint"><h2>备选方案对比 <span class="hint" style="font-weight:400">（点击行切换当前方案）</span></h2>
+      <div class="selwrap">
       <table class="seltab">
         <thead><tr><th>方案</th><th>${V.countLabel}</th><th>叠放件数</th><th>总毛重 kg</th><th>${V.tail} mm</th><th>选择</th></tr></thead>
         <tbody>${alts.map((s, i) => {
@@ -595,7 +596,7 @@
             <td>${s.stacked}</td><td>${gg.toFixed(0)}</td><td>${tt.toFixed(0)}</td>
             <td>${i === state.picked ? '<span class="tagpill">当前</span>' : '点击切换'}</td></tr>`;
         }).join('')}</tbody>
-      </table></div>` : '';
+      </table></div></div>` : '';
 
     // 校验
     const checks = sol.checks || [];
@@ -1187,6 +1188,60 @@
       const box = $('lbBody').getBoundingClientRect();
       zoomLightbox(e.deltaY < 0 ? 1.12 : 1 / 1.12, { x: e.clientX - box.left, y: e.clientY - box.top });
     }, { passive: false });
+    /* 触屏: 单指拖动平移, 双指捏合缩放(锚点 = 两指中点)。
+       桌面端鼠标沿用原来的 mousedown/mousemove 逻辑, 两套并存互不干扰。 */
+    const lbPts = new Map();      // pointerId -> {x, y}
+    let lbPinch = null;           // {d0, mx0, my0}
+    $('lbBody').addEventListener('pointerdown', e => {
+      if (e.pointerType === 'mouse') return;   // 鼠标交给下面那套
+      lbPts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (lbPts.size === 2) {
+        const it = [...lbPts.values()];
+        lbPinch = {
+          d0: Math.max(1, Math.hypot(it[0].x - it[1].x, it[0].y - it[1].y)),
+          mx0: (it[0].x + it[1].x) / 2, my0: (it[0].y + it[1].y) / 2
+        };
+        state.lb.drag = null;
+      } else if (lbPts.size === 1) {
+        state.lb.drag = { x: e.clientX, y: e.clientY, ox: state.lb.x, oy: state.lb.y };
+      }
+      try { $('lbBody').setPointerCapture(e.pointerId); } catch (err) {}
+      e.preventDefault();
+    });
+    $('lbBody').addEventListener('pointermove', e => {
+      if (e.pointerType === 'mouse') return;
+      const rec = lbPts.get(e.pointerId);
+      if (!rec) return;
+      rec.x = e.clientX; rec.y = e.clientY;
+      const box = $('lbBody').getBoundingClientRect();
+      if (lbPinch && lbPts.size >= 2) {
+        const it = [...lbPts.values()];
+        const d = Math.hypot(it[0].x - it[1].x, it[0].y - it[1].y);
+        const mx = (it[0].x + it[1].x) / 2, my = (it[0].y + it[1].y) / 2;
+        const f = d / lbPinch.d0;
+        zoomLightbox(f, { x: mx - box.left, y: my - box.top });
+        // 缩放后把中点位移补上, 让画面跟手
+        state.lb.x += mx - lbPinch.mx0;
+        state.lb.y += my - lbPinch.my0;
+        lbPinch.d0 = d; lbPinch.mx0 = mx; lbPinch.my0 = my;
+        applyLb();
+        e.preventDefault();
+        return;
+      }
+      const dr = state.lb.drag;
+      if (!dr) return;
+      state.lb.x = dr.ox + (e.clientX - dr.x);
+      state.lb.y = dr.oy + (e.clientY - dr.y);
+      applyLb();
+      e.preventDefault();
+    });
+    const lbEnd = e => {
+      lbPts.delete(e.pointerId);
+      if (lbPts.size < 2) lbPinch = null;
+      if (lbPts.size === 0) state.lb.drag = null;
+    };
+    $('lbBody').addEventListener('pointerup', lbEnd);
+    $('lbBody').addEventListener('pointercancel', lbEnd);
     $('lbInner').addEventListener('mousedown', e => {
       state.lb.drag = { x: e.clientX, y: e.clientY, ox: state.lb.x, oy: state.lb.y };
       e.preventDefault();
@@ -1220,5 +1275,5 @@
   else init();
 
   /* 暴露内部接口: 供自动化测试与无头浏览器验证使用(不影响界面) */
-  window.Atlas = { state, solve, renderRows, applyPrintMode, collectPdfPages, buildPrintArea, buildTablePages, updateScaleNotes, PAPER };
+  window.Atlas = { state, solve, renderRows, applyPrintMode, collectPdfPages, buildPrintArea, buildTablePages, updateScaleNotes, PAPER, get view3d() { return view3d; } };
 })();
