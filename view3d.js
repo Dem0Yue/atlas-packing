@@ -455,6 +455,7 @@
     this._scene = null;
     this._fitDirty = true;      // 需要重新拟合相机距离
     this._fitRef = null;         // 取景基准距离(自由旋转期间锁定, 模型不会忽大忽小)
+    this._fitPreset = false;     // 预设视角模式: 精确取景; 开始拖动即退出
     this._fineT = null;          // 补清晰帧的定时器
     this._buildDom();
     this._bind();
@@ -513,6 +514,7 @@
     let px = 0, py = 0, pan = false;
     cv.addEventListener('pointerdown', e => {
       self.dragging = true; self._moved = 0;
+      self._fitPreset = false;    // 开始自由旋转: 回到基准比例(不再用预设的取景)
       px = e.clientX; py = e.clientY;
       pan = e.shiftKey || e.button === 2 || e.button === 1;
       try { cv.setPointerCapture(e.pointerId); } catch (err) { /* 合成事件可能无有效指针 */ }
@@ -575,6 +577,7 @@ cv.addEventListener('pointerleave', () => { self.hover = -1; self._hideTip(); })
     this.C = C || null;
     this._scene = null;
     this._fitDirty = true;
+    this._fitPreset = false;
     if (this.cur >= this.containers.length) this.cur = 0;
     this.selId = -1;
     this.resetView(true);
@@ -587,6 +590,7 @@ cv.addEventListener('pointerleave', () => { self.hover = -1; self._hideTip(); })
     this.selId = -1;
     this._scene = null;
     this._fitDirty = true;
+    this._fitPreset = false;
     this.resetView(true);
     this._syncTabs();
     this.render(false);
@@ -604,6 +608,7 @@ cv.addEventListener('pointerleave', () => { self.hover = -1; self._hideTip(); })
     this.cam = new Camera();
     if (this.C) { this.cam.tx = this.C.L / 2; this.cam.ty = this.C.W / 2; this.cam.tz = this.C.H / 2; }
     this._fitDirty = true;
+    this._fitPreset = false;
     if (!silent) this.render(false);
   };
   View3D.prototype.setView = function (kind) {
@@ -613,7 +618,7 @@ cv.addEventListener('pointerleave', () => { self.hover = -1; self._hideTip(); })
     else if (kind === 'front') { c.az = 0; c.el = 0.02; }
     else if (kind === 'side') { c.az = Math.PI / 2; c.el = 0.02; }
     c.panX = 0; c.panY = 0;
-    this._fitDirty = true;        // 预设视角要重新取景(否则侧视/俯视可能出画)
+    this._fitPreset = true;       // 预设视角按该朝向精确取景(模型正好装满画面)
     this.render(false);
   };
 
@@ -621,7 +626,11 @@ cv.addEventListener('pointerleave', () => { self.hover = -1; self._hideTip(); })
   View3D.prototype._renderSoon = function () {
     const self = this;
     if (this._fineT) clearTimeout(this._fineT);
-    this._fineT = setTimeout(() => { self._fineT = null; self.render(false); }, 160);
+    this._fineT = setTimeout(() => {
+      self._fineT = null;
+      if (!self.dragging) self.render(false);      // 还在拖动就别补清晰帧(免得卡)
+      else self._renderSoon();                     // 拖动结束后再补
+    }, 160);
   };
 
   View3D.prototype.scene = function () {
@@ -720,7 +729,9 @@ cv.addEventListener('pointerleave', () => { self.hover = -1; self._hideTip(); })
       this._fitRef = req;
       this._fitDirty = false;
     }
-    cam.fitDist = Math.max(this._fitRef, req);
+    // 预设视角: 精确取景(模型正好装满画面); 自由旋转: 锁定基准距离, 只在装不下时拉远。
+    // 一旦开始拖动就退出预设模式, 回到基准比例(否则俯视后再拖动, 模型会一直缩得很小)。
+    cam.fitDist = this._fitPreset ? req : Math.max(this._fitRef, req);
   };
 
   /* 叠加层: 序号圈号 / 选中高亮 / 柜门端标记 —— 画在像素缓冲之上 */
