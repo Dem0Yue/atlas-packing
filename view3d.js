@@ -175,7 +175,10 @@
   }
 
   /* --------------------------- 相机与投影参数 --------------------------- */
-  function frameParams(scene, cam, W, H, panScale) {
+  /* unit: 1 个 CSS 像素对应多少个「投影像素」(设备像素比 × 超采样倍数)。
+     相机平移量 cam.panX/panY 始终以 CSS 像素为单位, 投影时再乘 unit ——
+     这样手机高分屏上画面按设备像素渲染而不糊, 而交互与取景仍按 CSS 像素思考。 */
+  function frameParams(scene, cam, W, H, unit) {
     const b = cam.basis();
     // 目标点: 构造函数把 tx/ty/tz 初始化为 0 表示「未设置」, 故用 || 回落柜中心。
     // 别改成「有值就用」: 0 是哨兵值, 那样未设置的相机就会盯着柜角而不是柜中心(自测 3 会挂)。
@@ -184,9 +187,71 @@
     const dist = base / (cam.zoom > 0 ? cam.zoom : 1);
     const eye = v3(target.x - b.f.x * dist, target.y - b.f.y * dist, target.z - b.f.z * dist);
     const focal = (H / 2) / Math.tan(cam.fov / 2);
-    const ps = panScale || 1;                     // 超采样时平移量按倍数放大
+    const ps = unit || 1;                       // 平移量换算到投影像素
     const cx = W / 2 + cam.panX * ps, cy = H / 2 + cam.panY * ps;
     return { b: b, target: target, dist: dist, eye: eye, focal: focal, cx: cx, cy: cy };
+  }
+  /* --------------------- 双指捏合(触屏缩放 + 平移) ---------------------
+     锚点法: 捏合开始时, 记下「两指中点」压住的那个世界点(用射线求交取真实深度),
+     之后每一帧都解一次平移量, 让这个世界点始终投影在当前两指中点上。
+     缩放会改变相机距离, 透视下「屏幕位移 ↔ 世界位移」不是线性的, 所以必须按深度解:
+       屏幕 x = 画面中心 + panX + focal·(P-target)·r / ((P-target)·f + dist)
+     平移量 panX/panY 始终是 CSS 像素, 渲染时再乘单位换算到设备像素。 */
+  function pinchAnchor(scene, cam, cssW, cssH, mx, my) {
+    const base = cam.fitDist > 0 ? cam.fitDist : scene.radius * 2.55;
+    const zoom0 = cam.zoom > 0 ? cam.zoom : 1;
+    const dist0 = base / zoom0;
+    const P = frameParams(scene, cam, cssW, cssH);
+    const focal = (cssH / 2) / Math.tan(cam.fov / 2);
+    let c = 0, pr = 0, pu = 0;
+    const t = rayDepth(scene, cam, cssW, cssH, mx, my);
+    if (t != null) {
+      const sx = (mx - P.cx) / P.focal, sy = -((my) - P.cy) / P.focal;
+      const d = v3(P.b.f.x + P.b.r.x * sx + P.b.u.x * sy,
+                   P.b.f.y + P.b.r.y * sx + P.b.u.y * sy,
+                   P.b.f.z + P.b.r.z * sx + P.b.u.z * sy);
+      const qx = P.eye.x + d.x * t - P.target.x,
+            qy = P.eye.y + d.y * t - P.target.y,
+            qz = P.eye.z + d.z * t - P.target.z;
+      c  = qx * P.b.f.x + qy * P.b.f.y + qz * P.b.f.z;
+      pr = qx * P.b.r.x + qy * P.b.r.y + qz * P.b.r.z;
+      pu = qx * P.b.u.x + qy * P.b.u.y + qz * P.b.u.z;
+    } else {
+      // 没压到货物: 退化为「过目标点、垂直视线」的平面上的锚点
+      c = 0;
+      pr = (mx - P.cx) * dist0 / focal;
+      pu = -(my - P.cy) * dist0 / focal;
+    }
+    return { base: base, zoom0: zoom0, c: c, pr: pr, pu: pu, focal: focal,
+             cssW: cssW, cssH: cssH };
+  }
+  function pinchSolve(a, mx, my, distNow, d0) {
+    const s = d0 > 0 ? distNow / d0 : 1;
+    const zoom = clamp(a.zoom0 * s, 0.25, 12);
+    const dist = a.base / zoom;
+    const depth = a.c + dist;
+    const k = Math.abs(depth) > 1e-6 ? 1 / depth : 0;
+    return {
+      zoom: zoom,
+      panX: (mx - a.cssW / 2) - a.focal * a.pr * k,
+      panY: (my - a.cssH / 2) + a.focal * a.pu * k
+    };
+  }
+  /* 射线取交: 返回射线命中最近货物件的距离(没命中返回 null) —— 捏合锚点取深度用 */
+  function rayDepth(scene, cam, W, H, px, py) {
+    const P = frameParams(scene, cam, W, H);
+    const sx = (px - P.cx) / P.focal, sy = -((py) - P.cy) / P.focal;
+    const d = v3(P.b.f.x + P.b.r.x * sx + P.b.u.x * sy,
+                 P.b.f.y + P.b.r.y * sx + P.b.u.y * sy,
+                 P.b.f.z + P.b.r.z * sx + P.b.u.z * sy);
+    let best = null;
+    for (const b of scene.boxes) {
+      if (b.kind !== 'item') continue;
+      if (insideBox(P.eye, b)) continue;
+      const t = rayBox(P.eye, d, b);
+      if (t != null && (best == null || t < best)) best = t;
+    }
+    return best;
   }
   function projectPoint(p, P) {
     const v = sub(p, P.eye);
@@ -235,7 +300,7 @@
     color.fill(bg);
     depth.fill(Infinity);
     ids.fill(-1);
-    const P = frameParams(scene, cam, RW, RH, ssaa);
+    const P = frameParams(scene, cam, RW, RH, ssaa * (opts.dpr > 0 ? opts.dpr : 1));
     const showFrame = opts.showFrame !== false;
     const boxes = [];
     for (const b of scene.boxes) if (showFrame || b.kind !== 'frame') boxes.push(b);
@@ -396,8 +461,8 @@
   }
   /* ------------------------------ 拾取 ------------------------------ */
   /* 与光栅化无关的独立实现(射线-AABB), 用来做拾取与遮挡校验 */
-  function rayPick(scene, cam, W, H, px, py) {
-    const P = frameParams(scene, cam, W, H);
+  function rayPick(scene, cam, W, H, px, py, unit) {
+    const P = frameParams(scene, cam, W, H, unit);
     const sx = (px - P.cx) / P.focal, sy = -((py) - P.cy) / P.focal;
     const d = v3(P.b.f.x + P.b.r.x * sx + P.b.u.x * sy,
                  P.b.f.y + P.b.r.y * sx + P.b.u.y * sy,
@@ -457,6 +522,9 @@
     this._fitRef = null;         // 取景基准距离(自由旋转期间锁定, 模型不会忽大忽小)
     this._fitPreset = false;     // 预设视角模式: 精确取景; 开始拖动即退出
     this._fineT = null;          // 补清晰帧的定时器
+    this._ptrs = new Map();      // pointerId -> {x,y}: 多点触控状态
+    this._dpr = 1;               // 设备像素比
+    this._cssW = 0; this._cssH = 0;   // 画布的 CSS 像素尺寸
     this._buildDom();
     this._bind();
     this._watchResize();
@@ -481,7 +549,7 @@
     this.root.className = 'v3d sec noprint';
     this.root.innerHTML =
       '<div class="v3d-head"><b>三维装载视图</b>' +
-      '<span class="hint">左键拖动旋转 · 滚轮缩放 · Shift+拖动平移 · 点击看件信息 · 双击复位</span></div>' +
+      '<span class="hint">拖动旋转 · 滚轮/双指捏合缩放 · 双指拖动平移 · 点击看件信息 · 双击复位</span></div>' +
       '<div class="v3d-bar">' +
       '<div class="v3d-tabs"></div><span class="spacer" style="flex:1"></span>' +
       '<select class="v3d-sel" title="着色方式">' +
@@ -512,17 +580,57 @@
   View3D.prototype._bind = function () {
     const cv = this.canvas, self = this;
     let px = 0, py = 0, pan = false;
+    const ptrs = new Map();      // pointerId -> {x, y}  屏幕坐标(px)
+    let pinch = null;            // 双指捏合状态 {d0, anchor}
+    let pinched = false;         // 本次手势是否发生过双指(用于抑制误点击)
+    const startPinch = () => {
+      const r = cv.getBoundingClientRect();
+      const it = [...ptrs.values()];
+      const a = it[0], b = it[1];
+      const d0 = Math.hypot(a.x - b.x, a.y - b.y);
+      const mx = (a.x + b.x) / 2 - r.left, my = (a.y + b.y) / 2 - r.top;
+      pinch = {
+        d0: d0 > 1 ? d0 : 1,
+        anchor: pinchAnchor(self.scene(), self.cam, r.width, r.height, mx, my)
+      };
+    };
     cv.addEventListener('pointerdown', e => {
-      self.dragging = true; self._moved = 0;
-      self._fitPreset = false;    // 开始自由旋转: 回到基准比例(不再用预设的取景)
-      px = e.clientX; py = e.clientY;
-      pan = e.shiftKey || e.button === 2 || e.button === 1;
+      ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
       try { cv.setPointerCapture(e.pointerId); } catch (err) { /* 合成事件可能无有效指针 */ }
+      if (ptrs.size === 1) {
+        self.dragging = true; self._moved = 0; pinched = false;
+        self._fitPreset = false;    // 开始自由旋转: 回到基准比例(不再用预设的取景)
+        px = e.clientX; py = e.clientY;
+        pan = e.shiftKey || e.button === 2 || e.button === 1;
+      } else if (ptrs.size === 2) {
+        // 第二根手指落下 -> 进入双指捏合(缩放 + 平移)
+        self._fitPreset = false;
+        // 锁定当前取景基准: 退出预设取景时若基准变了, 画面会突然缩放一下
+        if (self.cam.fitDist > 0) self._fitRef = self.cam.fitDist;
+        pinched = true;
+        // 双指期间仍标记为「交互中」: 不画序号圈、不补 2× 清晰帧(手机上更跟手)
+        self.dragging = true;
+        startPinch();
+      }
     });
     cv.addEventListener('pointermove', e => {
+      const rec = ptrs.get(e.pointerId);
+      if (rec) { rec.x = e.clientX; rec.y = e.clientY; }
       const r = cv.getBoundingClientRect();
       const mx = e.clientX - r.left, my = e.clientY - r.top;
-      if (self.dragging) {
+      if (pinch && ptrs.size >= 2) {
+        // 双指: 手指间距比 -> 缩放; 中点位移 -> 平移; 锚点始终跟住中点
+        const it = [...ptrs.values()];
+        const a = it[0], b = it[1];
+        const d = Math.hypot(a.x - b.x, a.y - b.y);
+        const cmx = (a.x + b.x) / 2 - r.left, cmy = (a.y + b.y) / 2 - r.top;
+        const sol = pinchSolve(pinch.anchor, cmx, cmy, d, pinch.d0);
+        self.cam.zoom = sol.zoom;
+        self.cam.panX = sol.panX; self.cam.panY = sol.panY;
+        self.render(true); self._renderSoon();
+        return;
+      }
+      if (self.dragging && ptrs.size === 1) {
         const dx = e.clientX - px, dy = e.clientY - py;
         px = e.clientX; py = e.clientY;
         self._moved += Math.abs(dx) + Math.abs(dy);
@@ -533,14 +641,31 @@
           self.cam.el = clamp(self.cam.el + dy * 0.006, -1.45, 1.45);
         }
         self.render(true); self._renderSoon();
-      } else {
+      } else if (!self.dragging) {
         self._hoverAt(mx, my);
       }
     });
     const end = e => {
+      const hadPinch = !!pinch;
+      ptrs.delete(e.pointerId);
+      if (hadPinch) {
+        // 双指手势结束: 不能当成「点击选中」, 也不能让剩下的手指突然跳一下
+        pinch = null;
+        if (ptrs.size >= 2) { startPinch(); }
+        else if (ptrs.size === 1) {
+          const only = [...ptrs.values()][0];
+          px = only.x; py = only.y;      // 重新锚定, 避免视角跳变
+          pan = false;
+          self.dragging = true;
+        } else {
+          self.dragging = false;
+        }
+        self.render(true); self._renderSoon();
+        return;
+      }
       if (!self.dragging) return;
       self.dragging = false;
-      if (self._moved < 4) {
+      if (!pinched && self._moved < 4) {
         const r = cv.getBoundingClientRect();
         self._clickAt(e.clientX - r.left, e.clientY - r.top);
       }
@@ -548,7 +673,10 @@
     };
     cv.addEventListener('pointerup', end);
     // 取消(系统手势打断等)不是点击: 旧版与 pointerup 共用一个处理函数, 会误选中一件
-    cv.addEventListener('pointercancel', () => { self.dragging = false; self.render(true); self._renderSoon(); });
+    cv.addEventListener('pointercancel', e => {
+      ptrs.delete(e.pointerId); pinch = null;
+      self.dragging = false; self.render(true); self._renderSoon();
+    });
     // 悬停只在 DOM 提示框里显示, 画布上不画高亮 -> 不必重绘(旧版每次鼠标移动都重画一遍, 很费)
 cv.addEventListener('pointerleave', () => { self.hover = -1; self._hideTip(); });
     cv.addEventListener('wheel', e => {
@@ -662,14 +790,24 @@ cv.addEventListener('pointerleave', () => { self.hover = -1; self._hideTip(); })
     // 面板还隐藏着(display:none)时拿不到尺寸: 绝不能按兜底值 240×180 去改画布,
     // 否则面板显示后会把一张小图拉伸得糊成一片 —— 而「显示」本身不会触发 resize 事件。
     if (!(rect.width > 0 && rect.height > 0)) return;
-    const W = Math.max(240, Math.round(rect.width));
-    const H = Math.max(180, Math.round(rect.height));
+    /* 手机高分屏(dpr 2~3)上, 若画布只按 CSS 像素出图, 浏览器会把小图放大 -> 糊成一片。
+       故按设备像素出图(dpr 上限 2, 再高纯属浪费); 但取景/拾取/平移一律用 CSS 像素,
+       这样同一套逻辑在电脑与手机上口径完全一致。 */
+    const cssW = Math.max(240, Math.round(rect.width));
+    const cssH = Math.max(180, Math.round(rect.height));
+    let dpr = Math.min(2, Math.max(1, (typeof window !== 'undefined' && window.devicePixelRatio) || 1));
+    // 设备像素总数封顶 120 万: 高分屏大画布再翻倍会明显拖慢拖动(纯软件光栅)
+    const MAX_DEV_PX = 1200000;
+    if (cssW * cssH * dpr * dpr > MAX_DEV_PX) dpr = Math.max(1, Math.sqrt(MAX_DEV_PX / (cssW * cssH)));
+    const W = Math.round(cssW * dpr), H = Math.round(cssH * dpr);
     if (cv.width !== W || cv.height !== H) {
       cv.width = W; cv.height = H; this._img = null; this._fitDirty = true;
     }
+    this._cssW = cssW; this._cssH = cssH; this._dpr = dpr;
     const scene = this.scene();
-    this._fit(scene, W, H);
-    const res = rasterize(scene, this.cam, W, H, { showFrame: this.showFrame, ssaa: fast ? 1 : 2 });
+    this._fit(scene, cssW, cssH);        // 取景按 CSS 像素(与分辨率无关)
+    const ssaa = fast ? 1 : (dpr > 1.2 ? 1 : 2);   // 高分屏已有足够像素, 不再叠加超采样
+    const res = rasterize(scene, this.cam, W, H, { showFrame: this.showFrame, ssaa: ssaa, dpr: dpr });
     if (!this._img) this._img = this.ctx.createImageData(W, H);
     new Uint32Array(this._img.data.buffer).set(res.color);
     this.ctx.putImageData(this._img, 0, 0);
@@ -736,11 +874,12 @@ cv.addEventListener('pointerleave', () => { self.hover = -1; self._hideTip(); })
 
   /* 叠加层: 序号圈号 / 选中高亮 / 柜门端标记 —— 画在像素缓冲之上 */
   View3D.prototype._overlay = function (scene, res, W, H) {
-    const ctx = this.ctx, P = frameParams(scene, this.cam, W, H);
+    const dpr = this._dpr || 1;
+    const ctx = this.ctx, P = frameParams(scene, this.cam, W, H, dpr);
     const occ = {};
     const items = scene.boxes.filter(b => b.kind === 'item');
     if (this.showSeq && !this.dragging) {
-      ctx.font = '600 11px "Microsoft YaHei",sans-serif';
+      ctx.font = '600 ' + (11 * dpr).toFixed(1) + 'px "Microsoft YaHei",sans-serif';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       for (const b of items) {
         if (!b.seq) continue;
@@ -748,17 +887,17 @@ cv.addEventListener('pointerleave', () => { self.hover = -1; self._hideTip(); })
         const p = projectPoint(wp, P);
         if (!p) continue;
         const px = Math.round(p.x), py = Math.round(p.y);
-        if (px < 8 || py < 8 || px >= W - 8 || py >= H - 8) continue;
+        if (px < 8 * dpr || py < 8 * dpr || px >= W - 8 * dpr || py >= H - 8 * dpr) continue;
         if (res.ids[py * W + px] !== b.id) continue;      // 被别的件挡住就不标
         const key = (px >> 3) + '_' + (py >> 3);
         if (occ[key]) continue;                          // 粗粒度去重, 避免糊成一片
         occ[key] = 1;
         ctx.beginPath();
-        ctx.arc(px, py, 8.5, 0, Math.PI * 2);
+        ctx.arc(px, py, 8.5 * dpr, 0, Math.PI * 2);
         ctx.fillStyle = '#ffffff'; ctx.fill();
-        ctx.lineWidth = 1.2; ctx.strokeStyle = '#22262a'; ctx.stroke();
+        ctx.lineWidth = 1.2 * dpr; ctx.strokeStyle = '#22262a'; ctx.stroke();
         ctx.fillStyle = '#22262a';
-        ctx.fillText(String(b.seq), px, py + 0.5);
+        ctx.fillText(String(b.seq), px, py + 0.5 * dpr);
       }
     }
     // 选中件: 顶面轮廓 + 高亮
@@ -773,7 +912,7 @@ cv.addEventListener('pointerleave', () => { self.hover = -1; self._hideTip(); })
         ctx.moveTo(cs[0].x, cs[0].y);
         for (let i = 1; i < 4; i++) ctx.lineTo(cs[i].x, cs[i].y);
         ctx.closePath();
-        ctx.lineWidth = 2; ctx.strokeStyle = '#b4551f'; ctx.stroke();
+        ctx.lineWidth = 2 * dpr; ctx.strokeStyle = '#b4551f'; ctx.stroke();
       }
     }
     // 柜门端标记
@@ -781,9 +920,9 @@ cv.addEventListener('pointerleave', () => { self.hover = -1; self._hideTip(); })
       const wp = v3(-this.C.L * 0.045, this.C.W / 2, this.C.H * 0.42);
       const p = projectPoint(wp, P);
       if (p && p.x > 0 && p.x < W && p.y > 0 && p.y < H) {
-        ctx.font = '600 11px "Microsoft YaHei",sans-serif';
+        ctx.font = '600 ' + (11 * dpr).toFixed(1) + 'px "Microsoft YaHei",sans-serif';
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(246,246,243,.9)';
+        ctx.lineWidth = 3 * dpr; ctx.strokeStyle = 'rgba(246,246,243,.9)';
         ctx.strokeText('柜门端', p.x, p.y);
         ctx.fillStyle = '#b4551f';
         ctx.fillText('柜门端', p.x, p.y);
@@ -810,7 +949,8 @@ cv.addEventListener('pointerleave', () => { self.hover = -1; self._hideTip(); })
   View3D.prototype._hoverAt = function (mx, my) {
     if (!this.C || !this.containers.length) return;
     const scene = this.scene();
-    const W = this.canvas.width, H = this.canvas.height;
+    // 拾取一律在 CSS 像素空间进行(与渲染分辨率无关, 手机与电脑口径一致)
+    const W = this._cssW || this.canvas.width, H = this._cssH || this.canvas.height;
     const id = rayPick(scene, this.cam, W, H, mx, my);
     if (id !== this.hover) this.hover = id;      // 悬停不改画面, 不必重绘
     if (id < 0) { this._hideTip(); return; }
@@ -833,7 +973,7 @@ cv.addEventListener('pointerleave', () => { self.hover = -1; self._hideTip(); })
   View3D.prototype._clickAt = function (mx, my) {
     if (!this.C || !this.containers.length) return;
     const scene = this.scene();
-    const id = rayPick(scene, this.cam, this.canvas.width, this.canvas.height, mx, my);
+    const id = rayPick(scene, this.cam, this._cssW || this.canvas.width, this._cssH || this.canvas.height, mx, my);
     this.selId = id;
     this.render(true); this._renderSoon();
   };
@@ -847,5 +987,6 @@ cv.addEventListener('pointerleave', () => { self.hover = -1; self._hideTip(); })
   return { Camera: Camera, View3D: View3D, buildScene: buildScene, rasterize: rasterize,
            rayPick: rayPick, projectPoint: projectPoint, frameParams: frameParams,
            baseColorOf: baseColorOf, shadeColor: shadeColor, u32: u32, esc: esc,
-           downsample: downsample };
+           downsample: downsample, pinchAnchor: pinchAnchor, pinchSolve: pinchSolve,
+           rayDepth: rayDepth };
 });
