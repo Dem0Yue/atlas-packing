@@ -908,7 +908,7 @@
       svg.removeAttribute('width'); svg.removeAttribute('height');
       svg.style.width = '420mm'; svg.style.height = '297mm';
     }
-    state.lb = { scale: 1, x: 0, y: 0, drag: null };
+    state.lb = { scale: 1, x: 0, y: 0, drag: null, moved: false, pinched: false };
     $('lightbox').classList.add('show');   // 先显示再测量, 否则量不到尺寸
     fitLightbox();
   }
@@ -1198,6 +1198,14 @@
     })();
     $('lbClose').addEventListener('click', closeLightbox);
     $('lightbox').addEventListener('click', e => { if (e.target === $('lightbox')) closeLightbox(); });
+    // 「点空白关闭」: 空白区其实属于 #lbBody (它铺满整屏), 点击落在 #lightbox 身上
+    // 永远不会触发 —— 必须单独判断 lbBody 且排除拖动/捏合后的误触。
+    $('lbBody').addEventListener('click', e => {
+      if (e.target !== $('lbBody')) return;      // 点在图纸上不关
+      if (state.lb.moved) return;                 // 刚拖过图不关(那是平移)
+      if (state.lb.pinched) return;               // 刚捏合过不关
+      closeLightbox();
+    });
     $('lbZoomIn').addEventListener('click', () => zoomLightbox(1.25));
     $('lbZoomOut').addEventListener('click', () => zoomLightbox(1 / 1.25));
     $('lbFit').addEventListener('click', fitLightbox);
@@ -1231,6 +1239,7 @@
     const lbPts = new Map();      // pointerId -> {x, y}
     let lbPinch = null;           // {d0, mx0, my0}
     $('lbBody').addEventListener('pointerdown', e => {
+      state.lb.moved = false; state.lb.pinched = false;   // 每次新手势重置"是否动过"
       if (e.pointerType === 'mouse') return;   // 鼠标交给下面那套
       lbPts.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (lbPts.size === 2) {
@@ -1246,6 +1255,7 @@
           iy: (my - box.top - state.lb.y) / state.lb.scale
         };
         state.lb.drag = null;
+        state.lb.pinched = true;      // 捏合过 -> 抬手后的那次点击不算"点空白"
       } else if (lbPts.size === 1) {
         state.lb.drag = { x: e.clientX, y: e.clientY, ox: state.lb.x, oy: state.lb.y };
       }
@@ -1276,6 +1286,7 @@
       if (!dr) return;
       state.lb.x = dr.ox + (e.clientX - dr.x);
       state.lb.y = dr.oy + (e.clientY - dr.y);
+      state.lb.moved = true;          // 平移过 -> 抬手后的那次点击不算"点空白"
       applyLb();
       e.preventDefault();
     });
@@ -1294,6 +1305,7 @@
     $('lbBody').addEventListener('pointercancel', lbEnd);
     $('lbInner').addEventListener('mousedown', e => {
       state.lb.drag = { x: e.clientX, y: e.clientY, ox: state.lb.x, oy: state.lb.y };
+      state.lb.moved = false; state.lb.pinched = false;
       e.preventDefault();
     });
     window.addEventListener('mousemove', e => {
