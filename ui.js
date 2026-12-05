@@ -1158,6 +1158,11 @@
     });
 
     // 灯箱
+    // 触屏设备把提示文案换成手势说法(滚轮/Esc 在手机上没有对应操作)
+    if (navigator.maxTouchPoints > 0 || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches)) {
+      const h = $('lbHint');
+      if (h) h.textContent = '双指捏合缩放 · 单指拖动平移 · 点空白关闭';
+    }
     $('lbClose').addEventListener('click', closeLightbox);
     $('lightbox').addEventListener('click', e => { if (e.target === $('lightbox')) closeLightbox(); });
     $('lbZoomIn').addEventListener('click', () => zoomLightbox(1.25));
@@ -1197,9 +1202,15 @@
       lbPts.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (lbPts.size === 2) {
         const it = [...lbPts.values()];
+        const box = $('lbBody').getBoundingClientRect();
+        const mx = (it[0].x + it[1].x) / 2, my = (it[0].y + it[1].y) / 2;
+        // 锚点 = 捏合开始时两指中点压住的那个图像点(未缩放空间坐标),
+        // 之后每帧按 d/d0 反解平移, 让它始终投影在当前两指中点上。
         lbPinch = {
           d0: Math.max(1, Math.hypot(it[0].x - it[1].x, it[0].y - it[1].y)),
-          mx0: (it[0].x + it[1].x) / 2, my0: (it[0].y + it[1].y) / 2
+          s0: state.lb.scale,
+          ix: (mx - box.left - state.lb.x) / state.lb.scale,
+          iy: (my - box.top - state.lb.y) / state.lb.scale
         };
         state.lb.drag = null;
       } else if (lbPts.size === 1) {
@@ -1218,12 +1229,12 @@
         const it = [...lbPts.values()];
         const d = Math.hypot(it[0].x - it[1].x, it[0].y - it[1].y);
         const mx = (it[0].x + it[1].x) / 2, my = (it[0].y + it[1].y) / 2;
-        const f = d / lbPinch.d0;
-        zoomLightbox(f, { x: mx - box.left, y: my - box.top });
-        // 缩放后把中点位移补上, 让画面跟手
-        state.lb.x += mx - lbPinch.mx0;
-        state.lb.y += my - lbPinch.my0;
-        lbPinch.d0 = d; lbPinch.mx0 = mx; lbPinch.my0 = my;
+        // 以「捏合开始时的锚点图像点」为准反解: 缩放比取绝对值 d/d0,
+        // 平移量让锚点图像点始终落在当前两指中点, 不会缩着缩着跑掉。
+        const ns = Math.min(8, Math.max(0.15, lbPinch.s0 * (d / lbPinch.d0)));
+        state.lb.scale = ns;
+        state.lb.x = (mx - box.left) - lbPinch.ix * ns;
+        state.lb.y = (my - box.top) - lbPinch.iy * ns;
         applyLb();
         e.preventDefault();
         return;
