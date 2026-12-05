@@ -412,6 +412,8 @@
         state.svgs = [];
         state.dt = performance.now() - t0;
         renderResult(C, cons, res);
+        // 窄屏: 结果在参数区下方很远, 算完主动滚过去 (宽屏布局并列, 不滚)
+        if (window.__atlasScrollToResult) setTimeout(window.__atlasScrollToResult, 120);
       } catch (e) {
         toast('计算失败：' + escHtml(e.message || e), 'bad');
         $('cards').innerHTML = ''; $('sheets').innerHTML = '';
@@ -519,7 +521,14 @@
     const volRatio = v / ((sol.containers.length * C.L * C.W * C.H) / 1e9);   // v 为 m³
 
     // 成功提示不再重复摘要卡片上的数字 —— 数字看卡片即可, 横幅只说一句
-    $('msg').innerHTML = `<div class="msg ok">✓ 已生成方案</div>`;
+    // 窄屏额外给一条「回到参数」的路: 结果区在参数区下方几千像素处, 没有返回路就回不去
+    $('msg').innerHTML = `<div class="msg ok">✓ 已生成方案</div>` +
+      `<div class="backtop noprint"><button class="btn" id="btnBackTop" type="button">↑ 回到参数区</button></div>`;
+    const bt = $('btnBackTop');
+    if (bt) bt.addEventListener('click', () => {
+      const s = document.querySelector('.side');
+      if (s && s.scrollIntoView) s.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
 
     // 被丢弃的录入行: 必须在结果区显式列出 —— 少了货却全绿是最贵的错
     const rej = res.rejected || [];
@@ -1164,6 +1173,29 @@
       const h = $('lbHint');
       if (h) h.textContent = '双指捏合缩放 · 单指拖动平移 · 点空白关闭';
     }
+    // 触屏没有 Ctrl+Enter / Esc, 侧栏快捷键提示要换成触屏说法
+    (function () {
+      const kh = $('kbdHint');
+      if (!kh) return;
+      const touch = navigator.maxTouchPoints > 0 || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+      // 触屏(含带触摸屏的笔记本)两种说法都留着, 别把键盘快捷键提示藏掉
+      if (touch) kh.textContent = '点「计算装箱方案」或按 Ctrl+Enter 计算；大图双指缩放，点空白关闭。';
+      else kh.textContent = 'Ctrl+Enter 计算；Esc 关闭大图。';
+    })();
+
+    // 窄屏工具条横向滚动, 提示语必须短, 否则一屏只剩提示
+    (function () {
+      const h = $('lbHint');
+      if (!h) return;
+      const mq = window.matchMedia('(max-width:600px)');
+      const set = () => {
+        if (!mq.matches) return;
+        if (!h.dataset.wide) h.dataset.wide = h.textContent;
+        h.textContent = '双指缩放 · 单指平移';
+      };
+      set();
+      if (mq.addEventListener) mq.addEventListener('change', set);
+    })();
     $('lbClose').addEventListener('click', closeLightbox);
     $('lightbox').addEventListener('click', e => { if (e.target === $('lightbox')) closeLightbox(); });
     $('lbZoomIn').addEventListener('click', () => zoomLightbox(1.25));
@@ -1278,6 +1310,74 @@
       document.body.classList.toggle('folded');
       $('btnFold').textContent = document.body.classList.contains('folded') ? '展开参数' : '收起参数';
     });
+
+    /* ---------- 窄屏: 参数分组折叠 + 结果可达 ----------
+       手机上侧栏参数原本占满整屏, 算完的结果被推到几千像素之外, 用户根本看不到。
+       这里做两件事:
+         1) 每个参数分组 (legend) 可点折叠, 窄屏默认全部折叠, 侧栏高度大幅下降;
+         2) 算完后把结果区滚进视野, 并在结果区顶部给一条「回到参数」的返回路。 */
+    (function () {
+      const groups = Array.from(document.querySelectorAll('.side fieldset'));
+      const NARROW = '(max-width:1080px)';
+      const KEY = 'atlas_group_state_v1';
+      const isNarrow = () => window.matchMedia(NARROW).matches;
+      let saved = null;
+      try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { saved = null; }
+
+      groups.forEach((fs, i) => {
+        const lg = fs.querySelector('legend');
+        if (!lg) return;
+        lg.setAttribute('tabindex', '0');
+        lg.setAttribute('role', 'button');
+        const key = fs.querySelector('legend').textContent.trim();
+        const toggle = () => {
+          const on = fs.classList.toggle('fs-collapsed');
+          lg.setAttribute('aria-expanded', on ? 'false' : 'true');
+          // 同步更新内存快照: 否则 resize 时 applyLayout 会拿旧快照把用户刚折叠的分组重新展开
+          const st = saved || (saved = {});
+          groups.forEach(g => { st[g.querySelector('legend').textContent.trim()] = g.classList.contains('fs-collapsed'); });
+          try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {}
+        };
+        lg.addEventListener('click', toggle);
+        lg.addEventListener('keydown', e => {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); }
+        });
+        lg.setAttribute('aria-expanded', 'true');
+      });
+
+      // 应用状态: 有记忆用记忆; 窄屏首次访问默认折叠(除第一个外全部收起), 宽屏全部展开
+      let inited = false;
+      function applyLayout(force) {
+        const narrow = isNarrow();
+        groups.forEach((fs, i) => {
+          const lg = fs.querySelector('legend');
+          const key = lg.textContent.trim();
+          let collapsed;
+          if (!narrow) collapsed = false;              // 宽屏侧栏与结果并列, 分组始终展开
+          else if (inited && !force) collapsed = fs.classList.contains('fs-collapsed');  // 缩放时保持用户当前状态
+          else if (saved && typeof saved[key] === 'boolean') collapsed = saved[key];
+          else collapsed = i > 0;
+          fs.classList.toggle('fs-collapsed', !!collapsed);
+          lg.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+        });
+        inited = true;
+      }
+      applyLayout(true);
+      window.addEventListener('resize', () => { clearTimeout(applyLayout._t); applyLayout._t = setTimeout(() => applyLayout(false), 180); });
+
+      // 算完后把结果区滚进视野 (窄屏)。
+      // 用 scrollIntoView + CSS scroll-margin-top (避开 sticky header), 且落点修正两次:
+      // 结果区下方还有三维/图纸陆续渲染, 页面高度会再变一次, 只滚一次会偏出目标行。
+      window.__atlasScrollToResult = function () {
+        if (!isNarrow()) return;
+        const t = $('msg') || $('cards');
+        if (!t) return;
+        const go = () => { try { t.scrollIntoView({ behavior: 'auto', block: 'start' }); } catch (e) {} };
+        go();
+        setTimeout(go, 260);
+        setTimeout(go, 700);
+      };
+    })();
 
     window.addEventListener('beforeunload', saveState);
 
