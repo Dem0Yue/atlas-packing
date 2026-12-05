@@ -330,6 +330,16 @@ console.log('-- 13) 旋转时不再忽大忽小(不再莫名缩放) --');
   V.View3D.prototype._fit.call(host, scene, 900, 430);
   const dTop = V.frameParams(scene, cam, 900, 430).dist;
   ok('俯视(仰角大变)会拉远以装下整柜', dTop > d0 * 1.05, '俯视距离=' + dTop.toFixed(1));
+  // 预设视角: 精确取景; 一旦开始拖动回到基准比例(模型不会一直缩得很小)
+  host._fitPreset = true;
+  cam.el = 0.40; cam.az = Math.PI / 2;
+  V.View3D.prototype._fit.call(host, scene, 900, 430);
+  const dPreset = V.frameParams(scene, cam, 900, 430).dist;
+  ok('预设视角按该朝向精确取景', dPreset < d0, '预设距离=' + dPreset.toFixed(1) + ' 基准=' + d0.toFixed(1));
+  host._fitPreset = false;
+  V.View3D.prototype._fit.call(host, scene, 900, 430);
+  const dFree = V.frameParams(scene, cam, 900, 430).dist;
+  ok('开始拖动后回到基准比例', Math.abs(dFree - d0) / d0 < 0.02, '自由距离=' + dFree.toFixed(1));
 }
 
 console.log('-- 14) 超采样: 降采样平均正确 + 渲染耗时可接受 --');
