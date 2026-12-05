@@ -558,6 +558,7 @@
             <tr><td>${V.top}</td><td>${m.maxTop.toFixed(0)} / ${C.H} mm</td><td>木箱堆高</td><td>${m.woodMax > 0 ? m.woodMax.toFixed(0) + ' / ' + cons.woodStackMax + ' mm' : '无叠放'}</td></tr>
             <tr><td>横向重心偏中线</td><td colspan="3" class="${Math.abs(m.cogOffset) > 300 ? 'bad' : 'ok'}">${m.cogOffset.toFixed(0)} mm</td></tr>
             <tr><td>纵向重心偏中线</td><td colspan="3" class="${m.cogXOk ? 'ok' : 'bad'}">${m.cogXOffset.toFixed(0)} mm（容差 ±${m.cogBand.toFixed(0)} mm）${m.cogXOk ? ' ✓' : ' ✗'}</td></tr>
+            ${(C.type === 'flatbed' && m.long) ? `<tr><td>纵向体积分布</td><td colspan="3">偏态 CV ${m.long.cv.toFixed(2)} · 前段 ${(m.long.front * 100).toFixed(0)}% / 后段 ${(100 - m.long.front * 100).toFixed(0)}% · 等效堆高 ${(m.long.minH / 1000).toFixed(2)}~${(m.long.maxH / 1000).toFixed(2)} m（${m.long.K} 段）</td></tr>` : ''}
           </tbody></table></div>`;
       }).join('') + `</div></div>`;
 
