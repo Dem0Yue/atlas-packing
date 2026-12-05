@@ -1313,6 +1313,7 @@
       if (!d) return;
       state.lb.x = d.ox + (e.clientX - d.x);
       state.lb.y = d.oy + (e.clientY - d.y);
+      state.lb.moved = true;   // 鼠标拖过图 -> 松手后的那次 click 不算"点空白"
       applyLb();
     });
     window.addEventListener('mouseup', () => { state.lb.drag = null; });
