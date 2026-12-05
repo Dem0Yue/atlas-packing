@@ -134,7 +134,14 @@ body.folded .side{width:0; padding:0; overflow:hidden;border-right:none}
   color:var(--faint); text-transform:uppercase;
 }
 
-/* ---------- 参数分组: 蓝色小型大写标签 (官网 #1 CONNECT 那种小标) ---------- */
+/* ---------- 参数分组: 蓝色小型大写标签 (官网 #1 CONNECT 那种小标) ----------
+   分组可折叠: legend 点击切换 fs-collapsed。窄屏(≤900px, 页面上下堆叠)默认全收起,
+   否则参数区把结果推到几千像素之外; 宽屏默认展开。折叠样式放基础层, 各断点一致。 */
+.side fieldset.fs-collapsed > *:not(legend){display:none}
+.side legend{cursor:pointer;position:relative;padding-right:20px;user-select:none}
+.side legend::after{content:'\25BE';position:absolute;right:2px;top:1px;font-size:9px;color:var(--faint)}
+.side fieldset.fs-collapsed legend::after{content:'\25B8'}
+.side legend:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 fieldset{
   border:0; border-top:1px solid var(--hairline); border-radius:0;
   margin:0 14px 16px; padding:12px 2px 0;
@@ -392,15 +399,18 @@ body.pr-tables .printpage.sheetpage{display:none!important}
   .side{width:302px}
   .main{padding:16px 18px 56px}
   .grid{gap:8px 10px}
+  /* 主区变窄后分柜指标卡若仍分 2 列, 每列只剩 320px, 4 列表格必折行 —— 改单列 */
+  .ctabs{grid-template-columns:1fr}
+}
+@media (max-width:900px){
+  /* 分柜指标表: 卡片窄到 4 列放不下时折行错乱 —— 改两列网格, 标签一行、值一行 */
+  .ctab table tr{display:grid;grid-template-columns:auto minmax(0,1fr);gap:1px 10px;align-items:baseline}
+  .ctab table td{padding:3px 0;font-size:11.5px}
+  .ctab table td:nth-child(odd){white-space:normal}
+  .ctab table td[colspan]{grid-column:2;white-space:normal}
+  .ctab table tr + tr td{border-top:1px solid var(--hairline-soft)}
 }
 @media (max-width:1080px){
-  /* 窄屏参数区分组可折叠: 手机上侧栏原本占满整屏, 结果区被推到几千像素之外。
-     legend 是 float 元素, 点击切换 class 折叠其余内容; 打印时强制展开。 */
-  .side fieldset.fs-collapsed > *:not(legend){display:none}
-  .side legend{cursor:pointer;position:relative;padding-right:20px;user-select:none}
-  .side legend::after{content:'\25BE';position:absolute;right:2px;top:1px;font-size:9px;color:var(--faint)}
-  .side fieldset.fs-collapsed legend::after{content:'\25B8'}
-  .side legend:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
   /* 触控目标: 原生 checkbox 只有 13px, 触屏几乎点不准 —— 放大控件并加高整行 */
   .chk,.radio{min-height:30px;gap:9px}
   .chk input,.radio input{width:18px;height:18px}
@@ -482,12 +492,7 @@ body.pr-tables .printpage.sheetpage{display:none!important}
     input[type=text],input[type=number],select{font-size:16px}
     #itemsTable td input,#itemsTable td select{font-size:16px}
   }
-  /* 分柜指标表: 4 列挤在 340px 里会折行错乱 —— 改成两列网格, 标签在上、值在下 */
-  .ctab table tr{display:grid;grid-template-columns:auto minmax(0,1fr);gap:1px 10px;align-items:baseline}
-  .ctab table td{padding:3px 0;font-size:11.5px}
-  .ctab table td:nth-child(odd){white-space:normal}
-  .ctab table td[colspan]{grid-column:2;white-space:normal}
-  .ctab table tr + tr td{border-top:1px solid var(--hairline-soft)}
+  .backtop .btn{min-height:40px;width:100%}
   .cards{grid-template-columns:repeat(auto-fit,minmax(104px,1fr))}
   .card{padding:10px 11px}
   .card .v{font-size:19px}
@@ -6953,7 +6958,9 @@ cv.addEventListener('pointerleave', () => { self.hover = -1; self._hideTip(); })
          2) 算完后把结果区滚进视野, 并在结果区顶部给一条「回到参数」的返回路。 */
     (function () {
       const groups = Array.from(document.querySelectorAll('.side fieldset'));
-      const NARROW = '(max-width:1080px)';
+      // 判定跟"页面是否切成上下堆叠"一致 (900px), 而不是 1080px ——
+      // 901~1200px 是左右分栏, 参数与结果并排, 不该折叠也不该滚动
+      const NARROW = '(max-width:900px)';
       const KEY = 'atlas_group_state_v1';
       const isNarrow = () => window.matchMedia(NARROW).matches;
       let saved = null;
@@ -6988,7 +6995,7 @@ cv.addEventListener('pointerleave', () => { self.hover = -1; self._hideTip(); })
           const lg = fs.querySelector('legend');
           const key = lg.textContent.trim();
           let collapsed;
-          if (!narrow) collapsed = false;              // 宽屏侧栏与结果并列, 分组始终展开
+          if (!narrow) collapsed = false;              // 宽屏(含平板横屏)侧栏与结果并列, 分组始终展开
           else if (inited && !force) collapsed = fs.classList.contains('fs-collapsed');  // 缩放时保持用户当前状态
           else if (saved && typeof saved[key] === 'boolean') collapsed = saved[key];
           else collapsed = i > 0;
