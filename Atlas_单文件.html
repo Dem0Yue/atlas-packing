@@ -99,6 +99,12 @@ header .savehint{font-size:11.5px;color:var(--muted);white-space:nowrap}
 
 /* ---------- 布局 ---------- */
 .layout{display:flex; height:calc(100vh - 56px)}
+/* 动态视口高度: iOS/安卓地址栏收放时 100vh 会超出可视区, 底部内容被遮 ——
+   100dvh 随地址栏实时收缩; 不支持 dvh 的旧浏览器回落到上面的 100vh。 */
+@supports (height:100dvh){
+  body{height:100dvh}
+  .layout{height:calc(100dvh - 56px)}
+}
 .side{
   width:352px; flex:none; overflow-y:auto; padding:0 0 44px;
   transition:width .18s ease;
@@ -278,6 +284,11 @@ td input,td select{padding:3px 5px;font-size:12px}
 /* ---------- 提示条: 左侧色条 ---------- */
 .msg{padding:10px 14px;margin-bottom:12px;font-size:13px;border-left:3px solid var(--brand);background:#f2f4f4;color:var(--ink)}
 .msg.bad{background:var(--danger-soft);border-color:var(--danger);color:var(--danger)}
+/* 窄屏结果区的「回到参数区」返回路 */
+.backtop{margin:-4px 0 12px}
+.backtop .btn{min-height:34px;padding:6px 12px;font-size:12px}
+/* 窄屏头部 sticky, 锚点滚动时留出头部高度, 免得标题被压住 */
+#msg,#cards{scroll-margin-top:64px}
 .msg.ok{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}
 .spin{display:inline-block;width:13px;height:13px;border:2px solid #c3d2d3;border-top-color:var(--brand);border-radius:50%;animation:sp .7s linear infinite;vertical-align:-2px}
 @keyframes sp{to{transform:rotate(360deg)}}
@@ -375,11 +386,29 @@ body.pr-A3L .printpage.tablepage{width:396mm;margin:0 auto;padding:12mm 6mm}
 /* 内容选择 */
 body.pr-sheets .printpage.tablepage{display:none!important}
 body.pr-tables .printpage.sheetpage{display:none!important}
+/* 901~1200px: 保持左右分栏 (iPad Pro 1024 横屏这类宽度),
+   只把侧栏收窄 —— 原来 1080px 就切上下堆叠, 平板上结果被推到一千多像素外。 */
+@media (min-width:901px) and (max-width:1200px){
+  .side{width:302px}
+  .main{padding:16px 18px 56px}
+  .grid{gap:8px 10px}
+}
 @media (max-width:1080px){
-  .layout{flex-direction:column;height:auto}
-  body{overflow:auto;height:auto;min-height:100vh}
-  .side{width:100%;border-right:none;border-bottom:1px solid var(--hairline)}
-  body.folded .side{display:none}
+  /* 窄屏参数区分组可折叠: 手机上侧栏原本占满整屏, 结果区被推到几千像素之外。
+     legend 是 float 元素, 点击切换 class 折叠其余内容; 打印时强制展开。 */
+  .side fieldset.fs-collapsed > *:not(legend){display:none}
+  .side legend{cursor:pointer;position:relative;padding-right:20px;user-select:none}
+  .side legend::after{content:'\25BE';position:absolute;right:2px;top:1px;font-size:9px;color:var(--faint)}
+  .side fieldset.fs-collapsed legend::after{content:'\25B8'}
+  .side legend:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+  /* 触控目标: 原生 checkbox 只有 13px, 触屏几乎点不准 —— 放大控件并加高整行 */
+  .chk,.radio{min-height:30px;gap:9px}
+  .chk input,.radio input{width:18px;height:18px}
+}
+/* 矮视口(手机横屏): 三维画布不能占满整屏, 否则首屏只剩画布 */
+@media (max-height:520px) and (max-width:1080px){
+  .v3d-canvas{height:220px}
+  .lb-top .btn{min-height:34px;padding:6px 9px}
 }
 /* ---------- 窄屏 / 手机适配 ----------
    目标: 手机上双击本地 HTML 就能用 —— 表单不挤、表格能横向滚、按钮够大、
@@ -428,12 +457,37 @@ body.pr-tables .printpage.sheetpage{display:none!important}
   .lb-top b{font-size:15px}
   .lb-top .hint{font-size:10px; padding:2px 7px}
   .lb-top .btn{padding:8px 10px; min-height:38px}
+  /* 窄屏灯箱工具条: 一行横向可滚, 不再堆成三行挤掉看图区;
+     关闭键 position:sticky 常驻右侧, 横滑时也够得着。 */
+  .lb-top{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .lb-top::-webkit-scrollbar{display:none}
+  .lb-top>*{flex:none}
+  .lb-top .spacer{display:none}
+  .lb-top b{font-size:14px}
+  .lb-top .hint{white-space:nowrap}
+  /* 关闭键改为悬浮在右下角: 工具条要横滑才够得着按钮, 关闭若留在条内会被别的键压住 */
+  #lbClose{position:fixed;right:12px;bottom:14px;z-index:120;box-shadow:0 4px 16px rgba(0,0,0,.45)}
   .printopts{gap:10px; padding:6px 10px}
 }
 @media (max-width: 600px){
   .grid{grid-template-columns:1fr}
   .grid.c3{grid-template-columns:repeat(2,minmax(0,1fr))}
   header h1 .zh{display:none}
+  .backtop .btn{min-height:40px;width:100%}
+  /* iOS Safari: 输入框字号 < 16px 时聚焦会自动放大整页, 缩放后用户难以回到原比例 —— 触屏下统一提到 16px */
+  input[type=text],input[type=number],select{font-size:16px}
+  #itemsTable td input,#itemsTable td select{font-size:16px}
+  /* 触屏设备(含横屏手机/平板)同样适用, 不只窄屏 */
+  @media (pointer:coarse){
+    input[type=text],input[type=number],select{font-size:16px}
+    #itemsTable td input,#itemsTable td select{font-size:16px}
+  }
+  /* 分柜指标表: 4 列挤在 340px 里会折行错乱 —— 改成两列网格, 标签在上、值在下 */
+  .ctab table tr{display:grid;grid-template-columns:auto minmax(0,1fr);gap:1px 10px;align-items:baseline}
+  .ctab table td{padding:3px 0;font-size:11.5px}
+  .ctab table td:nth-child(odd){white-space:normal}
+  .ctab table td[colspan]{grid-column:2;white-space:normal}
+  .ctab table tr + tr td{border-top:1px solid var(--hairline-soft)}
   .cards{grid-template-columns:repeat(auto-fit,minmax(104px,1fr))}
   .card{padding:10px 11px}
   .card .v{font-size:19px}
@@ -527,7 +581,7 @@ body.pr-tables .printpage.sheetpage{display:none!important}
     <div class="btnrow" style="margin-bottom:6px">
       <button class="btn primary" id="btnSolve" style="flex:1;padding:10px">计 算 装 箱 方 案</button>
     </div>
-    <p class="hint">Ctrl+Enter 计算；Esc 关闭大图。</p>
+    <p class="hint" id="kbdHint">Ctrl+Enter 计算；Esc 关闭大图。</p>
   </aside>
 
   <!-- ==================== 右侧: 录入 + 结果 ==================== -->
@@ -5993,6 +6047,8 @@ cv.addEventListener('pointerleave', () => { self.hover = -1; self._hideTip(); })
         state.svgs = [];
         state.dt = performance.now() - t0;
         renderResult(C, cons, res);
+        // 窄屏: 结果在参数区下方很远, 算完主动滚过去 (宽屏布局并列, 不滚)
+        if (window.__atlasScrollToResult) setTimeout(window.__atlasScrollToResult, 120);
       } catch (e) {
         toast('计算失败：' + escHtml(e.message || e), 'bad');
         $('cards').innerHTML = ''; $('sheets').innerHTML = '';
@@ -6100,7 +6156,14 @@ cv.addEventListener('pointerleave', () => { self.hover = -1; self._hideTip(); })
     const volRatio = v / ((sol.containers.length * C.L * C.W * C.H) / 1e9);   // v 为 m³
 
     // 成功提示不再重复摘要卡片上的数字 —— 数字看卡片即可, 横幅只说一句
-    $('msg').innerHTML = `<div class="msg ok">✓ 已生成方案</div>`;
+    // 窄屏额外给一条「回到参数」的路: 结果区在参数区下方几千像素处, 没有返回路就回不去
+    $('msg').innerHTML = `<div class="msg ok">✓ 已生成方案</div>` +
+      `<div class="backtop noprint"><button class="btn" id="btnBackTop" type="button">↑ 回到参数区</button></div>`;
+    const bt = $('btnBackTop');
+    if (bt) bt.addEventListener('click', () => {
+      const s = document.querySelector('.side');
+      if (s && s.scrollIntoView) s.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
 
     // 被丢弃的录入行: 必须在结果区显式列出 —— 少了货却全绿是最贵的错
     const rej = res.rejected || [];
@@ -6745,6 +6808,29 @@ cv.addEventListener('pointerleave', () => { self.hover = -1; self._hideTip(); })
       const h = $('lbHint');
       if (h) h.textContent = '双指捏合缩放 · 单指拖动平移 · 点空白关闭';
     }
+    // 触屏没有 Ctrl+Enter / Esc, 侧栏快捷键提示要换成触屏说法
+    (function () {
+      const kh = $('kbdHint');
+      if (!kh) return;
+      const touch = navigator.maxTouchPoints > 0 || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+      // 触屏(含带触摸屏的笔记本)两种说法都留着, 别把键盘快捷键提示藏掉
+      if (touch) kh.textContent = '点「计算装箱方案」或按 Ctrl+Enter 计算；大图双指缩放，点空白关闭。';
+      else kh.textContent = 'Ctrl+Enter 计算；Esc 关闭大图。';
+    })();
+
+    // 窄屏工具条横向滚动, 提示语必须短, 否则一屏只剩提示
+    (function () {
+      const h = $('lbHint');
+      if (!h) return;
+      const mq = window.matchMedia('(max-width:600px)');
+      const set = () => {
+        if (!mq.matches) return;
+        if (!h.dataset.wide) h.dataset.wide = h.textContent;
+        h.textContent = '双指缩放 · 单指平移';
+      };
+      set();
+      if (mq.addEventListener) mq.addEventListener('change', set);
+    })();
     $('lbClose').addEventListener('click', closeLightbox);
     $('lightbox').addEventListener('click', e => { if (e.target === $('lightbox')) closeLightbox(); });
     $('lbZoomIn').addEventListener('click', () => zoomLightbox(1.25));
@@ -6859,6 +6945,74 @@ cv.addEventListener('pointerleave', () => { self.hover = -1; self._hideTip(); })
       document.body.classList.toggle('folded');
       $('btnFold').textContent = document.body.classList.contains('folded') ? '展开参数' : '收起参数';
     });
+
+    /* ---------- 窄屏: 参数分组折叠 + 结果可达 ----------
+       手机上侧栏参数原本占满整屏, 算完的结果被推到几千像素之外, 用户根本看不到。
+       这里做两件事:
+         1) 每个参数分组 (legend) 可点折叠, 窄屏默认全部折叠, 侧栏高度大幅下降;
+         2) 算完后把结果区滚进视野, 并在结果区顶部给一条「回到参数」的返回路。 */
+    (function () {
+      const groups = Array.from(document.querySelectorAll('.side fieldset'));
+      const NARROW = '(max-width:1080px)';
+      const KEY = 'atlas_group_state_v1';
+      const isNarrow = () => window.matchMedia(NARROW).matches;
+      let saved = null;
+      try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { saved = null; }
+
+      groups.forEach((fs, i) => {
+        const lg = fs.querySelector('legend');
+        if (!lg) return;
+        lg.setAttribute('tabindex', '0');
+        lg.setAttribute('role', 'button');
+        const key = fs.querySelector('legend').textContent.trim();
+        const toggle = () => {
+          const on = fs.classList.toggle('fs-collapsed');
+          lg.setAttribute('aria-expanded', on ? 'false' : 'true');
+          // 同步更新内存快照: 否则 resize 时 applyLayout 会拿旧快照把用户刚折叠的分组重新展开
+          const st = saved || (saved = {});
+          groups.forEach(g => { st[g.querySelector('legend').textContent.trim()] = g.classList.contains('fs-collapsed'); });
+          try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {}
+        };
+        lg.addEventListener('click', toggle);
+        lg.addEventListener('keydown', e => {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); }
+        });
+        lg.setAttribute('aria-expanded', 'true');
+      });
+
+      // 应用状态: 有记忆用记忆; 窄屏首次访问默认折叠(除第一个外全部收起), 宽屏全部展开
+      let inited = false;
+      function applyLayout(force) {
+        const narrow = isNarrow();
+        groups.forEach((fs, i) => {
+          const lg = fs.querySelector('legend');
+          const key = lg.textContent.trim();
+          let collapsed;
+          if (!narrow) collapsed = false;              // 宽屏侧栏与结果并列, 分组始终展开
+          else if (inited && !force) collapsed = fs.classList.contains('fs-collapsed');  // 缩放时保持用户当前状态
+          else if (saved && typeof saved[key] === 'boolean') collapsed = saved[key];
+          else collapsed = i > 0;
+          fs.classList.toggle('fs-collapsed', !!collapsed);
+          lg.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+        });
+        inited = true;
+      }
+      applyLayout(true);
+      window.addEventListener('resize', () => { clearTimeout(applyLayout._t); applyLayout._t = setTimeout(() => applyLayout(false), 180); });
+
+      // 算完后把结果区滚进视野 (窄屏)。
+      // 用 scrollIntoView + CSS scroll-margin-top (避开 sticky header), 且落点修正两次:
+      // 结果区下方还有三维/图纸陆续渲染, 页面高度会再变一次, 只滚一次会偏出目标行。
+      window.__atlasScrollToResult = function () {
+        if (!isNarrow()) return;
+        const t = $('msg') || $('cards');
+        if (!t) return;
+        const go = () => { try { t.scrollIntoView({ behavior: 'auto', block: 'start' }); } catch (e) {} };
+        go();
+        setTimeout(go, 260);
+        setTimeout(go, 700);
+      };
+    })();
 
     window.addEventListener('beforeunload', saveState);
 
