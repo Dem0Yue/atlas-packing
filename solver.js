@@ -330,6 +330,7 @@
   /* ---------------------------- 容器与叠放 ---------------------------- */
   function newContainer(C) {
     return {
+      type: C.type,                       // 载具类型(集装箱/平板车) —— 纵向分布策略按它分流
       L: C.L, W: C.W, H: C.H, payload: C.payload,
       placements: [],
       free: newFloor(C.L, C.W)
@@ -338,6 +339,7 @@
 
   function cloneContainer(c) {
     return {
+      type: c.type,
       L: c.L, W: c.W, H: c.H, payload: c.payload,
       placements: c.placements.map(p => Object.assign({}, p)),
       free: c.free.map(r => Object.assign({}, r))
@@ -610,7 +612,8 @@
       cogOffset: cog - c.W / 2, cogXOffset: cogX - c.L / 2, woodMax, groups,
       planFill: planFill(c), lateralFill: lateralFill(c), spreadFill: spreadFill(c),
       cogBand: band, cogXOk: Math.abs(cogX - c.L / 2) <= band + EPS,
-      headGap: sp.min                             // 柜门端空档 (整块平移后才有)
+      headGap: sp.min,                            // 柜门端空档 (整块平移后才有)
+      long: longProfile(c)                        // 纵向体积分布(分段/等效堆高/偏态)
     };
   }
 
@@ -754,9 +757,10 @@
   }
 
   /* ------------------------------ 排序策略 ------------------------------ */
-  function makeOrders(pkgs) {
+  function makeOrders(pkgs, isFlat) {
     const orders = [];
     const area = p => p.l * p.w;
+    const volume = p => p.l * p.w * p.h;
     orders.push(pkgs.slice().sort((a, b) => area(b) - area(a) || b.h - a.h || b.gross - a.gross));
     orders.push(pkgs.slice().sort((a, b) => area(b) - area(a) || a.h - b.h));
     orders.push(pkgs.slice().sort((a, b) => b.h - a.h || area(b) - area(a)));
@@ -796,6 +800,24 @@
       slots.sort((u, v) => u.d - v.d);
       const seq = new Array(n);
       slots.forEach((s, k) => { seq[s.p] = w[k]; });
+      orders.push(seq);
+    }
+    // 体积分散序(仅平板车): 体积最大的若干件在装载序列里等间距排开, 其余件填在它们之间 ——
+    //   落位沿长度由前向后推进, 于是大件沿车长均匀分布, 纵向体积密度才是平的。
+    //   只换装载顺序, 不动落位规则 → 货物块照样紧凑, 块内密度不受影响。
+    if (isFlat) {
+      const w = pkgs.slice().sort((a, b) => volume(b) - volume(a));
+      const n = w.length;
+      const m = Math.min(n, Math.max(2, Math.round(n / 6)));   // 参与分散的大件个数
+      const big = w.slice(0, m), rest = w.slice(m);
+      const seq = [];
+      const step = Math.max(1, Math.round(rest.length / m));
+      let bi = 0;
+      for (let i = 0; i < rest.length; i++) {
+        seq.push(rest[i]);
+        if (bi < big.length && (i + 1) % step === 0) seq.push(big[bi++]);
+      }
+      while (bi < big.length) seq.push(big[bi++]);
       orders.push(seq);
     }
     return orders;
@@ -850,6 +872,61 @@
     return blockSpan(c).len;
   }
 
+  /* ---------------- 纵向体积分布: 分段统计 / 偏态 / 大件引导 ----------------
+     平板车是敞开车板, 纵向分布直接决定轴荷与绑扎受力;
+     集装箱是封闭箱, 纵向剖面无意义 —— 所以这一整套只对平板车启用。 */
+  /**
+   * 货物块按等长段切开(每段约 1 m, 3~10 段), 统计各段的堆放体积 (m³)。
+   *
+   * 口径说明: 段是「货物块自己的等分段」, 不是车长的等分段 ——
+   *   车头/车尾空档属于排布选择(重心修正的结果), 不该算进剖面偏态;
+   *   而块内部的空当必须算进去, 否则「把块拉长」就能把偏态指标刷低,
+   *   指标与图纸上看到的剖面就脱节了。
+   */
+  function segVolumes(c) {
+    const ps = c.placements;
+    if (!ps.length) return { vols: [], segLen: 0 };
+    let x0 = Infinity, x1 = -Infinity;
+    ps.forEach(p => { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x + p.l); });
+    const span = Math.max(1, x1 - x0);
+    const K = Math.max(3, Math.min(10, Math.round(span / 1000)));
+    const segLen = span / K;
+    const vols = new Array(K).fill(0);
+    for (const p of ps) {
+      const b0 = Math.floor((p.x - x0) / segLen);
+      for (let i = b0; i < K; i++) {
+        const s = x0 + i * segLen, e = s + segLen;
+        const ov = Math.min(p.x + p.l, e) - Math.max(p.x, s);
+        if (ov > 0) vols[i] += (p.l * p.w * p.h / 1e9) * (ov / p.l);
+      }
+    }
+    return { vols, segLen };
+  }
+  /** 剖面偏态: 块内各段体积密度的变异系数 (0 = 完全均匀) */
+  function segSkew(c) {
+    const v = segVolumes(c).vols;
+    if (!v.length) return 0;
+    const m = v.reduce((a, b) => a + b, 0) / v.length;
+    if (m <= 0) return 0;
+    return Math.sqrt(v.reduce((a, x) => a + (x - m) * (x - m), 0) / v.length) / m;
+  }
+  /** 纵向分布指标(给界面与图纸用): 各段体积、等效堆高、偏态、前后占比 */
+  function longProfile(c) {
+    const s = segVolumes(c);
+    const vols = s.vols;
+    const sum = vols.reduce((a, b) => a + b, 0);
+    const m = vols.length ? sum / vols.length : 0;
+    const cv = m > 0 ? Math.sqrt(vols.reduce((a, v) => a + (v - m) * (v - m), 0) / vols.length) / m : 0;
+    const half = Math.floor(vols.length / 2);
+    const front = sum > 0 ? vols.slice(0, half).reduce((a, b) => a + b, 0) / sum : 0;
+    const eqH = vols.map(v => (v * 1e9) / (s.segLen * c.W));   // 等效堆高 mm
+    return {
+      vols, K: vols.length, segLen: s.segLen, cv, front,
+      eqH, maxH: eqH.length ? Math.max.apply(null, eqH) : 0,
+      minH: eqH.length ? Math.min.apply(null, eqH) : 0
+    };
+  }
+
   /**
    * 单柜排序键: 先看纵向重心超差量, 再看块长, 最后看叠放件数。
    * 重心放在最前 —— 偏载是硬伤(校验会判 FAIL), 块长只是图面整齐度。
@@ -857,7 +934,8 @@
   function contKey(c, cons) {
     const band = cogBandOf(c, cons);
     const cogEx = Math.max(0, Math.abs(cogXOf(c) - c.L / 2) - band);
-    return [cogEx, usedLen(c), c.placements.filter(p => p.z > 0).length];
+    const skew = c.type === 'flatbed' ? segSkew(c) : 0;
+    return [cogEx, skew, usedLen(c), c.placements.filter(p => p.z > 0).length];
   }
 
   /**
@@ -879,9 +957,16 @@
     const band = cogBandOf(list[0], cons);
     const inBand = list.filter(c => Math.abs(cogXOf(c) - c.L / 2) <= band + EPS);
     if (inBand.length) {
+      // 平板车: 先比"纵向体积密度偏态", 再比块长;
+      // 集装箱: 只比块长(封闭箱内重心与密度为主, 纵向剖面无意义)。
+      const flat = list[0].type === 'flatbed';
       let best = inBand[0];
       for (const c of inBand) {
-        if (usedLen(c) < usedLen(best) - EPS) best = c;
+        if (flat) {
+          const sk = segSkew(c), bs = segSkew(best);
+          if (sk < bs - 0.01) best = c;
+          else if (sk <= bs + 0.01 && usedLen(c) < usedLen(best) - EPS) best = c;
+        } else if (usedLen(c) < usedLen(best) - EPS) best = c;
       }
       return best;
     }
@@ -899,7 +984,7 @@
   function packOne(items, C, cons, deadline, score) {
     if (!items.length) return null;
     const cands = [];
-    for (const order of makeOrders(items)) {
+    for (const order of makeOrders(items, C.type === 'flatbed')) {
       if (deadline && Date.now() > deadline) break;
       const c = newContainer(C);
       let ok = true;
@@ -940,7 +1025,7 @@
    *   否则 500 件清单上一次 tryN 要跑 1~2 秒, 六种组合轮下来会吃光整个预算。
    */
   function tryN(pkgs, C, cons, n, deadline, mode, score, mustFinish, maxMs) {
-    const orders = makeOrders(pkgs);
+    const orders = makeOrders(pkgs, C.type === 'flatbed');
     let best = null;
     const t0 = Date.now();
 
@@ -1013,6 +1098,15 @@
     }));
     const xa = ex(a), xb = ex(b);
     if (Math.abs(xa - xb) > 1e-6) return xa - xb;
+    // ③b 纵向剖面偏态(仅平板车): 敞开车板上"大件/高件扎堆一头"是偏载与绑扎隐患,
+    //    体积密度沿车长越均匀越好 —— 相差明显(>0.02)时才参与裁决, 免得为一点点
+    //    偏态牺牲块内密度。
+    const sk = sol => {
+      if (!sol.containers.length || sol.containers[0].type !== 'flatbed') return 0;
+      return Math.max.apply(null, sol.containers.map(c => segSkew(c)));
+    };
+    const ska = sk(a), skb = sk(b);
+    if (Math.abs(ska - skb) > 0.02) return ska - skb;
     // ④ 空间与载重的综合代价 (越小越好)
     //    = 货物块占位面积 + 载重偏差折算面积
     //
