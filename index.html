@@ -296,6 +296,14 @@ td input,td select{padding:3px 5px;font-size:12px}
 .backtop .btn{min-height:34px;padding:6px 12px;font-size:12px}
 /* 窄屏头部 sticky, 锚点滚动时留出头部高度, 免得标题被压住 */
 #msg,#cards{scroll-margin-top:64px}
+/* 宽屏是左右分栏, 参数就在旁边 —— 「回到参数区」这条返回路在宽屏没意义 */
+@media (min-width:901px){.backtop{display:none}}
+/* iOS Safari: 输入框字号 < 16px 时聚焦会自动放大整页, 缩放后用户难以回到原比例 ——
+   触屏设备(含横屏手机/平板)统一提到 16px, 桌面保持 13px 不显笨重 */
+@media (pointer:coarse){
+  input[type=text],input[type=number],select{font-size:16px}
+  #itemsTable td input,#itemsTable td select{font-size:16px}
+}
 .msg.ok{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}
 .spin{display:inline-block;width:13px;height:13px;border:2px solid #c3d2d3;border-top-color:var(--brand);border-radius:50%;animation:sp .7s linear infinite;vertical-align:-2px}
 @keyframes sp{to{transform:rotate(360deg)}}
@@ -475,23 +483,15 @@ body.pr-tables .printpage.sheetpage{display:none!important}
   .lb-top .spacer{display:none}
   .lb-top b{font-size:14px}
   .lb-top .hint{white-space:nowrap}
-  /* 关闭键改为悬浮在右下角: 工具条要横滑才够得着按钮, 关闭若留在条内会被别的键压住 */
-  #lbClose{position:fixed;right:12px;bottom:14px;z-index:120;box-shadow:0 4px 16px rgba(0,0,0,.45)}
+  /* 关闭键: 放回工具条内并排到最前 —— 悬浮右下会压住图纸右下角的标题栏,
+     而放条尾则要横滑到底才看得见, 两者都不可取 */
+  #lbClose{order:-1;margin-right:4px}
   .printopts{gap:10px; padding:6px 10px}
 }
 @media (max-width: 600px){
   .grid{grid-template-columns:1fr}
   .grid.c3{grid-template-columns:repeat(2,minmax(0,1fr))}
   header h1 .zh{display:none}
-  .backtop .btn{min-height:40px;width:100%}
-  /* iOS Safari: 输入框字号 < 16px 时聚焦会自动放大整页, 缩放后用户难以回到原比例 —— 触屏下统一提到 16px */
-  input[type=text],input[type=number],select{font-size:16px}
-  #itemsTable td input,#itemsTable td select{font-size:16px}
-  /* 触屏设备(含横屏手机/平板)同样适用, 不只窄屏 */
-  @media (pointer:coarse){
-    input[type=text],input[type=number],select{font-size:16px}
-    #itemsTable td input,#itemsTable td select{font-size:16px}
-  }
   .backtop .btn{min-height:40px;width:100%}
   .cards{grid-template-columns:repeat(auto-fit,minmax(104px,1fr))}
   .card{padding:10px 11px}
