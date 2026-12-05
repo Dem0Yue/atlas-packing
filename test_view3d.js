@@ -365,6 +365,70 @@ console.log('-- 14) 超采样: 降采样平均正确 + 渲染耗时可接受 --'
   ok('200 件 2× 超采样渲染 < 900 ms', dt2 < 900, dt2 + ' ms (1× 为 ' + dt1 + ' ms)');
   ok('2× 渲染结果尺寸与画布一致', r2.color.length === 900 * 460);
 }
+console.log('-- 15) 双指捏合: 锚点世界点始终投影在两指中点 --');
+{
+  const cam = new V.Camera();
+  cam.tx = L / 2; cam.ty = W / 2; cam.tz = H / 2;
+  const cssW = 900, cssH = 430;
+  // 先做一次取景, 得到真实的 fitDist
+  const host = { cam: cam, _fitDirty: true, _fitRef: null };
+  V.View3D.prototype._fit.call(host, scene, cssW, cssH);
+  const P0 = V.frameParams(scene, cam, cssW, cssH);
+  // 取「屏幕中点压住的那个件」: 用射线求交拿世界点
+  // 自动找一个能命中货物件的屏幕点(手机上捏合可能落在空处, 那样退化为目标平面锚点)
+  let mid0 = null, dep = null;
+  for (let gy = 0; gy < cssH && !mid0; gy += 7) {
+    for (let gx = 0; gx < cssW; gx += 7) {
+      const t = V.rayDepth(scene, cam, cssW, cssH, gx + 0.5, gy + 0.5);
+      if (t != null) { mid0 = { x: gx + 0.5, y: gy + 0.5 }; dep = t; break; }
+    }
+  }
+  ok('能找到命中货物件的屏幕点(拿到真实深度)', dep != null, 'depth=' + dep);
+  if (dep != null) {
+    const sx = (mid0.x - P0.cx) / P0.focal, sy = -((mid0.y) - P0.cy) / P0.focal;
+    const d = {
+      x: P0.b.f.x + P0.b.r.x * sx + P0.b.u.x * sy,
+      y: P0.b.f.y + P0.b.r.y * sx + P0.b.u.y * sy,
+      z: P0.b.f.z + P0.b.r.z * sx + P0.b.u.z * sy
+    };
+    const world = { x: P0.eye.x + d.x * dep, y: P0.eye.y + d.y * dep, z: P0.eye.z + d.z * dep };
+    const anchor = V.pinchAnchor(scene, cam, cssW, cssH, mid0.x, mid0.y);
+    // 模拟: 两指从 100px 撑到 200px, 中点同时移到别处
+    const d0 = 100, d1 = 200;
+    const mid1 = { x: mid0.x + 60, y: mid0.y - 40 };
+    const sol = V.pinchSolve(anchor, mid1.x, mid1.y, d1, d0);
+    ok('捏合放大后 zoom 变大约 2 倍', Math.abs(sol.zoom / anchor.zoom0 - 2) < 0.02,
+       'zoom ' + anchor.zoom0.toFixed(3) + ' -> ' + sol.zoom.toFixed(3));
+    // 把新相机参数装回去, 验证锚点世界点仍投影在 mid1
+    const cam2 = new V.Camera();
+    cam2.tx = cam.tx; cam2.ty = cam.ty; cam2.tz = cam.tz;
+    cam2.az = cam.az; cam2.el = cam.el;
+    cam2.fitDist = cam.fitDist; cam2.zoom = sol.zoom;
+    cam2.panX = sol.panX; cam2.panY = sol.panY;
+    const P1 = V.frameParams(scene, cam2, cssW, cssH);
+    const pr = V.projectPoint(world, P1);
+    ok('锚点世界点仍投影在两指中点(误差 < 1.5 px)',
+       pr && Math.abs(pr.x - mid1.x) < 1.5 && Math.abs(pr.y - mid1.y) < 1.5,
+       '投影 ' + (pr ? pr.x.toFixed(2) + ',' + pr.y.toFixed(2) : 'null') +
+       ' 目标 ' + mid1.x.toFixed(2) + ',' + mid1.y.toFixed(2));
+    // 缩小方向也要成立
+    const sol2 = V.pinchSolve(anchor, mid0.x, mid0.y, 50, 100);
+    const cam3 = new V.Camera();
+    cam3.tx = cam.tx; cam3.ty = cam.ty; cam3.tz = cam.tz;
+    cam3.az = cam.az; cam3.el = cam.el;
+    cam3.fitDist = cam.fitDist; cam3.zoom = sol2.zoom;
+    cam3.panX = sol2.panX; cam3.panY = sol2.panY;
+    const P2 = V.frameParams(scene, cam3, cssW, cssH);
+    const pr2 = V.projectPoint(world, P2);
+    ok('缩小 0.5 倍后锚点世界点仍投影在原中点',
+       pr2 && Math.abs(pr2.x - mid0.x) < 1.5 && Math.abs(pr2.y - mid0.y) < 1.5,
+       '投影 ' + (pr2 ? pr2.x.toFixed(2) + ',' + pr2.y.toFixed(2) : 'null'));
+    ok('缩放被夹在 0.25~12',
+       V.pinchSolve(anchor, mid1.x, mid1.y, 1e6, 100).zoom === 12 &&
+       V.pinchSolve(anchor, mid1.x, mid1.y, 0.001, 100).zoom === 0.25);
+  }
+}
+
 console.log('');
 console.log(fails === 0 ? '===== 三维视图自测: 全部通过 =====' : '===== 三维视图自测: 失败 ' + fails + ' 项 =====');
 process.exit(fails === 0 ? 0 : 1);
