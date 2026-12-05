@@ -753,6 +753,38 @@
    *   cons:{...}, meta:{project, date, tag, no, scale}
    * }
    */
+  /**
+   * 纵向体积分布(与求解器 longProfile 同口径):
+   *   货物块按等长段切开(每段约 1 m, 3~10 段), 统计各段堆放体积, 再折算等效堆高。
+   *   车头/车尾空档不计入(那是排布选择), 块内空当计入 —— 否则把块拉长就能把偏态刷低。
+   */
+  function longProfileOf(plan, CW) {
+    if (!plan || !plan.length) return null;
+    let x0 = Infinity, x1 = -Infinity;
+    plan.forEach(p => { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x + p.l); });
+    const span = Math.max(1, x1 - x0);
+    const K = Math.max(3, Math.min(10, Math.round(span / 1000)));
+    const segLen = span / K;
+    const vols = new Array(K).fill(0);
+    plan.forEach(p => {
+      const b0 = Math.floor((p.x - x0) / segLen);
+      for (let i = b0; i < K; i++) {
+        const s = x0 + i * segLen, e = s + segLen;
+        const ov = Math.min(p.x + p.l, e) - Math.max(p.x, s);
+        if (ov > 0) vols[i] += (p.l * p.w * p.h / 1e9) * (ov / p.l);
+      }
+    });
+    const sum = vols.reduce((a, b) => a + b, 0);
+    const m = sum / K;
+    const cv = m > 0 ? Math.sqrt(vols.reduce((a, v) => a + (v - m) * (v - m), 0) / K) / m : 0;
+    const eqH = vols.map(v => (v * 1e9) / (segLen * CW));
+    const half = Math.floor(K / 2);
+    const front = sum > 0 ? vols.slice(0, half).reduce((a, b) => a + b, 0) / sum : 0;
+    return {
+      K, segLen, cv, front, eqH, span,
+      minH: Math.min.apply(null, eqH), maxH: Math.max.apply(null, eqH)
+    };
+  }
   function drawSheet(ctx) {
     const C = ctx.container, plan = ctx.plan || [], cons = ctx.cons || {}, meta = ctx.meta || {};
     const CL = C.L, CW = C.W, CH = C.H;
@@ -836,6 +868,9 @@
     const cogBand = CL * cogBandFrac;
     const cogXOff = cogX - CL / 2;
     const cogXOk = Math.abs(cogXOff) <= cogBand + 1e-6;
+    // 纵向体积分布(仅平板车): 敞开车板的剖面平不平是看图的人最关心的之一,
+    //   说明栏要给出可核对的数(段数 / 等效堆高范围 / 偏态 CV / 前后占比)。
+    const LP = (C.type === 'flatbed') ? longProfileOf(plan, CW) : null;
 
     /* ---------- 比例自适应 (超出版面自动降级) ----------
        比例按整数档位选取, 保证图纸标注比例与实际绘制比例完全一致;
@@ -1974,6 +2009,13 @@
       '5. ' + T.tip,
       '6. 本图为几何方案，不含绑扎强度、轴荷分配与重心稳定性验算，装车前须另行核算并按规定绑扎。'
     ];
+    // 纵向体积分布: 只对平板车(敞开车板)有意义, 集装箱是封闭箱, 纵向剖面不作为指标
+    if (LP && !DETAIL) {
+      notes.splice(3, 0,
+        `纵向体积分布：货物块长 ${f(LP.span, 0)} mm 按 ${LP.K} 段等分，各段等效堆高 ` +
+        `${f(LP.minH / 1000, 2)}~${f(LP.maxH / 1000, 2)} m，分布偏态 CV ${f(LP.cv, 2)}` +
+        `（前半段占 ${f(LP.front * 100, 0)}%），大件高件沿车长分散。`);
+    }
     // 小件区(局部放大图)的件号不在本图上标 —— 说明栏必须指向放大图, 否则现场找不到号
     if (!DETAIL && zones.length) {
       notes.splice(2, 0,
