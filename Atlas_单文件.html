@@ -296,6 +296,14 @@ td input,td select{padding:3px 5px;font-size:12px}
 .backtop .btn{min-height:34px;padding:6px 12px;font-size:12px}
 /* 窄屏头部 sticky, 锚点滚动时留出头部高度, 免得标题被压住 */
 #msg,#cards{scroll-margin-top:64px}
+/* 宽屏是左右分栏, 参数就在旁边 —— 「回到参数区」这条返回路在宽屏没意义 */
+@media (min-width:901px){.backtop{display:none}}
+/* iOS Safari: 输入框字号 < 16px 时聚焦会自动放大整页, 缩放后用户难以回到原比例 ——
+   触屏设备(含横屏手机/平板)统一提到 16px, 桌面保持 13px 不显笨重 */
+@media (pointer:coarse){
+  input[type=text],input[type=number],select{font-size:16px}
+  #itemsTable td input,#itemsTable td select{font-size:16px}
+}
 .msg.ok{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}
 .spin{display:inline-block;width:13px;height:13px;border:2px solid #c3d2d3;border-top-color:var(--brand);border-radius:50%;animation:sp .7s linear infinite;vertical-align:-2px}
 @keyframes sp{to{transform:rotate(360deg)}}
@@ -475,23 +483,15 @@ body.pr-tables .printpage.sheetpage{display:none!important}
   .lb-top .spacer{display:none}
   .lb-top b{font-size:14px}
   .lb-top .hint{white-space:nowrap}
-  /* 关闭键改为悬浮在右下角: 工具条要横滑才够得着按钮, 关闭若留在条内会被别的键压住 */
-  #lbClose{position:fixed;right:12px;bottom:14px;z-index:120;box-shadow:0 4px 16px rgba(0,0,0,.45)}
+  /* 关闭键: 放回工具条内并排到最前 —— 悬浮右下会压住图纸右下角的标题栏,
+     而放条尾则要横滑到底才看得见, 两者都不可取 */
+  #lbClose{order:-1;margin-right:4px}
   .printopts{gap:10px; padding:6px 10px}
 }
 @media (max-width: 600px){
   .grid{grid-template-columns:1fr}
   .grid.c3{grid-template-columns:repeat(2,minmax(0,1fr))}
   header h1 .zh{display:none}
-  .backtop .btn{min-height:40px;width:100%}
-  /* iOS Safari: 输入框字号 < 16px 时聚焦会自动放大整页, 缩放后用户难以回到原比例 —— 触屏下统一提到 16px */
-  input[type=text],input[type=number],select{font-size:16px}
-  #itemsTable td input,#itemsTable td select{font-size:16px}
-  /* 触屏设备(含横屏手机/平板)同样适用, 不只窄屏 */
-  @media (pointer:coarse){
-    input[type=text],input[type=number],select{font-size:16px}
-    #itemsTable td input,#itemsTable td select{font-size:16px}
-  }
   .backtop .btn{min-height:40px;width:100%}
   .cards{grid-template-columns:repeat(auto-fit,minmax(104px,1fr))}
   .card{padding:10px 11px}
@@ -6548,7 +6548,7 @@ cv.addEventListener('pointerleave', () => { self.hover = -1; self._hideTip(); })
       svg.removeAttribute('width'); svg.removeAttribute('height');
       svg.style.width = '420mm'; svg.style.height = '297mm';
     }
-    state.lb = { scale: 1, x: 0, y: 0, drag: null };
+    state.lb = { scale: 1, x: 0, y: 0, drag: null, moved: false, pinched: false };
     $('lightbox').classList.add('show');   // 先显示再测量, 否则量不到尺寸
     fitLightbox();
   }
@@ -6838,6 +6838,14 @@ cv.addEventListener('pointerleave', () => { self.hover = -1; self._hideTip(); })
     })();
     $('lbClose').addEventListener('click', closeLightbox);
     $('lightbox').addEventListener('click', e => { if (e.target === $('lightbox')) closeLightbox(); });
+    // 「点空白关闭」: 空白区其实属于 #lbBody (它铺满整屏), 点击落在 #lightbox 身上
+    // 永远不会触发 —— 必须单独判断 lbBody 且排除拖动/捏合后的误触。
+    $('lbBody').addEventListener('click', e => {
+      if (e.target !== $('lbBody')) return;      // 点在图纸上不关
+      if (state.lb.moved) return;                 // 刚拖过图不关(那是平移)
+      if (state.lb.pinched) return;               // 刚捏合过不关
+      closeLightbox();
+    });
     $('lbZoomIn').addEventListener('click', () => zoomLightbox(1.25));
     $('lbZoomOut').addEventListener('click', () => zoomLightbox(1 / 1.25));
     $('lbFit').addEventListener('click', fitLightbox);
@@ -6871,6 +6879,7 @@ cv.addEventListener('pointerleave', () => { self.hover = -1; self._hideTip(); })
     const lbPts = new Map();      // pointerId -> {x, y}
     let lbPinch = null;           // {d0, mx0, my0}
     $('lbBody').addEventListener('pointerdown', e => {
+      state.lb.moved = false; state.lb.pinched = false;   // 每次新手势重置"是否动过"
       if (e.pointerType === 'mouse') return;   // 鼠标交给下面那套
       lbPts.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (lbPts.size === 2) {
@@ -6886,6 +6895,7 @@ cv.addEventListener('pointerleave', () => { self.hover = -1; self._hideTip(); })
           iy: (my - box.top - state.lb.y) / state.lb.scale
         };
         state.lb.drag = null;
+        state.lb.pinched = true;      // 捏合过 -> 抬手后的那次点击不算"点空白"
       } else if (lbPts.size === 1) {
         state.lb.drag = { x: e.clientX, y: e.clientY, ox: state.lb.x, oy: state.lb.y };
       }
@@ -6916,6 +6926,7 @@ cv.addEventListener('pointerleave', () => { self.hover = -1; self._hideTip(); })
       if (!dr) return;
       state.lb.x = dr.ox + (e.clientX - dr.x);
       state.lb.y = dr.oy + (e.clientY - dr.y);
+      state.lb.moved = true;          // 平移过 -> 抬手后的那次点击不算"点空白"
       applyLb();
       e.preventDefault();
     });
@@ -6934,6 +6945,7 @@ cv.addEventListener('pointerleave', () => { self.hover = -1; self._hideTip(); })
     $('lbBody').addEventListener('pointercancel', lbEnd);
     $('lbInner').addEventListener('mousedown', e => {
       state.lb.drag = { x: e.clientX, y: e.clientY, ox: state.lb.x, oy: state.lb.y };
+      state.lb.moved = false; state.lb.pinched = false;
       e.preventDefault();
     });
     window.addEventListener('mousemove', e => {
