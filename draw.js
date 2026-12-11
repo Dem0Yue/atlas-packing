@@ -191,7 +191,15 @@
     const anchor = a.anchor === 'middle' ? 'middle' : (a.anchor === 'end' ? 'end' : 'start');
     const base = a.baseline === 'center' ? 'central' : (a.baseline === 'top' ? 'text-before-edge' : 'alphabetic');
     const rot = a.rot ? ` transform="rotate(${a.rot} ${fx(o.x)} ${fy(o.y)})"` : '';
-    const bx = a.bbox ? ` paint-order="stroke" stroke="#fff" stroke-width="${f((a.bboxW || 1.6), 2)}" stroke-linejoin="round"` : '';
+    // 白描边宽度: 必须按字号等比缩放, 不能写死。
+    //   描边画在字形**下面**并向外扩张, 所以它既是"盖住身后线条的保护圈",
+    //   也是"字周围的白底" —— 两头都要顾:
+    //     · 太宽 → 白底远大于字, 密集图面上到处是白斑(旧版固定 1.7mm,
+    //       7pt 品名的白底比字还高一圈, 一眼看去像糊掉);
+    //     · 太窄 → 盖不住身后 0.8mm 宽的件框线, 线会从字里穿过去。
+    //   取 max(0.86mm 盖住线宽, min(0.32 em, 调用方给的宽))。
+    const haloAuto = Math.max(0.86, Math.min(a.bboxW || 1.6, mm(size) * 0.32));
+    const bx = a.bbox ? ` paint-order="stroke" stroke="#fff" stroke-width="${f(haloAuto, 2)}" stroke-linejoin="round"` : '';
     const lines = String(o.s == null ? '' : o.s).split('\n');
     const open = `<text x="${fx(o.x)}" y="${fy(o.y)}" font-family="${FONT}" font-size="${size}"` +
       `${a.cls ? ` class="${a.cls}"` : ''}` +
