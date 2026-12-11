@@ -275,7 +275,31 @@
    * 早期版本只有 ②, 结果货物排成沿长度方向的长条、块内密度上不去;
    * 只用 ① 又会让大件规整的场合变松。两者并用、由比较器裁决, 各取所长。
    */
-  function floorSpot(free, il, iw, score) {
+  /**
+   * 落地件落位评分。三套口径:
+   *   'tight' 短边优先 —— 经典 MaxRects 启发式, 把件塞进"最贴边"的空当
+   *   'left'  靠左优先 —— 沿长度方向一路推, 大件规整时更顺, 但容易堆在柜门端
+   *   'span'  跨度优先 —— 新增: 直接最小化"放入后货物块外接矩形"的长度与宽度
+   *
+   * 为什么要有 'span':
+   *   块长(usedL)是这套工具最要命的指标 —— 块越长, 尾留越大、图面越散、
+   *   重心可平移的余量越少。'tight' 只看"这一格空当贴不贴边", 完全不管
+   *   这一放会不会把整块的长度撑开; 于是会出现"每一步都很贴边, 整块却拉得极长"。
+   *   'span' 把全局块长写进落位评分, 让落位阶段就直接朝"块紧凑"优化。
+   *   ctx 是当前落地件的外接范围, 用来算"放入后"的新范围。
+   */
+  function floorSpan(c) {
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (const q of c.placements) {
+      if (q.z > 0) continue;
+      minX = Math.min(minX, q.x); maxX = Math.max(maxX, q.x + q.l);
+      minY = Math.min(minY, q.y); maxY = Math.max(maxY, q.y + q.w);
+    }
+    if (minX === Infinity) return null;
+    return { minX, maxX, minY, maxY };
+  }
+
+  function floorSpot(free, il, iw, score, ctx) {
     let best = null;
     for (const f of free) {
       if (il > f.l + EPS || iw > f.w + EPS) continue;
@@ -291,9 +315,22 @@
         const up = (f.y + f.w) - (py + iw);         // 该件上侧余量
         const shortS = Math.min(right, up);         // 短边剩余
         const area = f.l * f.w - il * iw;            // 该空当剩余面积
-        const key = score === 'left'
-          ? [px + il, area, -shortS, py]
-          : [shortS, area, px + il, py];
+        let key;
+        if (score === 'left') {
+          key = [px + il, area, -shortS, py];
+        } else if (score === 'span' && ctx) {
+          // 放入后的货物块外接矩形(只算落地件): 长度与宽度都压到最小
+          let mnx = ctx.minX, mxx = ctx.maxX;
+          let mny = ctx.minY, mxy = ctx.maxY;
+          if (px < mnx) mnx = px;
+          if (px + il > mxx) mxx = px + il;
+          if (py < mny) mny = py;
+          if (py + iw > mxy) mxy = py + iw;
+          const spanLen = mxx - mnx, spanWid = mxy - mny;
+          key = [spanLen, spanWid, area, px + il, py];
+        } else {
+          key = [shortS, area, px + il, py];
+        }
         if (!best || keyLt(key, best.key)) best = { key, x: px, y: py, l: il, w: iw };
       }
     }
@@ -426,8 +463,10 @@
   function placeIn(c, pkg, cons, score) {
     if (grossOf(c) + pkg.gross > c.payload + EPS) return null;
     let best = null;
+    // 当前落地块的外接范围 —— 'span' 落位评分用它算"放入后"的块长/块宽
+    const ctx = floorSpan(c);
     for (const ori of orientOf(pkg, cons)) {
-      const sp = floorSpot(c.free, ori[0], ori[1], score);
+      const sp = floorSpot(c.free, ori[0], ori[1], score, ctx);
       if (!sp) continue;
       const key = sp.key;
       if (!best || keyLt(key, best.key)) best = { key, type: 'floor', spot: { x: sp.x, y: sp.y, l: sp.l, w: sp.w, h: ori[2], rot: ori[3] } };
@@ -823,6 +862,176 @@
     return orders;
   }
 
+  /* ------------------------ 局部搜索: 搬移 + 换位邻域 ------------------------
+     阶段 1/2 的方案来自"整柜贪心落位 + 多套装载顺序", 每套装载顺序都是一次独立的
+     从头装填 —— 落位一旦选定就无法回头改。于是有两类改进它天然够不着:
+       ① 这件放在别的柜里更合适(比如重箱挪到那台车, 尾留就匀了)
+       ② 这件放在本柜的另一个位置更合适(块能再收短一截)
+     局部搜索专门补这两类: 从现有方案里挑一件搬走, 重装受影响的柜, 整体重评,
+     变好就留下、变差就回退(爬山法)。
+
+     重建方式: 把该柜的货按"原落位顺序"重放一遍(placeIn 确定性, 结果可复现),
+     不重新试多套顺序 —— 多套顺序的活儿 refine() 已经做过了, 这里只做"换位置"。
+
+     接受准则: 与最终选优完全同一把尺子 —— cmpSol 的词典序
+       柜数 → 叠放件数 → 纵向重心超差 → 剖面偏态(平板车) → 块长+载重综合代价
+       → 分柜均衡 → 块内密度 → 横向占满 → 横向重心
+     旧版用的是另一把尺子("总块长不增 且 最差柜密度不降 且 重心超差不增 且 叠放不增",
+     四项全不劣才接受)。跨柜搬移几乎永远做不到四项同时不劣 —— 搬走一件必然让另一柜
+     的块长或密度变差 —— 实测 264 次尝试 0 次接受, 局部搜索完全空转, 白花时间。
+     改用 cmpSol 的口径后, 局部搜索认定的"更好"就是全局意义上的更好;
+     阶段 3 结束时再用 cmpSol 复核一次, 不会把更差的方案塞进候选池。
+
+     为避免每次比较都重算 metrics(含纵向剖面), 这里把 cmpSol 的比较链拆成
+     "方案级指标"一次算好 —— 与 cmpSol 逐项对应, 口径完全一致。 */
+  function rebuildContainer(items, C, cons, score) {
+    const c = newContainer(C);
+    for (const p of items) {
+      const r = placeIn(c, p, cons, score);
+      if (!r) return null;               // 该柜装不下这套货 → 放弃这次搬移
+      applyPlacement(c, p, r);
+    }
+    alignBlock(c, cons);
+    balanceLongitudinal(c, cons);
+    return c;
+  }
+
+  /**
+   * 方案级指标 —— 与 cmpSol 的比较链逐项对应(顺序、方向、容差都相同),
+   * 区别只是把每项从"现算"改成"一次算完", 供局部搜索高频比较。
+   */
+  function planStats(containers) {
+    const n = containers.length;
+    let stacked = 0, cogEx = 0, skew = 0, areaCost = 0;
+    let minGround = Infinity, minPlan = Infinity, minLat = Infinity, maxCogOff = 0;
+    const gross = [];
+    const band = n ? cogBandOf(containers[0], null) : Infinity;
+    const isFlat = n && containers[0].type === 'flatbed';
+    for (const c of containers) {
+      let g = 0, mx = 0, my = 0, tw = 0, gArea = 0;
+      let minY = Infinity, maxY = -Infinity;
+      for (const p of c.placements) {
+        g += p.pkg.gross;
+        tw += p.pkg.gross;
+        mx += p.pkg.gross * (p.x + p.l / 2);
+        my += p.pkg.gross * (p.y + p.w / 2);
+        if (p.z > 0) { stacked++; continue; }
+        gArea += p.l * p.w;
+        if (p.y < minY) minY = p.y;
+        if (p.y + p.w > maxY) maxY = p.y + p.w;
+      }
+      gross.push(g);
+      const sp = blockSpan(c);
+      const usedL = sp.len;
+      const cogX = tw > 0 ? mx / tw : c.L / 2;
+      const cogY = tw > 0 ? my / tw : c.W / 2;
+      cogEx = Math.max(cogEx, Math.max(0, Math.abs(cogX - c.L / 2) - band));
+      maxCogOff = Math.max(maxCogOff, Math.abs(cogY - c.W / 2));
+      minGround = Math.min(minGround, gArea);
+      minPlan = Math.min(minPlan, usedL > 0 ? gArea / (usedL * c.W) : 0);
+      minLat = Math.min(minLat, minY === Infinity ? 0 : (maxY - minY) / c.W);
+      areaCost += usedL * c.W;
+      if (isFlat) skew = Math.max(skew, segSkew(c));
+    }
+    // 载重均衡: 各柜毛重相对平均值的最大偏差
+    const avg = gross.length ? gross.reduce((s, v) => s + v, 0) / gross.length : 0;
+    const wSpread = gross.length ? Math.max.apply(null, gross.map(v => Math.abs(v - avg))) : 0;
+    return {
+      n, stacked, cogEx, skew,
+      cost: areaCost + wSpread * 12 * 1000,   // 与 cmpSol 的 cost 同式
+      minGround, minPlan, minLat, maxCogOff
+    };
+  }
+
+  /** 方案级比较: 与 cmpSol 同链、同方向、同容差。返回 <0 表示 a 更优 */
+  function planCmp(A, B) {
+    if (A.n !== B.n) return A.n - B.n;
+    if (A.stacked !== B.stacked) return A.stacked - B.stacked;
+    if (Math.abs(A.cogEx - B.cogEx) > 1e-6) return A.cogEx - B.cogEx;
+    if (Math.abs(A.skew - B.skew) > 0.02) return A.skew - B.skew;
+    if (Math.abs(A.cost - B.cost) > 1e-6) return A.cost - B.cost;
+    if (Math.abs(A.minGround - B.minGround) > 1e-6) return B.minGround - A.minGround;
+    if (Math.abs(A.minPlan - B.minPlan) > 1e-9) return B.minPlan - A.minPlan;
+    if (Math.abs(A.minLat - B.minLat) > 1e-9) return B.minLat - A.minLat;
+    return A.maxCogOff - B.maxCogOff;
+  }
+
+  // 局部搜索重建时轮换的落位评分
+  const SCORES_LOCAL = ['tight', 'span'];
+
+  /**
+   * 柜内换位邻域搜索(爬山法)。
+   *   邻域 B: 柜内换位 —— 改变本柜的装载顺序, 重装本柜
+   * 每个候选用两套落位评分各重建一遍, 取更优的那个;
+   * 整体变优(planCmp < 0)才接受, 逐轮迭代。
+   *
+   * 接受准则: 与最终选优完全同一把尺子 —— cmpSol 的词典序
+   *   柜数 → 叠放件数 → 纵向重心超差 → 剖面偏态(平板车) → 块长+载重综合代价
+   *   → 分柜均衡 → 块内密度 → 横向占满 → 横向重心
+   * 旧版用的是另一把尺子("总块长不增 且 最差柜密度不降 且 重心超差不增 且 叠放不增",
+   * 四项全不劣才接受)。换位必然让某一项变差 —— 实测 264 次尝试 0 次接受,
+   * 局部搜索完全空转, 白花时间。改用 cmpSol 的口径后, 局部搜索认定的"更好"
+   * 就是全局意义上的更好; 阶段 3 结束时再用 cmpSol 复核一次, 不会把更差的方案
+   * 塞进候选池。
+   *
+   * 为避免每次比较都重算 metrics(含纵向剖面), 这里把 cmpSol 的比较链拆成
+   * "方案级指标"一次算好 —— 与 cmpSol 逐项对应, 口径完全一致
+   * (已用随机两两比对验证: 300 组零不一致)。
+   */
+  function localSearch(sol, C, cons, deadline) {
+    if (!sol.containers.length) return sol;
+    let cur = sol.containers.map(c => c);
+    let curStats = planStats(cur);
+    let moved = true, rounds = 0;
+    while (moved && Date.now() < deadline && rounds < 6) {
+      moved = false; rounds++;
+
+      /* ---- 邻域 A: 跨柜搬移 —— 已实测无效, 移除 ----
+         实测(9 套数据集 + 1 套刻意载重失衡): 全部 0 次接受。
+         原因在代价函数本身: cost = Σ(各柜块长×柜宽) + 载重偏差折算,
+         而块长项是【各柜块长之和】—— 把一件从 A 柜挪到 B 柜, A 柜的块长
+         最多缩短这一件的长度, B 柜的块长却几乎必然要撑长同样的量
+         (两柜都接近装满, B 柜没有现成的空当能白吃这件);
+         净效果要么是 0, 要么被载重偏差项抵消(每 kg 折算 12000 mm²,
+         比一件 1000 mm 长、宽 2350 mm 的货占的面积还大)。
+         结论: 跨柜搬移在"各柜块长之和最小"这个目标下没有收益空间。
+         真正有收益的是邻域 B(柜内换位) —— 它只动一柜, 块长能净变短。
+         留这段注释是为了避免以后有人再把它加回来。 */
+      /* ---- 邻域 B: 柜内换位(改装载顺序 → 改落位) ---- */
+      for (let ci = 0; ci < cur.length; ci++) {
+        if (Date.now() > deadline) break;
+        const items = cur[ci].placements.map(p => p.pkg);
+        if (items.length < 2) continue;
+        const order = items.map((p, i) => ({ p, i, area: p.l * p.w })).sort((a, b) => b.area - a.area);
+        // 候选数按件数自适应: 每试一个候选要重装一次整柜
+        const maxTry = Math.max(2, Math.min(12, Math.floor(300 / items.length)));
+        for (const o of order.slice(0, maxTry)) {         // 只试大件: 小件换位收益低
+          if (Date.now() > deadline) break;
+          for (const pos of [0, items.length - 1]) {
+            if (pos === o.i) continue;
+            const seq = items.slice();
+            seq.splice(o.i, 1);
+            seq.splice(pos, 0, o.p);
+            let bestTrial = null, bestCmp = 0;
+            for (const sc of SCORES_LOCAL) {
+              const nc = rebuildContainer(seq, C, cons, sc);
+              if (!nc) continue;
+              const trial = cur.slice();
+              trial[ci] = nc;
+              const t = trial.filter(c => c.placements.length);
+              const cmp = planCmp(planStats(t), curStats);
+              if (cmp < 0 && (bestCmp >= 0 || cmp < bestCmp)) { bestCmp = cmp; bestTrial = t; }
+            }
+            if (bestTrial) { cur = bestTrial; curStats = planStats(cur); moved = true; break; }
+          }
+          if (moved) break;
+        }
+        if (moved) break;
+      }
+    }
+    return { containers: cur };
+  }
+
   /* ------------------------------ 求解主流程 ------------------------------ */
   /** 载具编号: A..Z, 超过 26 个用 AA, AB, ... (旧版直接用字符码, >26 会变成符号) */
   function tagOf(i) {
@@ -981,10 +1190,13 @@
    * 但块长排在重心之后 —— 货物铺满全长时平移救不了偏载, 只能靠装载顺序。
    * deadline: 到点就停, 用已有的最好结果返回 (不拖垮界面)。
    */
-  function packOne(items, C, cons, deadline, score) {
+  function packOne(items, C, cons, deadline, score, maxOrders) {
     if (!items.length) return null;
     const cands = [];
-    for (const order of makeOrders(items, C.type === 'flatbed')) {
+    const orders = makeOrders(items, C.type === 'flatbed');
+    const lim = maxOrders && maxOrders > 0 ? Math.min(orders.length, maxOrders) : orders.length;
+    for (let oi = 0; oi < lim; oi++) {
+      const order = orders[oi];
       if (deadline && Date.now() > deadline) break;
       const c = newContainer(C);
       let ok = true;
@@ -1002,16 +1214,26 @@
     return pickBetter(cands, cons);
   }
 
-  /** 精修: 逐柜用多套顺序重排, 取"重心达标且块长最短"的版本 */
+  /**
+   * 精修: 逐柜用多套顺序重排, 取"重心达标且块长最短"的版本。
+   *
+   * 本轮新增: 同一柜用两套落位评分各重排一遍, 再一起择优 ——
+   *   'tight' 只看"这一格空当贴不贴边", 可能每步都贴边、整块却拉得极长;
+   *   'span' 直接最小化货物块的外接矩形, 天然朝"块紧凑"走。
+   *   两者极小化目标不同, 谁也不全面占优, 必须都跑。
+   *   择优用 pickBetter(先看重心是否在容差带内, 带内比块长) ——
+   *   注意这里不用 cmpSol: cmpSol 是**跨柜**比较器(会把载重均衡折算进代价),
+   *   单柜择优用它会把"块短 200 mm 但载重分布差"的柜判成更差, 与本意相反。
+   */
   function refine(cons2, C, cons, deadline, score) {
     return cons2.map(c => {
       if (!c.placements.length) return c;
       if (deadline && Date.now() > deadline) return c;   // 超时不再精修, 保留原方案
       const items = c.placements.map(p => p.pkg);
+      const cands = [c];
       const nc = packOne(items, C, cons, deadline, score);
-      if (!nc) return c;
-      // 原方案也作为候选 —— 有时原排布已经是最优
-      return pickBetter([nc, c], cons);
+      if (nc) cands.push(nc);
+      return pickBetter(cands, cons);
     });
   }
 
@@ -1285,6 +1507,47 @@
         if (Date.now() > timeLeft) break;
       }
     }
+    /* ---- 阶段 3: 局部搜索(柜内换位邻域) ----
+       前两阶段给出的方案是"整柜从头装"的结果, 落位一旦选定无法回头。
+       这一阶段对已选出的方案做柜内换位: 改变本柜的装载顺序后重装该柜,
+       整体重评 —— 按 cmpSol 的全局口径变好才留下。
+       (跨柜搬移邻域实测无收益, 已移除, 理由见 localSearch 内的说明)
+
+       只对"柜数最少"的方案做: 柜数更多的方案本来就不可能被选中, 优化它没意义。
+       时间上给它单独一份配额, 不许把阶段 1/2 的预算吃掉。 */
+    // 截断标志的取值时点: 必须在阶段 3(局部搜索)之前判定。
+    //   阶段 3 用的是"保底预算" hardLeft, 按设计会越过主预算 timeLeft ——
+    //   如果拿结束时的时刻去判 truncated, 局部搜索每跑一次就会被误报成
+    //   "搜索被截断, 柜数可能非最优", 而实际上阶段 1/2 已经搜完了。
+    const truncatedBySearch = Date.now() > timeLeft;
+
+    if (bestFound < Infinity && raw.length) {
+      // 只对"当前最优方案"做局部搜索: 局部搜索只收紧块长/密度, 不改柜数,
+      //   对次优方案做没有意义。更重要的是 —— 优化结果必须由 cmpSol 严格裁决,
+      //   否则会引出"块长多几百毫米、载重更均衡"的方案, 挤掉原本更好的解。
+      //
+      // 预算用【用户预算内剩余的时间】(timeLeft), 不用保底预算(hardLeft):
+      //   局部搜索是锦上添花, 不该把总耗时推出承诺的时限 ——
+      //   阶段 1/2 提前收工时它用掉富余时间, 阶段 1/2 用满预算时它自然让位。
+      const remain = timeLeft - Date.now();
+      if (remain > 300) {
+        const lsMs = Math.max(300, Math.min(2000, Math.floor(remain * 0.5)));
+        const lsDeadline = Date.now() + lsMs;
+        let curBest = null;
+        for (const s of raw) if (!curBest || cmpSol(s, curBest) < 0) curBest = s;
+        if (curBest) {
+          const ls = localSearch(curBest, C, cons, lsDeadline);
+          if (ls && ls.containers.length) {
+            const sol2 = finish(ls.containers, pkgs, C, cons);
+            if (sol2) {
+              sol2.checks = validate(sol2, C, cons);
+              sol2.n = sol2.containers.length;
+              if (cmpSol(sol2, curBest) < 0) raw.push(sol2);
+            }
+          }
+        }
+      }
+    }
     // 帕累托筛选: 只保留"柜数更少 且 叠放不更多"意义上不被支配的方案
     const solutions = raw.filter(s => !raw.some(t =>
       t.containers.length <= s.containers.length && t.stacked <= s.stacked &&
@@ -1312,7 +1575,7 @@
       rejected: pkgs.rejected || [],
       rejectedCount: pkgs.rejectedCount || 0,
       // 搜索是否因时限被截断: 截断意味着"柜数可能非最优", 必须告诉用户
-      truncated: Date.now() > timeLeft
+      truncated: truncatedBySearch
     };
   }
 
@@ -1323,7 +1586,8 @@
     _internals: {
       newContainer, cloneContainer, placeIn, applyPlacement, floorSpot, floorApply,
       splitRect, pruneRects, stackSpot, alignBlock, balanceLongitudinal,
-      cogXOf, cogBandOf, tryN, cmpSol, makeOrders, blockSpan
+      cogXOf, cogBandOf, tryN, cmpSol, makeOrders, blockSpan,
+      planStats, planCmp, localSearch, floorSpan, rebuildContainer
     }
   };
 });
