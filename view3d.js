@@ -93,13 +93,31 @@
     }
     return [Math.round(r * 255), Math.round(g * 255), Math.round(b * 255)];
   }
-  function shadeColor(base, n) {
+  /**
+   * 面着色: 兰伯特漫反射 + 一点高光。
+   *   eye: 相机位置(mm)。用于算视线方向, 做出高光 —— 没有高光时所有面
+   *   只有明暗两档, 箱体看起来像纸板剪影, 完全没有材质感。
+   */
+  function shadeColor(base, n, eye, p0, spec) {
     let k = AMBIENT;
     for (const L of LIGHTS) { const d = dot(n, L.d); if (d > 0) k += d * L.k; }
     k = clamp(k, 0, 1.45);
-    return [clamp(Math.round(base[0] * k), 0, 255),
-            clamp(Math.round(base[1] * k), 0, 255),
-            clamp(Math.round(base[2] * k), 0, 255)];
+    let r = base[0] * k, g = base[1] * k, b = base[2] * k;
+    // 高光: 半程向量与法线点积的锐幂 —— 朝向主光的顶面/侧面会有一道亮边。
+    // 强度必须小: 地板是一整块大平面, 高光一强就整片过曝成白纸,
+    // 网格线与接地阴影全被吃掉(实测 232 的地板直接被推到 255)。
+    if (eye && p0 && spec !== false) {
+      const v = norm(sub(eye, p0));
+      for (const L of LIGHTS) {
+        const h = norm(v3(L.d.x + v.x, L.d.y + v.y, L.d.z + v.z));
+        const s = dot(n, h);
+        if (s > 0) {
+          const sp = Math.pow(s, 34) * 34 * L.k;
+          r += sp; g += sp; b += sp;
+        }
+      }
+    }
+    return [clamp(Math.round(r), 0, 255), clamp(Math.round(g), 0, 255), clamp(Math.round(b), 0, 255)];
   }
   function u32(r, g, b) {
     return (255 << 24) | (b << 16) | (g << 8) | r;
@@ -159,14 +177,55 @@
         push(0, C.W - t, 0, t, t, C.H);
         push(C.L - t, C.W - t, 0, t, t, C.H);
       }
+      // 地板面 + 接地阴影 (kind='shadow')
+      //   为什么要有: 没有地面时箱体是"浮"着的, 一眼看不出谁坐在谁上面 ——
+      //   而三维视图的第一用途就是核对叠放关系与有没有悬空。
+      //   做法: 地板是一块薄板(顶面 z=0, 与货箱底面齐平), 每个货箱在地板上
+      //   投一块偏移的暗斑。暗斑画在 z=0.2~0.4 (略高于地板、低于箱体顶面),
+      //   于是: 地板被暗斑压住、货箱又把暗斑遮住, 三者层次都对。
+      //   阴影方向按主光方向算, 箱越高影子越长、越淡 —— 空间感才立得住。
+      {
+        // 地板色要比背景明显暗一档, 否则整块地板与背景混成一片,
+        // 箱体就像浮在白纸上(实测 232 的地板与 246 的背景几乎分不开)。
+        const fc2 = [196, 196, 190];
+        // 平板车的车板顶面已是 z=0, 不必再铺一层地板(会被车板挡住)
+        if (C.type !== 'flatbed') {
+          // 顶面取 z=-1(不是 0): 货箱底面就在 z=0, 两者共面会 z-fighting,
+          // 画面上会出现地板与箱底互相闪烁的麻点。
+          boxes.push({ x: 0, y: 0, z: -4, l: C.L, w: C.W, h: 3, kind: 'floor',
+            id: id++, seq: 0, color: fc2 });
+        }
+        // 接地阴影: 每件货在地板上留一块比自身底面略大的暗斑。
+        //   略大(而不是正好等大)才能从箱体四周露出一圈 —— 那圈暗边就是"坐在地上"的证据;
+        //   正好等大则完全被箱体盖住, 一点接地感都没有。
+        //   悬空的件(叠在别的件上)不投到地板, 否则会凭空多出一块影子。
+        const lx = LIGHTS[0].d.x, ly = LIGHTS[0].d.y;
+        const ln = Math.hypot(lx, ly) || 1;
+        const sdx = -lx / ln, sdy = -ly / ln;        // 影子落向背光侧
+        // 阴影贴在哪一层:
+        //   集装箱 —— 地板顶面 z=-1, 阴影取 -0.9~ -0.8(浮在地板上方 0.1 mm)
+        //   平板车 —— 车板顶面就是 z=0, 阴影必须浮在车板之上, 否则整块阴影
+        //              埋在车板实体里, 一根也看不见
+        const shZ = C.type === 'flatbed' ? 0.05 : -0.9;
+        (opts.items || []).forEach(it => {
+          if (it.z > 1) return;                      // 悬空件不落地
+          const ox = sdx * 110, oy = sdy * 110;      // 沿背光方向偏移
+          const pad = 130;                            // 四周外扩, 露出一圈接地暗边
+          const x0 = clamp(it.x + ox - pad, 0, C.L), x1 = clamp(it.x + it.l + ox + pad, 0, C.L);
+          const y0 = clamp(it.y + oy - pad, 0, C.W), y1 = clamp(it.y + it.w + oy + pad, 0, C.W);
+          if (x1 - x0 < 1 || y1 - y0 < 1) return;
+          boxes.push({ x: x0, y: y0, z: shZ, l: x1 - x0, w: y1 - y0, h: 0.1,
+            kind: 'shadow', id: id++, seq: 0, color: [162, 162, 160] });
+        });
+      }
       // 地板网格: 每 1 m 一条纵线, 每 0.5 m 一条横线, 极浅, 只给尺度参照
-      const gc = [214, 214, 210];
+      const gc = [176, 176, 172];
       const step = 1000, gy = 500;
       for (let gx = step; gx < C.L; gx += step) {
-        boxes.push({ x: gx - 4, y: 0, z: 0, l: 8, w: C.W, h: 5, kind: 'frame', id: id++, seq: 0, color: gc });
+        boxes.push({ x: gx - 4, y: 0, z: -0.95, l: 8, w: C.W, h: 0.05, kind: 'floor', id: id++, seq: 0, color: gc });
       }
       for (let gw = gy; gw < C.W; gw += gy) {
-        boxes.push({ x: 0, y: gw - 4, z: 0, l: C.L, w: 8, h: 5, kind: 'frame', id: id++, seq: 0, color: gc });
+        boxes.push({ x: 0, y: gw - 4, z: -0.95, l: C.L, w: 8, h: 0.05, kind: 'floor', id: id++, seq: 0, color: gc });
       }
     }
     const cx = C.L / 2, cy = C.W / 2, cz = C.H / 2;
@@ -317,12 +376,17 @@
         // 有顶点在相机后方 -> 只跳过这一个面。旧版在这里直接放弃整帧,
         // 于是放大到相机进入柜内时整屏空白。
         if (scr.some(s => !s)) continue;
-        const col = u32.apply(null, shadeColor(b.color, n));
+        const col = u32.apply(null, shadeColor(b.color, n, P.eye, q[0], b.kind !== 'floor' && b.kind !== 'shadow'));
         fillPoly(scr, n, q[0], P, col, b.id, color, depth, ids, RW, RH);
       }
     }
     // ② 棱线(所有面片之后画, 不会被后画的面盖掉)
-    for (const b of boxes) drawBoxEdges(b, cornersOf(b), P, color, depth, RW, RH, ssaa);
+    //    地板与阴影不画棱线: 阴影四边描一圈深色就变成"框", 地板网格描线
+    //    会把 1 m 网格画成密密麻麻的深色条, 反而看不清尺度。
+    for (const b of boxes) {
+      if (b.kind === 'floor' || b.kind === 'shadow') continue;
+      drawBoxEdges(b, cornersOf(b), P, color, depth, RW, RH, ssaa);
+    }
     if (ssaa > 1) return downsample(color, depth, ids, W, H, ssaa);
     return finish(color, depth, ids, W, H);
   }
@@ -386,15 +450,24 @@
     if (x1 < x0 || y1 < y0) return;
     const A = dot(sub(p0, P.eye), n);
     const dnF = dot(P.b.f, n), dnR = dot(P.b.r, n), dnU = dot(P.b.u, n);
+    // 每条边的边函数值除以边长 = 该像素到这条边的屏幕距离(px)
+    const edgeLen = [];
+    for (let i = 0; i < poly.length; i++) {
+      const a = poly[i], b = poly[(i + 1) % poly.length];
+      edgeLen.push(Math.hypot(b.x - a.x, b.y - a.y) || 1);
+    }
     for (let py = y0; py <= y1; py++) {
       const sy = -((py + 0.5) - P.cy) / P.focal;
       for (let px = x0; px <= x1; px++) {
         const sx = (px + 0.5 - P.cx) / P.focal;
         let inside = true;
+        let minDist = Infinity;              // 到最近边的屏幕距离(px) —— 用于边缘暗化
         for (let i = 0; i < poly.length; i++) {
           const a = poly[i], b = poly[(i + 1) % poly.length];
           const e = (b.x - a.x) * (py + 0.5 - a.y) - (b.y - a.y) * (px + 0.5 - a.x);
           if (sgn * e < 0) { inside = false; break; }
+          const d = (sgn * e) / edgeLen[i];
+          if (d < minDist) minDist = d;
         }
         if (!inside) continue;
         const den = dnF + sx * dnR + sy * dnU;
@@ -405,7 +478,13 @@
         const idx = py * W + px;
         if (dist < depth[idx]) {
           depth[idx] = dist;
-          color[idx] = col;
+          // 边缘暗化: 面片边缘一圈压暗, 近似倒角/环境光遮蔽。
+          //   没有它时两个同色面片贴在一起是一整块平色, 箱与箱的界线
+          //   只剩一条 1px 棱线, 缩小后根本看不出哪块是哪块。
+          const ao = 1 - 0.30 * clamp(1 - minDist / 5.0, 0, 1);
+          color[idx] = u32(Math.round((col & 255) * ao),
+                            Math.round(((col >> 8) & 255) * ao),
+                            Math.round(((col >> 16) & 255) * ao));
           ids[idx] = id;
         }
       }
