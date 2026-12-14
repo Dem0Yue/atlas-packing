@@ -185,10 +185,35 @@ th{background:var(--panel-subtle);font-weight:600;color:var(--ink);font-size:11p
 td input,td select{padding:3px 5px;font-size:12px}
 #itemsTable{table-layout:fixed;min-width:1346px}
 #itemsTable td input{width:100%}
+/* 表头与首列固定: 表格宽 1346px, 1280 宽屏看不到右侧列(单毛重/净重/每箱件) */
+/* 固定后横向滚动时仍能看到"这是哪一行"和"这是哪一列" */
+#itemsTable thead th{position:sticky;top:0;z-index:3;background:var(--panel-subtle)}
+#itemsTable tbody td:first-child,#itemsTable thead th:first-child{position:sticky;left:0;z-index:2;background:var(--panel)}
+#itemsTable thead th:first-child{z-index:4}
+#itemsTable tbody tr.rwarn td:first-child{background:var(--warn-soft)}
 #itemsTable input[type=number]{-moz-appearance:textfield}
 #itemsTable input[type=number]::-webkit-outer-spin-button,
 #itemsTable input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .tblwrap{overflow:auto;border:1px solid var(--hairline);border-radius:var(--radius);background:var(--panel);max-height:46vh;-webkit-overflow-scrolling:touch}
+/* 表格上方状态条: 行数 / 错误行数 / 跳到首错 */
+.tblrow{display:flex;align-items:center;gap:10px;margin:0 0 6px;font-size:12px;color:var(--ink2)}
+.tblstat b{color:var(--ink)}
+.tblstat .badcount{color:var(--danger);font-weight:600}
+.btn.tiny{padding:3px 9px;font-size:11.5px}
+/* ---------- 导入预览: 列映射 + 前几行, 确认后才写入 ---------- */
+#importPreview{border:1px solid var(--hairline);border-left:3px solid var(--brand);border-radius:var(--radius);
+  background:var(--panel);padding:11px 13px;margin:0 0 12px;font-size:12.5px}
+.ip-head{color:var(--ink);margin-bottom:8px}
+.ip-map{display:flex;flex-wrap:wrap;gap:5px 8px;margin-bottom:9px}
+.mapitem{background:var(--panel-subtle);border:1px solid var(--hairline-soft);border-radius:3px;padding:2px 7px;color:var(--ink2);font-size:11.5px}
+.mapitem b{color:var(--ink);font-weight:600}
+.mapitem.warnmap{background:var(--warn-soft);color:var(--ink)}
+.ip-scroll{overflow-x:auto;border:1px solid var(--hairline-soft);border-radius:3px}
+.ip-tab{border-collapse:collapse;font-size:11.5px;white-space:nowrap}
+.ip-tab th,.ip-tab td{padding:3px 8px;border-right:1px solid var(--hairline-soft);border-bottom:1px solid var(--hairline-soft)}
+.ip-tab th{background:var(--panel-subtle);font-weight:600;color:var(--ink)}
+.ip-foot{display:flex;align-items:center;gap:10px;margin-top:9px}
+.ip-foot .spacer{flex:1}
 .selwrap{overflow-x:auto}
 #rows tr:nth-child(even) td{background:#fafaf8}
 #rows td{color:var(--body)}
@@ -227,6 +252,12 @@ td input,td select{padding:3px 5px;font-size:12px}
 /* ---------- 摘要卡: 白底 + 顶部蓝线; 数值用窄体展示字 ---------- */
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(146px,1fr));gap:1px;margin-bottom:18px;background:var(--hairline-soft)}
 .card{background:var(--panel);padding:12px 14px;position:relative}
+/* ---------- 求解确定性与件数口径: 卡片会挤, 单独两行放结果区顶部 ---------- */
+#certainty{margin:0 0 14px}
+.certline{display:flex;gap:10px;align-items:baseline;font-size:12.5px;line-height:1.7;color:var(--ink2)}
+.certline .ct{flex:0 0 auto;color:var(--faint);letter-spacing:.4px}
+.certline .cv{color:var(--ink)}
+.certline .cv b{font-weight:600}
 .card::before{content:'';position:absolute;left:0;top:0;width:100%;height:2px;background:var(--brand)}
 .card .k{font-family:var(--font-label);font-size:11px;color:var(--muted);letter-spacing:.9px;text-transform:uppercase}
 .card .v{
@@ -580,7 +611,7 @@ body.pr-tables .printpage.sheetpage{display:none!important}
 
     <fieldset>
       <legend>优化目标</legend>
-      <label class="radio" title="所需柜数/车数最少；同数量下叠放最少"><input type="radio" name="obj" value="cnt" checked> <b>数量优先</b></label>
+      <label class="radio" title="本次搜索找到的柜数/车数最少（同数量下叠放最少）。注意：求解器是启发式+时限搜索，柜数是否已是最少会在结果区「求解确定性」一行如实标注"><input type="radio" name="obj" value="cnt" checked> <b>数量优先</b></label>
       <label class="radio" title="先压叠放件数，柜数/车数让位；会在方案对比表里给出多一个柜（车）换少叠放的备选方案"><input type="radio" name="obj" value="flat"> <b>平铺优先</b></label>
     </fieldset>
 
@@ -610,6 +641,12 @@ body.pr-tables .printpage.sheetpage{display:none!important}
         认不出表头时按固定列序 <b>品名 / 规格 / 包装 / 模式 / 长 / 宽 / 高 / 件数 / 单毛重 / 单净重 / 每箱件</b> 读。
         包装写「木箱 / 铁托 / 铁架 / 纸箱 / 散货」即可，写别的会按「含」自动归类。
       </p>
+      <div id="importPreview" class="noprint" hidden></div>
+      <div class="tblrow" id="tableBar">
+        <span class="tblstat" id="tblStat"></span>
+        <span class="spacer" style="flex:1"></span>
+        <button class="btn tiny" id="btnFirstErr" type="button" hidden>跳到首错</button>
+      </div>
       <div class="tblwrap" id="tableWrap">
         <table id="itemsTable">
           <thead><tr>
@@ -629,6 +666,7 @@ body.pr-tables .printpage.sheetpage{display:none!important}
     </div>
 
     <div id="msg" class="noprint"></div>
+    <div id="certainty" class="noprint"></div>
     <div class="cards noprint" id="cards"></div>
     <div class="noprint" id="cbox"></div>
     <div id="v3d"></div>
@@ -686,11 +724,11 @@ body.pr-tables .printpage.sheetpage{display:none!important}
 <div id="printArea"></div>
 
 <!-- 脚本带版本戳: GitHub Pages 的缓存最长 10 分钟, 不加戳用户会看到上一版的界面/三维视图 -->
-<script src="solver.js?v=20261217"></script>
-<script src="draw.js?v=20261217"></script>
-<script src="rows_demo.js?v=20261217"></script>
-<script src="pdf.js?v=20261217"></script>
-<script src="view3d.js?v=20261217"></script>
-<script src="ui.js?v=20261217"></script>
+<script src="solver.js?v=20261218"></script>
+<script src="draw.js?v=20261218"></script>
+<script src="rows_demo.js?v=20261218"></script>
+<script src="pdf.js?v=20261218"></script>
+<script src="view3d.js?v=20261218"></script>
+<script src="ui.js?v=20261218"></script>
 </body>
 </html>
