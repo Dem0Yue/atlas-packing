@@ -185,10 +185,35 @@ th{background:var(--panel-subtle);font-weight:600;color:var(--ink);font-size:11p
 td input,td select{padding:3px 5px;font-size:12px}
 #itemsTable{table-layout:fixed;min-width:1346px}
 #itemsTable td input{width:100%}
+/* 表头与首列固定: 表格宽 1346px, 1280 宽屏看不到右侧列(单毛重/净重/每箱件) */
+/* 固定后横向滚动时仍能看到"这是哪一行"和"这是哪一列" */
+#itemsTable thead th{position:sticky;top:0;z-index:3;background:var(--panel-subtle)}
+#itemsTable tbody td:first-child,#itemsTable thead th:first-child{position:sticky;left:0;z-index:2;background:var(--panel)}
+#itemsTable thead th:first-child{z-index:4}
+#itemsTable tbody tr.rwarn td:first-child{background:var(--warn-soft)}
 #itemsTable input[type=number]{-moz-appearance:textfield}
 #itemsTable input[type=number]::-webkit-outer-spin-button,
 #itemsTable input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .tblwrap{overflow:auto;border:1px solid var(--hairline);border-radius:var(--radius);background:var(--panel);max-height:46vh;-webkit-overflow-scrolling:touch}
+/* 表格上方状态条: 行数 / 错误行数 / 跳到首错 */
+.tblrow{display:flex;align-items:center;gap:10px;margin:0 0 6px;font-size:12px;color:var(--ink2)}
+.tblstat b{color:var(--ink)}
+.tblstat .badcount{color:var(--danger);font-weight:600}
+.btn.tiny{padding:3px 9px;font-size:11.5px}
+/* ---------- 导入预览: 列映射 + 前几行, 确认后才写入 ---------- */
+#importPreview{border:1px solid var(--hairline);border-left:3px solid var(--brand);border-radius:var(--radius);
+  background:var(--panel);padding:11px 13px;margin:0 0 12px;font-size:12.5px}
+.ip-head{color:var(--ink);margin-bottom:8px}
+.ip-map{display:flex;flex-wrap:wrap;gap:5px 8px;margin-bottom:9px}
+.mapitem{background:var(--panel-subtle);border:1px solid var(--hairline-soft);border-radius:3px;padding:2px 7px;color:var(--ink2);font-size:11.5px}
+.mapitem b{color:var(--ink);font-weight:600}
+.mapitem.warnmap{background:var(--warn-soft);color:var(--ink)}
+.ip-scroll{overflow-x:auto;border:1px solid var(--hairline-soft);border-radius:3px}
+.ip-tab{border-collapse:collapse;font-size:11.5px;white-space:nowrap}
+.ip-tab th,.ip-tab td{padding:3px 8px;border-right:1px solid var(--hairline-soft);border-bottom:1px solid var(--hairline-soft)}
+.ip-tab th{background:var(--panel-subtle);font-weight:600;color:var(--ink)}
+.ip-foot{display:flex;align-items:center;gap:10px;margin-top:9px}
+.ip-foot .spacer{flex:1}
 .selwrap{overflow-x:auto}
 #rows tr:nth-child(even) td{background:#fafaf8}
 #rows td{color:var(--body)}
@@ -227,6 +252,12 @@ td input,td select{padding:3px 5px;font-size:12px}
 /* ---------- 摘要卡: 白底 + 顶部蓝线; 数值用窄体展示字 ---------- */
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(146px,1fr));gap:1px;margin-bottom:18px;background:var(--hairline-soft)}
 .card{background:var(--panel);padding:12px 14px;position:relative}
+/* ---------- 求解确定性与件数口径: 卡片会挤, 单独两行放结果区顶部 ---------- */
+#certainty{margin:0 0 14px}
+.certline{display:flex;gap:10px;align-items:baseline;font-size:12.5px;line-height:1.7;color:var(--ink2)}
+.certline .ct{flex:0 0 auto;color:var(--faint);letter-spacing:.4px}
+.certline .cv{color:var(--ink)}
+.certline .cv b{font-weight:600}
 .card::before{content:'';position:absolute;left:0;top:0;width:100%;height:2px;background:var(--brand)}
 .card .k{font-family:var(--font-label);font-size:11px;color:var(--muted);letter-spacing:.9px;text-transform:uppercase}
 .card .v{
@@ -580,7 +611,7 @@ body.pr-tables .printpage.sheetpage{display:none!important}
 
     <fieldset>
       <legend>优化目标</legend>
-      <label class="radio" title="所需柜数/车数最少；同数量下叠放最少"><input type="radio" name="obj" value="cnt" checked> <b>数量优先</b></label>
+      <label class="radio" title="本次搜索找到的柜数/车数最少（同数量下叠放最少）。注意：求解器是启发式+时限搜索，柜数是否已是最少会在结果区「求解确定性」一行如实标注"><input type="radio" name="obj" value="cnt" checked> <b>数量优先</b></label>
       <label class="radio" title="先压叠放件数，柜数/车数让位；会在方案对比表里给出多一个柜（车）换少叠放的备选方案"><input type="radio" name="obj" value="flat"> <b>平铺优先</b></label>
     </fieldset>
 
@@ -610,6 +641,12 @@ body.pr-tables .printpage.sheetpage{display:none!important}
         认不出表头时按固定列序 <b>品名 / 规格 / 包装 / 模式 / 长 / 宽 / 高 / 件数 / 单毛重 / 单净重 / 每箱件</b> 读。
         包装写「木箱 / 铁托 / 铁架 / 纸箱 / 散货」即可，写别的会按「含」自动归类。
       </p>
+      <div id="importPreview" class="noprint" hidden></div>
+      <div class="tblrow" id="tableBar">
+        <span class="tblstat" id="tblStat"></span>
+        <span class="spacer" style="flex:1"></span>
+        <button class="btn tiny" id="btnFirstErr" type="button" hidden>跳到首错</button>
+      </div>
       <div class="tblwrap" id="tableWrap">
         <table id="itemsTable">
           <thead><tr>
@@ -629,6 +666,7 @@ body.pr-tables .printpage.sheetpage{display:none!important}
     </div>
 
     <div id="msg" class="noprint"></div>
+    <div id="certainty" class="noprint"></div>
     <div class="cards noprint" id="cards"></div>
     <div class="noprint" id="cbox"></div>
     <div id="v3d"></div>
@@ -829,7 +867,7 @@ body.pr-tables .printpage.sheetpage{display:none!important}
             packType: r.packType || '其他',
             l, w, h, gross, net,
             stackable: (cons.stackableTypes || []).indexOf(r.packType) >= 0,
-            isLoose: false
+            isLoose: false, pieces: 1
           });
         }
       }
@@ -860,49 +898,68 @@ body.pr-tables .printpage.sheetpage{display:none!important}
     const M = Math.max(1, Math.min(qty, Math.round(+r.perBox || qty)));
     const gap = r.gap === '' || r.gap == null ? 20 : Math.max(0, +r.gap);
     const tare = r.tare === '' || r.tare == null ? cons.boxTareDensity : Math.max(0, +r.tare);
-    const unitNet = +r.unitNet || +r.unitGross || 0;
+    // 箱内货品的重量基数: 毛重用**单毛重**(含每件自己的小包装), 净重用单净重。
+    //   旧版两处都用单净重, 于是每件的包装自重被整批漏掉 ——
+    //   例: 450 件 × (0.2−0.18) = 9 kg 无声蒸发, 现场总重对不上。
+    const unitGross = +r.unitGross > 0 ? +r.unitGross : (+r.unitNet || 0);
+    const unitNet = +r.unitNet > 0 ? +r.unitNet : unitGross;
     // 载具内空 (用于校验箱外廓装得进); 未给出时按 40HQ 常规柜取
     const CL = (cons && cons.C && cons.C.L) || 12032;
     const CW = (cons && cons.C && cons.C.W) || 2352;
     const CH = (cons && cons.C && cons.C.H) || 2698;
 
-    const boxCount = Math.ceil(qty / M);
-    let best = null, fallback = null;
-    for (let nx = 1; nx <= Math.min(M, 32); nx++) {
-      for (let ny = 1; ny <= Math.ceil(M / nx); ny++) {
-        const layers = Math.ceil(M / (nx * ny));
-        if (layers > 32) continue;
-        const innerL = nx * (sl + gap), innerW = ny * (sw + gap), innerH = layers * (sh + gap);
-        const outerL = innerL + 2 * gap, outerW = innerW + 2 * gap, outerH = innerH + 2 * gap;
-        const vol = outerL * outerW * outerH;
-        const cand = { vol, nx, ny, layers, outerL, outerW, outerH };
-        // 同体积时取最大边更小的摆法(更好堆放)
-        if (!fallback || vol < fallback.vol - 1e-6 ||
-            (Math.abs(vol - fallback.vol) <= 1e-6 && Math.max(outerL, outerW, outerH) < Math.max(fallback.outerL, fallback.outerW, fallback.outerH))) {
-          fallback = cand;
-        }
-        // 箱外廓必须装得进载具
-        if (outerL > CL + EPS || outerW > CW + EPS || outerH > CH + EPS) continue;
-        if (!best || vol < best.vol - 1e-6 ||
-            (Math.abs(vol - best.vol) <= 1e-6 && Math.max(outerL, outerW, outerH) < Math.max(best.outerL, best.outerW, best.outerH))) {
-          best = cand;
+    // 摆法枚举: 给定件数 count, 找装得进载具且体积最小的摆法
+    function bestLayout(count) {
+      let best = null, fallback = null;
+      for (let nx = 1; nx <= Math.min(count, 32); nx++) {
+        for (let ny = 1; ny <= Math.ceil(count / nx); ny++) {
+          const layers = Math.ceil(count / (nx * ny));
+          if (layers > 32) continue;
+          const innerL = nx * (sl + gap), innerW = ny * (sw + gap), innerH = layers * (sh + gap);
+          const outerL = innerL + 2 * gap, outerW = innerW + 2 * gap, outerH = innerH + 2 * gap;
+          const vol = outerL * outerW * outerH;
+          const cand = { vol, nx, ny, layers, outerL, outerW, outerH };
+          // 同体积时取最大边更小的摆法(更好堆放)
+          if (!fallback || vol < fallback.vol - 1e-6 ||
+              (Math.abs(vol - fallback.vol) <= 1e-6 && Math.max(outerL, outerW, outerH) < Math.max(fallback.outerL, fallback.outerW, fallback.outerH))) {
+            fallback = cand;
+          }
+          // 箱外廓必须装得进载具
+          if (outerL > CL + EPS || outerW > CW + EPS || outerH > CH + EPS) continue;
+          if (!best || vol < best.vol - 1e-6 ||
+              (Math.abs(vol - best.vol) <= 1e-6 && Math.max(outerL, outerW, outerH) < Math.max(best.outerL, best.outerW, best.outerH))) {
+            best = cand;
+          }
         }
       }
+      return best || fallback;
     }
-    if (!best) best = fallback;
-    if (!best) return [];
-    const packGross = M * unitNet + (best.outerL * best.outerW * best.outerH / 1e9) * tare;
+    // 尾箱(最后不满的一箱)必须按**它自己的件数**重新摆一次外廓,
+    // 不能沿用满箱的外廓: 否则尾箱的体积、自重、占位都按满箱算, 白占空间。
+    // 例: 450 件 / 每箱 60 → 7 满箱 + 1 尾箱(30 件);
+    // 尾箱若沿用满箱外廓, 体积与自重都按 60 件的箱算, 凭空多占一个满箱的位置。
+    const boxCount = Math.ceil(qty / M);
+    const full = bestLayout(M);
+    if (!full) return [];
     const res = [];
     for (let b = 0; b < boxCount; b++) {
       const n = Math.min(M, qty - b * M);
+      // 满箱用满箱摆法; 尾箱按自己的件数单独摆(摆不进载具就退回满箱摆法, 保证不丢货)
+      const lay = (n === M) ? full : (bestLayout(n) || full);
+      const boxVol = lay.outerL * lay.outerW * lay.outerH / 1e9;
+      // 箱自重按**本箱**体积算(尾箱体积小 → 自重小), 不按满箱算
+      const boxTare = boxVol * tare;
       res.push({
         uid: 0, name: r.name || '', spec: r.spec || '',
-        packType: '散货', l: Math.round(best.outerL), w: Math.round(best.outerW),
-        h: Math.round(best.outerH),
-        gross: +(n * unitNet + packGross - M * unitNet).toFixed(1),
+        packType: '散货', l: Math.round(lay.outerL), w: Math.round(lay.outerW),
+        h: Math.round(lay.outerH),
+        gross: +(n * unitGross + boxTare).toFixed(1),
         net: +(n * unitNet).toFixed(1),
         stackable: false, isLoose: true,
-        note: `散货 ${n} 件/箱 (${best.nx}×${best.ny}×${best.layers}层)`
+        // 本箱实际装了几件原始货品 —— 界面要区分「原始货品件数」与「装载单位数」
+        pieces: n,
+        note: `散货 ${n} 件/箱 (${lay.nx}×${lay.ny}×${lay.layers}层)` +
+              (n < M ? ' · 尾箱' : '')
       });
     }
     return res;
@@ -2259,13 +2316,28 @@ body.pr-tables .printpage.sheetpage{display:none!important}
       for (const s of okSol) if (!bestOk || cmpSol(s, bestOk) < 0) bestOk = s;
       best = bestOk;
     }
+    // 载具数下界: 体积/重量/面积(含窄边修正) 三条下界取最大。
+    //   注意: 面积下界只在**不可能叠放**时成立(叠放会重复占用底面),
+    //   所以 lb 是"至少要这么多柜"的**下界**, 不是可达值 ——
+    //   找到的柜数 > lb 时不能声称"已证实最少", 只能说"本次找到的最少"。
+    const found = best ? best.containers.length : 0;
     return {
       packages: pkgs, solutions: uniq, all: raw, best, checks: best ? best.checks : [],
       // 被丢弃的录入行明细(行号 + 原因 + 件数) —— 界面必须显式列出
       rejected: pkgs.rejected || [],
       rejectedCount: pkgs.rejectedCount || 0,
       // 搜索是否因时限被截断: 截断意味着"柜数可能非最优", 必须告诉用户
-      truncated: truncatedBySearch
+      truncated: truncatedBySearch,
+      // 载具数下界与最优性: lb 有效时 found === lb 即可证明已是最少;
+      //   found > lb 只是本次搜索里的最优, 界内可能还有更少的排布没搜到。
+      lowerBound: lb,
+      foundContainers: found,
+      // true = 已达下界, 柜数可证明为最少; false = 未达下界, 只是本次找到的最少
+      provedOptimal: !!best && found === lb,
+      // 用户设的载具数上限(0 = 不限) —— 界面据此把"无解"分成不同成因
+      maxContainers: cons.maxContainers > 0 ? cons.maxContainers : 0,
+      // 载具数扫描到几为止: 受上限限制时 = 上限
+      scannedUpTo: maxN
     };
   }
 
@@ -2674,6 +2746,26 @@ body.pr-tables .printpage.sheetpage{display:none!important}
     });
     // rep: 种类键 → 代表件 uid(最小者, 图上标号就标它); qty: 种类键 → 全柜件数
     return { byKind: byKind, byUid: byUid, kinds: byKind.size, rep: rep, qty: qty };
+  }
+  /** 唯一件号: 柜号-圈号-同圈内件序, 形如 A-18-04 = 柜 A / 圈号 18 / 该圈号下第 4 件。
+   *  圈号(种类序号)的口径只有 kindSeqMap 一处; 件号在圈号之下再细分, 用于**逐件**定位:
+   *  明细表页坐标表、坐标 CSV、三维视图悬停/选中。
+   *  工程图主视图**不**标件号 —— 主视图有 7pt 字号下限与零压字约束, 加件号必然叠压。
+   *  同圈内件序按**装载清单顺序**(plan 数组下标)编号, 与明细表页的「件序」口径一致。 */
+  function pieceIdMap(plan, tag) {
+    const K = kindSeqMap(plan);
+    const seen = new Map();                 // 圈号 → 已编号件数
+    const out = new Map();                  // uid → { id, seq, idx }
+    (plan || []).forEach(p => {
+      const uid = p.pkg.uid;
+      const seq = K.byUid.get(uid);
+      if (seq == null) return;
+      const idx = (seen.get(seq) || 0) + 1;
+      seen.set(seq, idx);
+      const ix = idx < 10 ? '0' + idx : String(idx);
+      out.set(uid, { id: (tag == null ? '' : String(tag)) + '-' + seq + '-' + ix, seq: seq, idx: idx });
+    });
+    return out;
   }
   /** 一柜的种类数(= 序号个数) */
   function countKinds(plan) {
@@ -3202,6 +3294,32 @@ body.pr-tables .printpage.sheetpage{display:none!important}
       }
     }
 
+    /* ---------- 断面位置 (俯视图剖切线与横断面图同源, 只此一处计算) ----------
+       ① = 货物块首断面 (货物块整体平移后柜门端可能无货, 断面须落在有货处);
+       ② = 最密断面 (若与①内容相同则改取次密断面)。
+       俯视图上的剖切线必须落在这两个 x 上 —— 不得在图面另算一套。 */
+    const doorX = blkMin;
+    const uidsAt = x => plan.filter(p => p.x - 1e-6 <= x && x <= p.x + p.l + 1e-6)
+      .map(p => p.pkg.uid).sort((a, b) => a - b).join(',');
+    const uids1 = uidsAt(doorX);
+    let bestx = doorX, bestw = -1;
+    bays(plan, CL).forEach(b => {
+      const wsum = b.items.reduce((s, p) => s + p.w, 0);   // 该断面被货物占用的宽度
+      if (wsum > bestw + 1e-6) { bestw = wsum; bestx = (b.a + b.b) / 2; }
+    });
+    // 最密断面若与①同内容(首段就是最密段), 改取次密断面; 全都一样就退回首断面
+    if (uidsAt(bestx) === uids1) {
+      let alt = -Infinity, altx = doorX;
+      bays(plan, CL).forEach(b => {
+        const mid = (b.a + b.b) / 2;
+        if (uidsAt(mid) === uids1) return;                  // 内容与①相同, 跳过
+        const wsum = b.items.reduce((s, p) => s + p.w, 0);
+        if (wsum > alt) { alt = wsum; altx = mid; }
+      });
+      if (alt > -Infinity) bestx = altx;
+    }
+    const hasSec2 = Math.abs(bestx - doorX) > 1;          // ② 断面是否存在
+
     /* ================= 俯视图 ================= */
     const planX = L.viewX, planTop = L.viewTop;
     const planW = CL * S, planH = CW * S;
@@ -3472,6 +3590,29 @@ body.pr-tables .printpage.sheetpage{display:none!important}
                         cx: lab.cd.cx, cy: lab.cd.cy, badgeR: bgR });
     });
 
+    /* ---------- 剖切线 (与两个横断面图同位置) ----------
+       细点划线贯穿柜宽, 上端带剖切符号与断面编号(①–① / ②–②), 编号与横断面图标题同名。
+       画在货箱之后、圈号之前 —— 圈号压在剖切线上会看不清, 反过来不影响圈号。
+       局部放大图不画: 那里没有横断面, 剖切线无处可指。 */
+    if (!DETAIL) {
+      const cuts = [{ id: '①–①', x: doorX }];
+      if (hasSec2) cuts.push({ id: '②–②', x: bestx });
+      const labW = textW('①–①', FS.dim), labH = mm(FS.dim) * 0.72;
+      let prev = null;
+      cuts.forEach(sc => {
+        const px = planX + sc.x * S;
+        if (px < planX + 0.6 || px > planX + planW - 0.6) return;
+        O.push(line({ x1: px, y1: planBot, x2: px, y2: planTop + 2.4, a: { sw: 0.35, ls: '5 1.4 1 1.4' } }));
+        // 剖切符号: 上端短粗横杠
+        O.push(line({ x1: px - 1.7, y1: planTop + 2.4, x2: px + 1.7, y2: planTop + 2.4, a: { sw: 1.0 } }));
+        // 断面编号: 与上一个编号太近就上移一行, 两个号不得压在一起
+        let ly = planTop + 5.6;
+        if (prev && Math.abs(px - prev.x) < labW + 1.0) ly = prev.y + labH + 2.4;
+        O.push(text({ x: px, y: ly, s: sc.id, a: { size: FS.dim, weight: 'bold', anchor: 'middle', baseline: 'bottom', bbox: true, bboxW: 1.4 } }));
+        prev = { x: px, y: ly };
+      });
+    }
+
     /* ============ 件号冲突修复 ============
        逐个就地排版时, 后放的号会把先放的号挤到冲突位。这里在全部件号定位后统一修一轮:
        冲突面积大的先挪, 逐个换候选位, 直到该号与所有其它文字都不相压。*/
@@ -3648,6 +3789,29 @@ body.pr-tables .printpage.sheetpage{display:none!important}
     O.push(poly([[planX + 0.6, planTop + 5.0], [planX + 3.0, planTop + 5.0], [planX + 1.8, planTop + 2.2]], { fill: '#8b0000' }));
     O.push(text({ x: planX + 4.2, y: planTop + 3.6, s: T.head,
       a: { size: FS.dim, weight: 'bold', anchor: 'start', baseline: 'center', fill: '#8b0000', bbox: true, bboxW: 1.4 } }));
+
+    /* ---------- 坐标原点与坐标轴 (柜门端) ----------
+       X 自柜门端(x=0)起算、指向柜尾(俯视图向右); Y 自俯视图下侧壁起算、指向柜宽一侧(向上)。
+       原点符号(小圆十字)画在柜体左下角**外侧**的空白处, 再用一条细点线连到柜体内壁交点 (0,0) ——
+       这样既不压件框线, 也不压圈号(两个都还在图面上, 读图的人一眼能对上是哪一点)。 */
+    if (!DETAIL) {
+      const ox = planX - 6.0, oy = planBot - 14.0;
+      O.push(circle({ x: ox, y: oy, r: 1.15, a: { stroke: '#000', sw: 0.4 } }));
+      O.push(line({ x1: ox - 1.9, y1: oy, x2: ox + 1.9, y2: oy, a: { sw: 0.3 } }));
+      O.push(line({ x1: ox, y1: oy - 1.9, x2: ox, y2: oy + 1.9, a: { sw: 0.3 } }));
+      // 引线: 原点符号 → 柜体内壁交点 (x=0, y=0)
+      O.push(line({ x1: ox + 0.82, y1: oy + 0.82, x2: planX, y2: planBot, a: { sw: 0.25, ls: '1.4 0.9' } }));
+      // +X 箭头: 沿柜长方向指向柜尾
+      const axX = planX + 2.2;
+      O.push(line({ x1: ox + 1.6, y1: oy, x2: axX, y2: oy, a: { sw: 0.4 } }));
+      O.push(poly([[axX, oy], [axX - 1.7, oy + 0.8], [axX - 1.7, oy - 0.8]], { fill: '#000' }));
+      O.push(text({ x: axX + 1.0, y: oy, s: '+X', a: { size: FS.dim, weight: 'bold', anchor: 'start', baseline: 'center', bbox: true, bboxW: 1.4 } }));
+      // +Y 箭头: 指向柜宽一侧(俯视图上方)
+      const ayY = planBot - 9.8;
+      O.push(line({ x1: ox, y1: oy + 1.6, x2: ox, y2: ayY, a: { sw: 0.4 } }));
+      O.push(poly([[ox, ayY], [ox - 0.8, ayY - 1.7], [ox + 0.8, ayY - 1.7]], { fill: '#000' }));
+      O.push(text({ x: ox - 1.4, y: ayY, s: '+Y', a: { size: FS.dim, weight: 'bold', anchor: 'end', baseline: 'center', bbox: true, bboxW: 1.4 } }));
+    }
     // 端点标记只保留方位信息(柜门端/车头端), 不再画装载方向箭头与顺序文字
     // 分段尺寸链 + 总长
     const planBayY = planBot - 4.0, planAllY = planBot - 9.0;
@@ -3828,6 +3992,23 @@ body.pr-tables .printpage.sheetpage{display:none!important}
       const items = plan.filter(p => p.x - 1e-6 <= xsec && xsec <= p.x + p.l + 1e-6);
       const bot = oy3 - secH;
       O.push(rect({ x: xs, y: bot, w: secW, h: secH, a: { stroke: '#000', sw: 1.1 } }));
+      /* 断面标题行(先算, 后面高度标注要给它让位): 断面框很窄时(平板车 17.5m 断面仅 40mm 宽)
+         一行标题会顶到图框线, 故超宽就拆成两行("①–①  横断面图" / "货物块首断面 x=…")。
+         标题里带 \n 的按行排(断面编号与俯视图剖切线同名), 装不下的行再截断。 */
+      const tlh = mm(FS.secTitle) * 1.35 + 1.9;   // 行距要容得下白描边光晕(1.8mm)
+      const titleLines = (() => {
+        const avail = Math.min(secW, L.frameR - xs) - 1.0;
+        const raw = String(title).split('\n');
+        if (raw.length > 1) return raw.map(t => textWa(t, FS.secTitle) <= avail ? t : ellipsize(t, avail, FS.secTitle));
+        if (textWa(title, FS.secTitle) <= avail) return [title];
+        const sp = title.indexOf('  ');
+        if (sp > 0) {
+          const a = title.slice(0, sp), b = title.slice(sp).trim();
+          if (textWa(a, FS.secTitle) <= avail && textWa(b, FS.secTitle) <= avail) return [a, b];
+        }
+        return [ellipsize(title, avail, FS.secTitle)];
+      })();
+      const titleBot = oy3 - 4.6 - (titleLines.length - 1) * tlh;   // 标题块下沿
       // 高度标注占用记录(现由统一的 lblBoxes 承担二维判定)
       // 件号占用记录: 相邻窄件各画各的号会互相压字(实测「箱100」x「箱103」),
       // 故逐个记录已画件号的横向占位, 后面的号与之重叠时降字号, 仍放不下就向上引出。
@@ -3922,8 +4103,8 @@ body.pr-tables .printpage.sheetpage{display:none!important}
         const cx = X + W / 2, hh = mm(FS.name) * 0.72;
         for (const dy of [1.4, 4.2]) {
           const lineY = Z + H + dy;
-          // 不得压到断面图标题(标题基线在 oy3-4.6)
-          if (lineY + 1.2 > oy3 - 6.0) break;
+          // 不得压到断面图标题(标题基线在 oy3-4.6; 标题两行时下沿更低)
+          if (lineY + 1.2 > titleBot - 1.4) break;
           const ty = lineY + 1.2;                         // 文字基线(above=true → 基线在字底)
           const b = { x0: cx - hwid / 2 - 0.75, x1: cx + hwid / 2 + 0.75,
                       y0: ty - hh - 0.75, y1: ty + 0.75 };
@@ -3933,19 +4114,6 @@ body.pr-tables .printpage.sheetpage{display:none!important}
           break;
         }
       });
-      /* 断面标题: 断面框很窄时(平板车 17.5m 断面仅 40mm 宽)一行标题会顶到图框线,
-         故超宽就拆成两行("横断面图 ①" / "货物块首断面 x=…"), 保证不越框。 */
-      const titleLines = (() => {
-        const avail = Math.min(secW, L.frameR - xs) - 1.0;
-        if (textWa(title, FS.secTitle) <= avail) return [title];
-        const sp = title.indexOf('  ');
-        if (sp > 0) {
-          const a = title.slice(0, sp), b = title.slice(sp).trim();
-          if (textWa(a, FS.secTitle) <= avail && textWa(b, FS.secTitle) <= avail) return [a, b];
-        }
-        return [ellipsize(title, avail, FS.secTitle)];
-      })();
-      const tlh = mm(FS.secTitle) * 1.35 + 1.9;   // 行距要容得下白描边光晕(1.8mm)
       titleLines.forEach((ln, i) => {
         O.push(text({ x: xs + secW / 2, y: oy3 - 4.6 - i * tlh, s: ln,
           a: { size: FS.secTitle, weight: 'bold', anchor: 'middle', baseline: 'bottom', bbox: true, bboxW: 1.8 } }));
@@ -3954,33 +4122,16 @@ body.pr-tables .printpage.sheetpage{display:none!important}
       dimV(O, bot, oy3, xs - 9.4, T.wide + ' ' + CW, FS.dim, xs - 4.2);
       dimH(O, xs, xs + secW, bot - 6.5, T.wide + ' ' + CW, FS.dim);
     }
-    // 断面① 取货物块首断面 (货物块整体平移后柜门端可能无货, 断面须落在有货处)
-    const doorX = blkMin;
-    // 断面② 取最密断面, 但必须与断面① 内容不同 —— 否则两张图画的是同一断面
-    const uidsAt = x => plan.filter(p => p.x - 1e-6 <= x && x <= p.x + p.l + 1e-6)
-      .map(p => p.pkg.uid).sort((a, b) => a - b).join(',');
-    const uids1 = uidsAt(doorX);
-    let bestx = doorX, bestw = -1;
-    bays(plan, CL).forEach(b => {
-      const wsum = b.items.reduce((s, p) => s + p.w, 0);   // 该断面被货物占用的宽度
-      if (wsum > bestw + 1e-6) { bestw = wsum; bestx = (b.a + b.b) / 2; }
-    });
-    // 最密断面若与①同内容(首段就是最密段), 改取次密断面; 全都一样就退回首断面
-    if (uidsAt(bestx) === uids1) {
-      let alt = -Infinity, altx = doorX;
-      bays(plan, CL).forEach(b => {
-        const mid = (b.a + b.b) / 2;
-        if (uidsAt(mid) === uids1) return;                  // 内容与①相同, 跳过
-        const wsum = b.items.reduce((s, p) => s + p.w, 0);
-        if (wsum > alt) { alt = wsum; altx = mid; }
-      });
-      if (alt > -Infinity) bestx = altx;
-    }
+    // 断面①/② 的位置已在俯视图之前算好(doorX / bestx) —— 俯视图上的剖切线与这里同源,
+    // 不允许两处各算一套(否则剖切线会指错断面)。
     const cs1Top = L.viewTop;
-    const cs1Title = '横断面图 ①  货物块首断面 x=' + f(doorX, 0);
+    // 断面标题: 编号与俯视图剖切线同名(①–① / ②–②), x 值跟在编号后面 ——
+    //   编号放在最前, x 值也放在同一行前半段: 标题超宽拆行时, 第一行仍带编号与 x,
+    //   读图的人与自动检查都能一眼定位到这一断面。
+    const cs1Title = '横断面图 ①–① (x=' + f(doorX, 0) + ')  货物块首断面';
     crossSection(doorX, cs1Top, cs1Title);
     const cs2Top = cs1Top - secH - 17.0;
-    if (Math.abs(bestx - doorX) > 1) crossSection(bestx, cs2Top, '横断面图 ②  最密断面 x=' + f(bestx, 0));
+    if (hasSec2) crossSection(bestx, cs2Top, '横断面图 ②–② (x=' + f(bestx, 0) + ')  最密断面');
 
     /* ================= 图例 ================= */
     const legendItems = [['hIron', '铁托'], ['hWood', '木箱'], ['hFrame', '铁架']];
@@ -4468,16 +4619,17 @@ ${O.join('\n')}
     { t: '包装', w: 10, k: 'pack' },
     { t: '长×宽×高 mm', w: 30, k: 'dim' },
     { t: '数量', w: 10, k: 'qty' },
-    { t: '单毛重 kg', w: 13, k: 'gross' },
+    { t: '单重 kg', w: 13, k: 'gross' },   // 表头「单毛重 kg」放不进列宽会与右邻表头压字
     { t: '体积 m³', w: 12, k: 'cbm' }
   ];
   const ICOLS = [
-    { t: '序号', w: 10, k: 'seq' },
-    { t: '件序', w: 10, k: 'no' },
-    { t: '起点X', w: 14, k: 'x' },
-    { t: '起点Y', w: 12, k: 'y' },
+    { t: '序号', w: 8, k: 'seq' },
+    { t: '件序', w: 8, k: 'no' },
+    { t: '件号', w: 18, k: 'pid' },
+    { t: '起点X', w: 13, k: 'x' },
+    { t: '起点Y', w: 11, k: 'y' },
     { t: '起点Z', w: 10, k: 'z' },
-    { t: '摆放', w: 14, k: 'mode' }
+    { t: '摆放', w: 17, k: 'mode' }
   ];
   const TCOLS = KCOLS;                       // 兼容旧名
   const TCOL_SUM = KCOLS.reduce((s, c) => s + c.w, 0);   // 139
@@ -4515,6 +4667,21 @@ ${O.join('\n')}
     const kinds = opt.kinds || [];
     const items = opt.items || [];
     const meta = opt.meta || {};
+    /* 件号(柜号-圈号-同圈内件序, 形如 A-18-04): 只出现在明细表页/坐标 CSV/三维视图,
+       工程图主视图不标(7pt 字号下限 + 零压字)。行数据自带 pid 就用它,
+       否则按「柜号 + 序号 + 件序」拼 —— 柜号取 opt.tag / meta.tag,
+       都没有时从页眉标题首词取(标题形如「A 柜 装柜明细表」)。 */
+    const pidTag = (opt.tag || meta.tag ||
+      (meta.title ? String(meta.title).trim().split(/\s+/)[0] : '')) || '';
+    const cellVal = (c, r) => {
+      if (c.k === 'pid') {
+        if (r.pid != null && r.pid !== '') return String(r.pid);
+        if (r.seq == null || r.no == null) return '';
+        const ix = r.no < 10 ? '0' + r.no : String(r.no);
+        return pidTag + '-' + r.seq + '-' + ix;
+      }
+      return r[c.k] == null ? '' : String(r[c.k]);
+    };
     const TW = (opt.size && opt.size.w) || 210;
     const TH = (opt.size && opt.size.h) || 297;
     const TM = 12;                                   // 页边距
@@ -4545,7 +4712,7 @@ ${O.join('\n')}
       O.push(t2(TM, TM + 12.5, `载具 ${meta.vehName || ''}   货号 ${meta.projectNo || '—'}   日期 ${meta.date || ''}`,
         8.5, { fill: '#333' }));
       // 编号口径说明: "排列序"是表内行序, 不是装载顺序; 件号才是与图纸圈号一致的权威编号
-      O.push(t2(TM, TM + 20.5, '序号与图纸圈号一致（按规格种类编号，GB/T 4458.4）；坐标表给出各件起点坐标',
+      O.push(t2(TM, TM + 20.5, '序号与图纸圈号一致（按规格种类编号，GB/T 4458.4）；坐标表给出各件起点坐标；件号=柜号-圈号-件序，逐件唯一',
         7.5, { fill: '#666' }));
       // 页码: 本柜第 N/M 页 + 全册页序。
       // 一柜明细跨多页时, 各页页眉必须能区分 —— 否则分出来的页看起来完全一样。
@@ -4582,7 +4749,7 @@ ${O.join('\n')}
       kSlice.forEach((r, ri) => {
         const y = top + 6.5 + ri * TROW;
         KCOLS.forEach((c, i) => {
-          const v = r[c.k] == null ? '' : String(r[c.k]);
+          const v = cellVal(c, r);
           const left = (c.k === 'name' || c.k === 'spec');
           const w = c.w * kScale;
           O.push(t2(left ? kX[i] + 1 : kX[i] + w / 2, y + TROW / 2, v, 7.5,
@@ -4594,7 +4761,7 @@ ${O.join('\n')}
       iSlice.forEach((r, ri) => {
         const y = iTop + 6.5 + ri * TROW;
         ICOLS.forEach((c, i) => {
-          const v = r[c.k] == null ? '' : String(r[c.k]);
+          const v = cellVal(c, r);
           const w = c.w * iScale;
           O.push(t2(iX[i] + w / 2, y + TROW / 2, v, 7.5, { anchor: 'middle' }));
         });
@@ -4621,7 +4788,7 @@ ${O.join('\n')}
     return pages;
   }
 
-  return { drawSheet, drawTableSheets, tableRowsPerPage, planSegments, countKinds, kindKeyOf, kindSeqMap,
+  return { drawSheet, drawTableSheets, tableRowsPerPage, planSegments, countKinds, kindKeyOf, kindSeqMap, pieceIdMap,
            renderSheets, woodStackMaxOf, sheetCount, detectDetailZones, badgeDia, pickScale,
            PW, PH, FS, textW, wrapText, ellipsize };
 });
@@ -4958,15 +5125,22 @@ ${O.join('\n')}
     this.panX = 0; this.panY = 0;            // 屏幕平移(px)
     this.fov = 42 * D2R;
     this.fitDist = 0;          // 由视图组件按画布尺寸算出的"装得下"距离
+    /* 正交投影开关: 俯视/正视/侧视用正交(平行投影) —— 柜体长边在屏幕上严格平行,
+       读图时能直接对尺寸; 等轴视角保持透视(要空间感)。用户一拖动就退回透视。 */
+    this.ortho = false;
   }
   Camera.prototype.basis = function () {
-    const el = clamp(this.el, -1.45, 1.45);
+    // 仰角上限放到 90°(π/2): 正交俯视要真正的「正上方」才没有透视缩短
+    // (俯视 83° 时柜宽方向会被压缩 0.7%, 长宽比与工程图对不上)。
+    const el = clamp(this.el, -1.5707, 1.5707);
     const ce = Math.cos(el), se = Math.sin(el);
     // f 是「eye → target」的视线方向。仰角取正 = 相机在目标上方,
     // 所以 f 的 z 分量必须为负 —— 写成正会把相机放到货物下面去。
     const f = v3(ce * Math.cos(this.az), ce * Math.sin(this.az), -se);  // 视线方向
     let r = cross(f, v3(0, 0, 1));
-    if (len(r) < 1e-6) r = v3(1, 0, 0);
+    // el = ±90° 时 f 与 z 轴平行, cross 结果为零向量 —— 取方位角给出的极限方向,
+    // 这样正上方俯视时画面不会突然横过来(旧的固定 (1,0,0) 只在 az=90° 时碰巧对)。
+    if (len(r) < 1e-6) r = v3(Math.sin(this.az), -Math.cos(this.az), 0);
     r = norm(r);
     const u = norm(cross(r, f));
     return { f: f, r: r, u: u };
@@ -5156,6 +5330,36 @@ ${O.join('\n')}
   /* unit: 1 个 CSS 像素对应多少个「投影像素」(设备像素比 × 超采样倍数)。
      相机平移量 cam.panX/panY 始终以 CSS 像素为单位, 投影时再乘 unit ——
      这样手机高分屏上画面按设备像素渲染而不糊, 而交互与取景仍按 CSS 像素思考。 */
+  /* 正交取景: 每毫米对应多少像素(缩放系数 S)。
+     场景在两个基向量 r/u 上的投影范围由载具角点决定, 留 26px 边距。
+     S 必须与画布分辨率无关 —— 以 CSS 像素为基准算好再乘 unit(设备像素 × 超采样),
+     否则渲染(设备像素空间)与拾取(CSS 像素空间)会算出两套缩放, 点哪儿都不对。 */
+  function orthoFitScale(scene, b, target, cssW, cssH) {
+    const C = scene.container;
+    let ex = 0, ey = 0;
+    for (const x of [0, C.L]) for (const y of [0, C.W]) for (const z of [0, C.H]) {
+      const dx = x - target.x, dy = y - target.y, dz = z - target.z;
+      const px = dx * b.r.x + dy * b.r.y + dz * b.r.z;
+      const py = dx * b.u.x + dy * b.u.y + dz * b.u.z;
+      if (Math.abs(px) > ex) ex = Math.abs(px);
+      if (Math.abs(py) > ey) ey = Math.abs(py);
+    }
+    ex = ex || 1; ey = ey || 1;
+    const m = 26;
+    const sx = (cssW / 2 - m) / ex, sy = (cssH / 2 - m) / ey;
+    return Math.max(1e-6, Math.min(sx, sy));
+  }
+  /* 正交射线: 屏幕点 → 平行射线。方向恒为视线方向 f, 起点沿 -f 退到场景之外,
+     保证起点不在任何货件内部(透视里靠 insideBox 排除"相机在件内"的情形)。 */
+  function orthoRay(P, px, py, D0) {
+    const sx = (px - P.cx) / P.S, sy = -((py) - P.cy) / P.S;
+    return {
+      o: v3(P.eye.x + P.b.r.x * sx + P.b.u.x * sy - P.b.f.x * D0,
+            P.eye.y + P.b.r.y * sx + P.b.u.y * sy - P.b.f.y * D0,
+            P.eye.z + P.b.r.z * sx + P.b.u.z * sy - P.b.f.z * D0),
+      d: P.b.f
+    };
+  }
   function frameParams(scene, cam, W, H, unit) {
     const b = cam.basis();
     // 目标点: 构造函数把 tx/ty/tz 初始化为 0 表示「未设置」, 故用 || 回落柜中心。
@@ -5167,7 +5371,16 @@ ${O.join('\n')}
     const focal = (H / 2) / Math.tan(cam.fov / 2);
     const ps = unit || 1;                       // 平移量换算到投影像素
     const cx = W / 2 + cam.panX * ps, cy = H / 2 + cam.panY * ps;
-    return { b: b, target: target, dist: dist, eye: eye, focal: focal, cx: cx, cy: cy };
+    if (cam.ortho) {
+      // 正交: 屏幕坐标 = 中心 + 基向量投影 × S(无透视除法 —— 平行线永远平行)
+      const cssW = W / ps, cssH = H / ps;
+      const zoom = cam.zoom > 0 ? cam.zoom : 1;
+      const S = orthoFitScale(scene, b, target, cssW, cssH) * zoom * ps;
+      return { b: b, target: target, dist: dist, eye: eye, focal: focal,
+               cx: cx, cy: cy, ortho: true, S: S };
+    }
+    return { b: b, target: target, dist: dist, eye: eye, focal: focal,
+             cx: cx, cy: cy, ortho: false, S: 0 };
   }
   /* --------------------- 双指捏合(触屏缩放 + 平移) ---------------------
      锚点法: 捏合开始时, 记下「两指中点」压住的那个世界点(用射线求交取真实深度),
@@ -5181,6 +5394,25 @@ ${O.join('\n')}
     const dist0 = base / zoom0;
     const P = frameParams(scene, cam, cssW, cssH);
     const focal = (cssH / 2) / Math.tan(cam.fov / 2);
+    if (P.ortho) {
+      /* 正交: 缩放只改缩放系数 S, 不改「视线深度」—— 锚点用世界点在 (r,u) 上的坐标(mm)。
+         捏合后 S 按比例变, 平移量让锚点仍落在两指中点上。 */
+      const D0 = P.dist + scene.radius * 3 + 1000;
+      const R = orthoRay(P, mx, my, D0);
+      let t = null;
+      for (const b of scene.boxes) {
+        if (b.kind !== 'item') continue;
+        const tt = rayBox(R.o, R.d, b);
+        if (tt != null && (t == null || tt < t)) t = tt;
+      }
+      if (t == null) t = D0 + P.dist;            // 没压到货: 落在过目标点的平面上
+      const p = v3(R.o.x + R.d.x * t, R.o.y + R.d.y * t, R.o.z + R.d.z * t);
+      const qx = p.x - P.target.x, qy = p.y - P.target.y, qz = p.z - P.target.z;
+      return { base: base, zoom0: zoom0, c: 0,
+               pr: qx * P.b.r.x + qy * P.b.r.y + qz * P.b.r.z,
+               pu: qx * P.b.u.x + qy * P.b.u.y + qz * P.b.u.z,
+               focal: focal, cssW: cssW, cssH: cssH, ortho: true, S0: P.S };
+    }
     let c = 0, pr = 0, pu = 0;
     const t = rayDepth(scene, cam, cssW, cssH, mx, my);
     if (t != null) {
@@ -5206,6 +5438,13 @@ ${O.join('\n')}
   function pinchSolve(a, mx, my, distNow, d0) {
     const s = d0 > 0 ? distNow / d0 : 1;
     const zoom = clamp(a.zoom0 * s, 0.25, 12);
+    if (a.ortho) {
+      // 正交: 缩放改的是缩放系数 S, 平移量按锚点在 (r,u) 上的坐标(mm)解
+      const S = a.S0 * s;
+      return { zoom: zoom,
+               panX: (mx - a.cssW / 2) - a.pr * S,
+               panY: (my - a.cssH / 2) + a.pu * S };
+    }
     const dist = a.base / zoom;
     const depth = a.c + dist;
     const k = Math.abs(depth) > 1e-6 ? 1 / depth : 0;
@@ -5218,15 +5457,22 @@ ${O.join('\n')}
   /* 射线取交: 返回射线命中最近货物件的距离(没命中返回 null) —— 捏合锚点取深度用 */
   function rayDepth(scene, cam, W, H, px, py) {
     const P = frameParams(scene, cam, W, H);
-    const sx = (px - P.cx) / P.focal, sy = -((py) - P.cy) / P.focal;
-    const d = v3(P.b.f.x + P.b.r.x * sx + P.b.u.x * sy,
-                 P.b.f.y + P.b.r.y * sx + P.b.u.y * sy,
-                 P.b.f.z + P.b.r.z * sx + P.b.u.z * sy);
+    let o, d;
+    if (P.ortho) {
+      const R = orthoRay(P, px, py, P.dist + scene.radius * 3 + 1000);
+      o = R.o; d = R.d;
+    } else {
+      const sx = (px - P.cx) / P.focal, sy = -((py) - P.cy) / P.focal;
+      o = P.eye;
+      d = v3(P.b.f.x + P.b.r.x * sx + P.b.u.x * sy,
+             P.b.f.y + P.b.r.y * sx + P.b.u.y * sy,
+             P.b.f.z + P.b.r.z * sx + P.b.u.z * sy);
+    }
     let best = null;
     for (const b of scene.boxes) {
       if (b.kind !== 'item') continue;
-      if (insideBox(P.eye, b)) continue;
-      const t = rayBox(P.eye, d, b);
+      if (!P.ortho && insideBox(P.eye, b)) continue;
+      const t = rayBox(o, d, b);
       if (t != null && (best == null || t < best)) best = t;
     }
     return best;
@@ -5234,6 +5480,10 @@ ${O.join('\n')}
   function projectPoint(p, P) {
     const v = sub(p, P.eye);
     const z = dot(v, P.b.f);
+    if (P.ortho) {
+      // 正交: x/y 直接按缩放系数线性映射, 不做透视除法 —— 平行线投影后仍平行
+      return { x: P.cx + dot(v, P.b.r) * P.S, y: P.cy - dot(v, P.b.u) * P.S, z: z };
+    }
     if (z <= 1) return null;
     const x = dot(v, P.b.r), y = dot(v, P.b.u);
     return { x: P.cx + x * P.focal / z, y: P.cy - y * P.focal / z, z: z };
@@ -5290,7 +5540,8 @@ ${O.join('\n')}
         const q = f.map(i => cs[i]);
         const n = faceNormal(q, bc);
         if (!n) continue;
-        if (dot(n, sub(P.eye, q[0])) <= 0) continue;         // 背面
+        // 背面剔除: 正交按视线方向判(法线背向 f 即背面); 透视按相机位置判
+        if (P.ortho ? (dot(n, P.b.f) >= 0) : (dot(n, sub(P.eye, q[0])) <= 0)) continue;
         const scr = q.map(p => projectPoint(p, P));
         // 有顶点在相机后方 -> 只跳过这一个面。旧版在这里直接放弃整帧,
         // 于是放大到相机进入柜内时整屏空白。
@@ -5375,10 +5626,11 @@ ${O.join('\n')}
       const a = poly[i], b = poly[(i + 1) % poly.length];
       edgeLen.push(Math.hypot(b.x - a.x, b.y - a.y) || 1);
     }
+    const ortho = !!P.ortho;
     for (let py = y0; py <= y1; py++) {
-      const sy = -((py + 0.5) - P.cy) / P.focal;
+      const sy = ortho ? -((py + 0.5) - P.cy) / P.S : -((py + 0.5) - P.cy) / P.focal;
       for (let px = x0; px <= x1; px++) {
-        const sx = (px + 0.5 - P.cx) / P.focal;
+        const sx = ortho ? (px + 0.5 - P.cx) / P.S : (px + 0.5 - P.cx) / P.focal;
         let inside = true;
         let minDist = Infinity;              // 到最近边的屏幕距离(px) —— 用于边缘暗化
         for (let i = 0; i < poly.length; i++) {
@@ -5389,11 +5641,21 @@ ${O.join('\n')}
           if (d < minDist) minDist = d;
         }
         if (!inside) continue;
-        const den = dnF + sx * dnR + sy * dnU;
-        if (Math.abs(den) < 1e-9) continue;
-        const t = A / den;
-        if (t <= 0) continue;
-        const dist = t * Math.sqrt(1 + sx * sx + sy * sy);
+        let dist;
+        if (ortho) {
+          /* 正交: 深度 = 沿视线方向的前后距离。射线方向恒为 f,
+             由「平面方程」解出交点后 depth = dot(p-eye, f)。
+             该式对 (sx,sy) 是**仿射**的 —— 所以按屏幕坐标线性插值仍然精确。 */
+          if (Math.abs(dnF) < 1e-9) continue;
+          dist = (A - sx * dnR - sy * dnU) / dnF;
+          if (dist <= 0) continue;
+        } else {
+          const den = dnF + sx * dnR + sy * dnU;
+          if (Math.abs(den) < 1e-9) continue;
+          const t = A / den;
+          if (t <= 0) continue;
+          dist = t * Math.sqrt(1 + sx * sx + sy * sy);
+        }
         const idx = py * W + px;
         if (dist < depth[idx]) {
           depth[idx] = dist;
@@ -5429,13 +5691,17 @@ ${O.join('\n')}
     if (!(len > 0.02)) return;
     const steps = Math.max(1, Math.ceil(len));
     const ex = P.eye.x, ey = P.eye.y, ez = P.eye.z;
+    const ortho = !!P.ortho;
     for (let s = 0; s <= steps; s++) {
       const t = s / steps;
       const x = pa.x + dx * t, y = pa.y + dy * t;
       const qx = a3.x + (c3.x - a3.x) * t;
       const qy = a3.y + (c3.y - a3.y) * t;
       const qz = a3.z + (c3.z - a3.z) * t;
-      const d3 = Math.sqrt((qx - ex) * (qx - ex) + (qy - ey) * (qy - ey) + (qz - ez) * (qz - ez));
+      // 深度口径必须与 z-buffer 一致: 正交用「沿视线方向的前后距离」, 透视用「到相机的直线距离」
+      const d3 = ortho
+        ? (qx - ex) * P.b.f.x + (qy - ey) * P.b.f.y + (qz - ez) * P.b.f.z
+        : Math.sqrt((qx - ex) * (qx - ex) + (qy - ey) * (qy - ey) + (qz - ez) * (qz - ez));
       const ix = Math.floor(x), iy = Math.floor(y);
       for (let oy = -1; oy <= 1; oy++) {
         for (let ox = -1; ox <= 1; ox++) {
@@ -5461,17 +5727,26 @@ ${O.join('\n')}
   /* 与光栅化无关的独立实现(射线-AABB), 用来做拾取与遮挡校验 */
   function rayPick(scene, cam, W, H, px, py, unit) {
     const P = frameParams(scene, cam, W, H, unit);
-    const sx = (px - P.cx) / P.focal, sy = -((py) - P.cy) / P.focal;
-    const d = v3(P.b.f.x + P.b.r.x * sx + P.b.u.x * sy,
-                 P.b.f.y + P.b.r.y * sx + P.b.u.y * sy,
-                 P.b.f.z + P.b.r.z * sx + P.b.u.z * sy);
+    let o, d;
+    if (P.ortho) {
+      // 正交: 平行射线, 起点退到场景之外
+      const R = orthoRay(P, px, py, P.dist + scene.radius * 3 + 1000);
+      o = R.o; d = R.d;
+    } else {
+      const sx = (px - P.cx) / P.focal, sy = -((py) - P.cy) / P.focal;
+      o = P.eye;
+      d = v3(P.b.f.x + P.b.r.x * sx + P.b.u.x * sy,
+             P.b.f.y + P.b.r.y * sx + P.b.u.y * sy,
+             P.b.f.z + P.b.r.z * sx + P.b.u.z * sy);
+    }
     let best = -1, bestT = Infinity;
     for (const b of scene.boxes) {
       if (b.kind !== 'item') continue;
       // 相机已经在这个件里面: 光栅化会把它的六个面全当背面跳过(看不见),
       // 拾取若还返回它, 就会出现「点空气选中一个看不见的件」。两边口径必须一致。
-      if (insideBox(P.eye, b)) continue;
-      const t = rayBox(P.eye, d, b);
+      // (正交没有"相机在件内"这回事 —— 视线来自无穷远, 所有件都可见)
+      if (!P.ortho && insideBox(P.eye, b)) continue;
+      const t = rayBox(o, d, b);
       if (t != null && t < bestT) { bestT = t; best = b.id; }
     }
     return best;
@@ -5495,6 +5770,15 @@ ${O.join('\n')}
       }
     }
     return tmin > 0 ? tmin : (tmax > 0 ? tmax : null);
+  }
+
+  /* draw.js 的引用: 浏览器里 index.html 先加载 draw.js, window.装箱Draw 已就位;
+     node 自测里由测试注入 globalThis.装箱Draw。
+     唯一件号(柜号-圈号-件序)的口径只有 draw.js 一处实现 —— 这里不另算一套,
+     否则三维视图的件号会与明细表页/坐标 CSV 对不上。 */
+  function drawApi() {
+    const g = (typeof globalThis !== 'undefined') ? globalThis : null;
+    return (g && g.装箱Draw) ? g.装箱Draw : null;
   }
 
   /* ------------------------------ 视图组件 ------------------------------ */
@@ -5556,6 +5840,7 @@ ${O.join('\n')}
       '<option value="mono">单色</option></select>' +
       '<label class="chk" title="在箱体上标出与工程图一致的序号"><input type="checkbox" class="v3d-seq" checked> 序号</label>' +
       '<label class="chk" title="显示载具轮廓(柜体棱线 / 车板)"><input type="checkbox" class="v3d-frame" checked> 框架</label>' +
+      '<span class="v3d-proj" title="当前视角与投影方式(正交=平行投影, 柜体长边严格平行)" style="font-size:12px;padding:2px 8px;border:1px solid #b9bec4;border-radius:3px;background:#fff;color:#22262a;white-space:nowrap"></span>' +
       '<button class="btn v3d-iso" title="等轴测视角">等轴</button>' +
       '<button class="btn v3d-top" title="从上方俯视">俯视</button>' +
       '<button class="btn v3d-front" title="从柜门端正视">正视</button>' +
@@ -5571,7 +5856,10 @@ ${O.join('\n')}
     this.tip = this.root.querySelector('.v3d-tip');
     this.tabsEl = this.root.querySelector('.v3d-tabs');
     this.infoEl = this.root.querySelector('.v3d-info');
+    this.projEl = this.root.querySelector('.v3d-proj');
     this.ctx = this.canvas.getContext('2d');
+    this._viewName = 'iso';
+    this._updateProjLabel();
     this._syncTabs();
   };
 
@@ -5597,7 +5885,7 @@ ${O.join('\n')}
       try { cv.setPointerCapture(e.pointerId); } catch (err) { /* 合成事件可能无有效指针 */ }
       if (ptrs.size === 1) {
         self.dragging = true; self._moved = 0; pinched = false;
-        self._fitPreset = false;    // 开始自由旋转: 回到基准比例(不再用预设的取景)
+        self._freeRotate();
         px = e.clientX; py = e.clientY;
         pan = e.shiftKey || e.button === 2 || e.button === 1;
       } else if (ptrs.size === 2) {
@@ -5735,17 +6023,49 @@ cv.addEventListener('pointerleave', () => { self.hover = -1; self._hideTip(); })
     if (this.C) { this.cam.tx = this.C.L / 2; this.cam.ty = this.C.W / 2; this.cam.tz = this.C.H / 2; }
     this._fitDirty = true;
     this._fitPreset = false;
+    this._viewName = 'iso';
+    this._updateProjLabel();
     if (!silent) this.render(false);
   };
+  /* 预设视角: 俯视/正视/侧视用**正交**(平行)投影 —— 柜体长边在屏幕上严格平行,
+     能直接对尺寸; 等轴保持透视(要空间感)。
+     俯视取 el=90°(真正的正上方): 正交下柜长横向铺开, 柜门端在左、+y 向上 ——
+     与工程图俯视图完全同向, 且柜宽方向没有任何透视缩短。 */
   View3D.prototype.setView = function (kind) {
     const c = this.cam;
-    if (kind === 'iso') { c.az = 0.72; c.el = 0.40; }
-    else if (kind === 'top') { c.az = Math.PI / 2; c.el = 1.40; }   // 俯视: 柜长横向铺开
-    else if (kind === 'front') { c.az = 0; c.el = 0.02; }
-    else if (kind === 'side') { c.az = Math.PI / 2; c.el = 0.02; }
+    if (kind === 'iso') { c.az = 0.72; c.el = 0.40; c.ortho = false; }
+    else if (kind === 'top') { c.az = Math.PI / 2; c.el = Math.PI / 2; c.ortho = true; }
+    else if (kind === 'front') { c.az = 0; c.el = 0; c.ortho = true; }
+    else if (kind === 'side') { c.az = Math.PI / 2; c.el = 0; c.ortho = true; }
     c.panX = 0; c.panY = 0;
     this._fitPreset = true;       // 预设视角按该朝向精确取景(模型正好装满画面)
+    this._viewName = kind;
+    this._updateProjLabel();
     this.render(false);
+  };
+  /* 用户开始拖动 → 退出预设视角: 回到自由旋转基准比例, 并退回透视。
+     正交只服务于预设视角(俯视/正视/侧视) —— 自由旋转时再是正交,
+     会让人以为模型被"拉歪"了, 也读不出空间感。 */
+  View3D.prototype._freeRotate = function () {
+    this._fitPreset = false;
+    if (this.cam.ortho) { this.cam.ortho = false; this._viewName = null; this._updateProjLabel(); }
+  };
+  /* 当前视角与投影方式的中文标注 —— 一眼知道现在看的是正交还是透视 */
+  View3D.prototype._updateProjLabel = function () {
+    if (!this.projEl) return;
+    const c = this.cam;
+    let name, proj;
+    if (c.ortho) {
+      proj = '正交投影';
+      if (c.el > 0.9) name = '俯视';
+      else if (Math.abs(c.az) < 0.12 || Math.abs(Math.abs(c.az) - Math.PI) < 0.12) name = '正视';
+      else if (Math.abs(Math.abs(c.az) - Math.PI / 2) < 0.12) name = '侧视';
+      else name = '轴测';
+    } else {
+      proj = '透视';
+      name = this._viewName === 'iso' ? '等轴' : '自由旋转';
+    }
+    this.projEl.textContent = name + ' · ' + proj;
   };
 
   /* 交互中用快渲染, 停手 160ms 后补一张 2× 超采样的清晰帧 */
@@ -5769,7 +6089,22 @@ cv.addEventListener('pointerleave', () => { self.hover = -1; self._hideTip(); })
       colorMode: this.colorMode,
       showFrame: this.showFrame
     });
+    this._scene.pieceIds = this._pieceIdMap();
     return this._scene;
+  };
+
+  /* 唯一件号: 交给 draw.js 的 pieceIdMap 算(圈号口径同源), 这里只负责把
+     三维视图的件信息还原成 pieceIdMap 需要的 plan 形状。 */
+  View3D.prototype._pieceIdMap = function () {
+    const D = drawApi();
+    if (!D || !D.pieceIdMap) return null;
+    const cur = this.containers[this.cur];
+    if (!cur || !cur.items || !cur.items.length) return null;
+    const plan = cur.items.map(it => ({
+      pkg: { uid: it.uid, name: it.name, spec: it.spec, packType: it.packType, gross: it.gross },
+      x: it.x, y: it.y, z: it.z, l: it.l, w: it.w, h: it.h
+    }));
+    try { return D.pieceIdMap(plan, cur.tag); } catch (e) { return null; }
   };
 
   View3D.prototype._clear = function () {
@@ -5940,8 +6275,18 @@ cv.addEventListener('pointerleave', () => { self.hover = -1; self._hideTip(); })
       const c = baseColorOf({ packType: k, seq: 1 }, this.colorMode);
       return '<span class="v3d-chip">' + (swatch ? swatch(c) : '') + esc(k) + ' ' + kinds[k] + ' 件</span>';
     }).join('');
+    // 选中件: 件号 + 圈号(件面标注仍用圈号, 与工程图一致)
+    const selBox = scene.boxes.find(b => b.id === this.selId);
+    let selHtml = '';
+    if (selBox) {
+      const pid = (scene.pieceIds && selBox.uid != null) ? scene.pieceIds.get(selBox.uid) : null;
+      selHtml = '<br><b>选中</b> 件号 ' + (pid ? esc(pid.id) : '—') +
+        ' · 圈号 ' + (selBox.seq || '—') + ' · ' + esc(selBox.name) +
+        (selBox.spec ? ' ' + esc(selBox.spec) : '') +
+        ' · ' + selBox.l + '×' + selBox.w + '×' + selBox.h + ' mm';
+    }
     this.infoEl.innerHTML = (cur ? ('<b>' + esc(cur.tag) + '</b> · 共 ' + items.length + ' 件 · ') : '') +
-      chips + '<span class="hint">三维视图仅供现场核对，不参与工程图与 PDF 输出。</span>';
+      chips + selHtml + '<span class="hint">三维视图仅供现场核对，不参与工程图与 PDF 输出。</span>';
   };
 
   View3D.prototype._hoverAt = function (mx, my) {
@@ -5954,8 +6299,11 @@ cv.addEventListener('pointerleave', () => { self.hover = -1; self._hideTip(); })
     if (id < 0) { this._hideTip(); return; }
     const b = scene.boxes.find(x => x.id === id);
     if (!b) { this._hideTip(); return; }
+    // 悬停信息: 件号(唯一件号) + 圈号(与工程图一致) + 尺寸/位置
+    const pid = (scene.pieceIds && b.uid != null) ? scene.pieceIds.get(b.uid) : null;
     this.tip.innerHTML = '<b>' + (b.seq ? b.seq + ' · ' : '') + esc(b.name) + '</b>' +
       (b.spec ? ' ' + esc(b.spec) : '') +
+      (pid ? '<br>件号 ' + esc(pid.id) + ' · 圈号 ' + pid.seq : '') +
       '<br>' + b.l + ' × ' + b.w + ' × ' + b.h + ' mm · ' + esc(b.packType) +
       '<br>起点 ' + b.x + ' / ' + b.y + ' / ' + b.z + ' mm · 毛重 ' + b.gross + ' kg';
     this.tip.style.display = 'block';
@@ -6168,10 +6516,16 @@ cv.addEventListener('pointerleave', () => { self.hover = -1; self._hideTip(); })
     const tb = $('rows');
     const C = getContainer();
     tb.innerHTML = '';
+    let errCount = 0, firstErr = -1;
     state.rows.forEach((r, i) => {
       const tr = document.createElement('tr');
       const warn = validateRow(r, C);
-      if (warn.length) tr.classList.add('rwarn');
+      if (warn.length) {
+        tr.classList.add('rwarn');
+        errCount++;
+        if (firstErr < 0) firstErr = i;
+        tr.id = 'rowerr' + i;
+      }
       tr.innerHTML =
         `<td><input type="text" data-k="name" value="${escAttr(r.name)}" placeholder="例：xx 设备名" title="${escAttr(r.name)}"></td>` +
         `<td><input type="text" data-k="spec" value="${escAttr(r.spec)}" placeholder="例：xx-xx"></td>` +
@@ -6202,6 +6556,24 @@ cv.addEventListener('pointerleave', () => { self.hover = -1; self._hideTip(); })
       });
       tb.appendChild(tr);
     });
+    // 状态条: 行数 / 错误行数 / 跳到首错 —— 宽屏看不到右侧列, 出错行必须能一键跳过去
+    const stat = $('tblStat');
+    if (stat) {
+      const filled = state.rows.filter(r => r.name || r.l).length;
+      stat.innerHTML = `共 <b>${filled}</b> 行` +
+        (errCount ? ` · <span class="badcount">${errCount} 行需处理</span>` : ' · 无异常');
+    }
+    const be = $('btnFirstErr');
+    if (be) {
+      be.hidden = errCount === 0;
+      be.onclick = () => {
+        const t = document.getElementById('rowerr' + firstErr);
+        if (!t) return;
+        t.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        const inp = t.querySelector('input');
+        if (inp) setTimeout(() => inp.focus(), 260);
+      };
+    }
   }
 
   /* ------------------------------ 粘贴导入 ------------------------------ */
@@ -6250,6 +6622,11 @@ cv.addEventListener('pointerleave', () => { self.hover = -1; self._hideTip(); })
     if (!grid.length) return { rows: out, byHeader: false, cols: 0 };
     const hmap = headerMap(grid[0]);
     const start = hmap ? 1 : 0;
+    // 识别到的列映射(字段 → 列号)与原始网格一并带回, 供导入预览显示
+    const map = {};
+    if (hmap) {
+      COL_KEYS.forEach((k, i) => { if (hmap[k] !== undefined) map[k] = hmap[k]; });
+    }
     for (let ri = start; ri < grid.length; ri++) {
       const cells = grid[ri];
       const r = blankRow();
@@ -6273,7 +6650,8 @@ cv.addEventListener('pointerleave', () => { self.hover = -1; self._hideTip(); })
       });
       out.push(r);
     }
-    return { rows: out, byHeader: !!hmap, cols: hmap ? Object.keys(hmap).length : COL_KEYS.length };
+    return { rows: out, byHeader: !!hmap, cols: hmap ? Object.keys(hmap).length : COL_KEYS.length,
+             map: map, grid: grid };
   }
   function handlePaste(e) {
     const cd = e.clipboardData || window.clipboardData;
@@ -6284,10 +6662,62 @@ cv.addEventListener('pointerleave', () => { self.hover = -1; self._hideTip(); })
     const grid = parseTsv(text);
     const res = rowsFromGrid(grid);
     if (!res.rows.length) { toast('剪贴板里没有可识别的表格数据', 'bad'); return; }
-    state.rows = state.rows.filter(r => r.name || r.l).concat(res.rows);
-    renderRows(); scheduleSave();
-    toast(`已从剪贴板导入 <b>${res.rows.length}</b> 行` +
-      (res.byHeader ? `（按表头识别 ${res.cols} 列）` : '（未识别到表头，按默认列序：品名/规格/包装/模式/长/宽/高/件数/单毛重/单净重/每箱件）'), 'ok');
+    applyImport(res);
+  }
+
+  /* 导入预览: 列映射 + 前几行, 确认后才写入表格。
+     为什么必须预览: 表头识别失败时会退回固定列序, 而固定列序下
+     「宽/高」或「单毛重/单净重」调换后仍然全是合法数字 ——
+     不看映射直接导入, 错位要到出图时才发现。 */
+  function applyImport(res) {
+    const grid = res.grid || [];
+    const hdr = grid[0] || [];
+    const COL_CN = { name: '品名', spec: '规格', packType: '包装', mode: '模式', l: '长',
+      w: '宽', h: '高', qty: '件数', unitGross: '单毛重', unitNet: '单净重', perBox: '每箱件' };
+    // 映射表: 字段 ← 第几列
+    const map = res.byHeader ? res.map : null;
+    let rowsHtml = '';
+    for (let i = 0; i < Math.min(4, res.rows.length); i++) {
+      const r = res.rows[i];
+      rowsHtml += `<tr>` + COL_KEYS.map(k => {
+        let v = r[k];
+        if (k === 'packType' || k === 'mode') v = v || '';
+        else if (v === '' || v == null) v = '';
+        else v = String(v);
+        return `<td>${escHtml(v)}</td>`;
+      }).join('') + `</tr>`;
+    }
+    const mapHtml = res.byHeader
+      ? Object.keys(map).map(k => `<span class="mapitem"><b>${COL_CN[k] || k}</b>←第 ${map[k] + 1} 列` +
+          `（${escHtml(String(hdr[map[k]] == null ? '' : hdr[map[k]]))}）</span>`).join('')
+      : '<span class="mapitem warnmap"><b>未识别到表头</b>：按固定列序 品名/规格/包装/模式/长/宽/高/件数/单毛重/单净重/每箱件 读取。' +
+        '请核对下方预览的「长/宽/高」与「单毛重/单净重」是否对位。</span>';
+    const warnRows = res.rows.filter(r => {
+      const w = validateRow(r, getContainer());
+      return w.length;
+    }).length;
+    const box = $('importPreview');
+    box.innerHTML =
+      `<div class="ip-head"><b>导入预览</b> —— 识别到 ${res.rows.length} 行` +
+      (res.byHeader ? `（按表头识别 ${res.cols} 列）` : '（未识别到表头）') +
+      (warnRows ? ` · <span class="badcount">${warnRows} 行需处理</span>` : '') + `</div>` +
+      `<div class="ip-map">${mapHtml}</div>` +
+      `<div class="ip-scroll"><table class="ip-tab"><thead><tr>` +
+      COL_KEYS.map(k => `<th>${COL_CN[k]}</th>`).join('') + `</tr></thead><tbody>` +
+      rowsHtml + `</tbody></table></div>` +
+      `<div class="ip-foot"><label class="chk"><input type="checkbox" id="ipAppend" checked> 追加到现有明细</label>` +
+      `<button class="btn" id="ipCancel" type="button">取消</button>` +
+      `<button class="btn primary" id="ipOk" type="button">确认导入</button></div>`;
+    box.hidden = false;
+    $('ipCancel').onclick = () => { box.hidden = true; box.innerHTML = ''; };
+    $('ipOk').onclick = () => {
+      const append = $('ipAppend').checked;
+      const base = append ? state.rows.filter(r => r.name || r.l) : [];
+      state.rows = base.concat(res.rows);
+      box.hidden = true; box.innerHTML = '';
+      renderRows(); scheduleSave();
+      toast(`已导入 <b>${res.rows.length}</b> 行` + (append ? '（追加）' : '（覆盖）'), 'ok');
+    };
   }
 
   /* ------------------------------ 载具预设(集装箱 / 平板车) ------------------------------ */
@@ -6450,7 +6880,14 @@ cv.addEventListener('pointerleave', () => { self.hover = -1; self._hideTip(); })
     };
   }
   /**
-   * 无解原因分流: 旧版一律说"放宽叠放规则/换更大载具", 但零毛重、尺寸超柜这类
+   * 无解原因分流 —— 分三档, 措辞严格对应"我们到底知道什么":
+   *   ① 硬约束冲突: 已证实的矛盾(单件超内空、毛重非法、总量超上限)。
+   *      这些是**确定装不下**, 可以说"无解"。
+   *   ② 搜索未找到: 求解器在时限内没找到可行排布。
+   *      这**不等于无解** —— 只说明启发式在给定时间内没搜到。
+   *      旧版一律说"无解", 会被用户误当成数学结论。
+   *   ③ 达到时限被截断: 连可行性都没确认。
+   * 旧版一律说"放宽叠放规则/换更大载具", 但零毛重、尺寸超柜这类
    * 输入问题走的是同一句, 用户完全不知道该改哪 —— 这里按实际原因分类。
    */
   function diagnoseNoSolution(rows, C, cons, res) {
@@ -6464,7 +6901,8 @@ cv.addEventListener('pointerleave', () => { self.hover = -1; self._hideTip(); })
       if (!(g > 0)) bad.push(`第 ${i + 1} 行「${nm}」毛重非正数`);
       else if (g > C.payload) bad.push(`第 ${i + 1} 行「${nm}」单件毛重超过载重上限`);
     });
-    if (bad.length) reasons.push({ why: '录入数据本身不合法', fix: bad.slice(0, 6).join('；') });
+    if (bad.length) reasons.push({ kind: 'hard', why: '录入数据与载具规格硬冲突（已证实的矛盾）',
+      fix: bad.slice(0, 6).join('；') });
     // 体积/重量下界: 需要比当前允许更多的载具
     const pkg = (res && res.packages) || [];
     if (pkg.length) {
@@ -6476,20 +6914,29 @@ cv.addEventListener('pointerleave', () => { self.hover = -1; self._hideTip(); })
       const need = Math.max(needV, needW);
       const maxC = cons.maxContainers > 0 ? cons.maxContainers : Infinity;
       if (need > maxC) {
-        reasons.push({ why: '货物总量超出允许的载具数量',
+        reasons.push({ kind: 'hard', why: '货物总量超出允许的载具数量（已证实的矛盾）',
           fix: `按体积/重量至少需 ${need} 个载具，当前上限 ${maxC === Infinity ? '不限' : maxC}` });
-      } else if (need > 1) {
-        reasons.push({ why: '单柜装不下全部货物',
-          fix: `按体积/重量至少需 ${need} 个载具（当前载具 ${C.name}）` });
       }
       // 单件就超过内空的
       const over = pkg.filter(p => p.l > C.L || p.w > C.W || p.h > C.H);
-      if (over.length) reasons.push({ why: '有单件超过载具内空',
+      if (over.length) reasons.push({ kind: 'hard', why: '有单件超过载具内空（已证实的矛盾）',
         fix: `${over.length} 件的外廓大于 ${C.name} 内空 ${C.L}×${C.W}×${C.H} mm` });
     }
+    // ② / ③: 不是硬矛盾, 只是没搜到 —— 措辞必须区分"无解"与"没找到"
     if (!reasons.length) {
-      reasons.push({ why: '在当前约束下几何上装不下',
-        fix: '可尝试：放宽叠放规则、提高叠放重量上限、减小包装尺寸，或换更大规格的载具' });
+      const lb = res && res.lowerBound ? res.lowerBound : 0;
+      const maxC = res && res.maxContainers ? res.maxContainers : 0;
+      if (maxC > 0) {
+        // 用户设了上限: 上限本身可能就是装不下的原因
+        reasons.push({ kind: 'search', why: `在${V.countLabel.replace('数', '')}上限 ${maxC} 内未找到可行方案`,
+          fix: `体积/重量下界为 ${lb}，但几何排布需要更多${V.short}才能装下。` +
+               `可把上限调大（或设为 0 不限）再算一次。` });
+      } else {
+        reasons.push({ kind: 'search', why: '本次搜索未找到可行方案（不等于无解）',
+          fix: `求解器是启发式，${lb > 0 ? `体积/重量下界 ${lb}` : '未算出下界'}；` +
+               `在当前时限与约束下没搜到装得下的排布。` +
+               `可尝试：放宽叠放规则、提高叠放重量上限、减小包装尺寸，或换更大规格的载具。` });
+      }
     }
     return reasons;
   }
@@ -6497,7 +6944,11 @@ cv.addEventListener('pointerleave', () => { self.hover = -1; self._hideTip(); })
     const V = vehOf(C.type);
     if (!res.best) {
       const rs = diagnoseNoSolution(state.rows, C, cons, res);
-      toast('在当前约束下<b>无解</b>。<br>' + rs.map(r =>
+      // 只有"已证实的硬矛盾"才叫无解; 没搜到的只能说"未找到方案" ——
+      // 求解器是启发式, 把"没搜到"说成"无解"会被当成数学结论。
+      const hard = rs.some(r => r.kind === 'hard');
+      const head = hard ? '在当前约束下<b>无解</b>。' : '本次<b>未找到可行方案</b>（不等于无解）。';
+      toast(head + '<br>' + rs.map(r =>
         `· <b>${escHtml(r.why)}</b>：${escHtml(r.fix)}`).join('<br>'), 'bad');
       $('cards').innerHTML = ''; $('sheets').innerHTML = ''; $('altBox').innerHTML = '';
       $('checkBox').innerHTML = ''; $('exportBar').style.display = 'none';
@@ -6546,6 +6997,22 @@ cv.addEventListener('pointerleave', () => { self.hover = -1; self._hideTip(); })
       ['求解用时', state.dt ? (state.dt / 1000).toFixed(1) : '—', 's']
     ].map(([k, val, u]) =>
       `<div class="card"><div class="k">${k}</div><div class="v">${val}<small>${u}</small></div></div>`).join('');
+    // 求解确定性 + 件数口径 —— 这两条不写在卡片里, 卡片会挤; 放在结果区标题下
+    //   ① 求解确定性: 柜数是"本次找到的最少"还是"已证实的最少"?
+    //      求解器是启发式 + 有时限, 找到 3 柜不等于 3 柜就是最优。
+    //   ② 件数口径: 原始货品件数 ≠ 装载单位数(散货 N 件打成一箱算 1 个单位)。
+    const rawPieces = (res.packages || []).reduce((s, p) => s + (p.pieces || 1), 0);
+    const unitCount = (res.packages || []).length;
+    const lb = res.lowerBound || 0;
+    const proved = !!res.provedOptimal;
+    const certainty = proved
+      ? `已达下界（${lb}），${V.countLabel.replace('数', '')}数可证明为最少`
+      : (lb > 0 ? `下界 ${lb}，本次找到 ${sol.containers.length}；最少性未证明（启发式 + 时限搜索）`
+                : `本次找到 ${sol.containers.length}；最少性未证明`);
+    $('certainty').innerHTML =
+      `<div class="certline"><span class="ct">求解确定性</span><span class="cv">${escHtml(certainty)}</span></div>` +
+      `<div class="certline"><span class="ct">件数口径</span><span class="cv">原始货品 <b>${rawPieces}</b> 件 → 装载单位 <b>${unitCount}</b> 个` +
+      (rawPieces !== unitCount ? `（散货按「每箱件」合并成箱）` : '') + `</span></div>`;
 
     // 分柜指标卡
     $('cbox').innerHTML = `<div class="sec noprint"><h2>分${V.short}指标</h2><div class="ctabs">` +
@@ -6981,13 +7448,20 @@ cv.addEventListener('pointerleave', () => { self.hover = -1; self._hideTip(); })
     const cons = getCons();
     const C = getContainer(), V = vehOf(C.type);
     const sol = state.result.solutions[state.picked] || state.result.best;
-    const lines = [[V.idName, '件号', '品名/内容物', '包装方式', '长mm', '宽mm', '高mm',
+    // 列: 柜号 / 唯一件号 / 圈号 / 品名 / 包装 / 三维 / 起点 / 毛重 / 体积 / 摆放 / 装柜顺序
+    //   唯一件号(A-18-04)与圈号(18)是两个口径: 圈号按规格种类(GB/T 4458.4),
+    //   件号按物理件唯一 —— 同一规格多件时靠件号区分, 三维/图纸/坐标表都指向同一件。
+    const lines = [[V.idName, '唯一件号', '圈号', '品名/内容物', '包装方式', '长mm', '宽mm', '高mm',
       '起点x(mm)', '起点y(mm)', '起点z(mm)', '毛重kg', '体积m3', '摆放方式', V.order]];
     sol.containers.forEach(c => {
       const order = c.placements.slice().sort((a, b) => b.x - a.x || a.z - b.z || a.y - b.y);
+      // 件号口径与工程图/三维视图同源: draw.js 的 pieceIdMap
+      const pid = (D && D.pieceIdMap) ? D.pieceIdMap(planOf(c), c.tag) : null;
       order.forEach((p, i) => {
         const rot = (p.l === p.pkg.w && p.w === p.pkg.l) ? '长宽旋转' : '原姿态';
-        lines.push([c.tag, p.pkg.uid + 1, p.pkg.name, p.pkg.packType,
+        const rec = pid ? pid.get(p.pkg.uid) : null;
+        lines.push([c.tag, rec ? rec.id : (c.tag + '-' + (p.pkg.uid + 1)),
+          rec ? rec.seq : (p.pkg.uid + 1), p.pkg.name, p.pkg.packType,
           p.l, p.w, p.h, p.x, p.y, p.z, p.pkg.gross,
           (p.pkg.l * p.pkg.w * p.pkg.h / 1e9).toFixed(2),
           (p.z > 0 ? '叠放' : '平铺(落地)') + ' ' + rot, i + 1]);
@@ -7068,18 +7542,47 @@ cv.addEventListener('pointerleave', () => { self.hover = -1; self._hideTip(); })
 
     // 表格操作
     $('btnAdd').addEventListener('click', () => { state.rows.push(blankRow()); renderRows(); scheduleSave(); });
+    // 清空/覆盖都留一份快照 —— 手滑一下不该找不回整张表
+    let undoSnap = null;
+    function pushUndo() {
+      undoSnap = { rows: state.rows.map(r => Object.assign({}, r)),
+                   params: collectParams() };
+    }
+    function offerUndo(label) {
+      if (!undoSnap) return;
+      const snap = undoSnap; undoSnap = null;
+      const box = $('msg');
+      const d = document.createElement('div');
+      d.className = 'msg info';
+      d.innerHTML = `<span>${escHtml(label)}</span> ` +
+        `<button class="btn tiny" id="btnUndo" type="button">撤销</button>`;
+      box.insertBefore(d, box.firstChild);
+      const btn = d.querySelector('#btnUndo');
+      btn.addEventListener('click', () => {
+        state.rows = snap.rows;
+        applyParams(snap.params);
+        renderRows(); scheduleSave();
+        if (d.parentNode) d.remove();
+        toast('已撤销，恢复上一份录入', 'ok');
+      });
+      setTimeout(() => { if (d.parentNode) d.remove(); }, 15000);
+    }
     $('btnClear').addEventListener('click', () => {
-      if (!confirm('确定清空当前货物明细？（本地缓存也会被清除）')) return;
+      if (!state.rows.some(r => r.name || r.l)) return;
+      pushUndo();
       state.rows = [blankRow()]; renderRows(); clearSaved();
       $('cards').innerHTML = ''; $('sheets').innerHTML = ''; $('cbox').innerHTML = '';
       $('altBox').innerHTML = ''; $('checkBox').innerHTML = ''; $('exportBar').style.display = 'none';
+      $('certainty').innerHTML = '';
       $('msg').innerHTML = '';
       if (view3d) { view3d.setData([], null); $('v3d').style.display = 'none'; }
+      offerUndo('已清空货物明细');
     });
     $('btnDemo').addEventListener('click', () => {
       // 已有录入内容时先确认: 旧版直接覆盖且写回 localStorage, 手滑一下就找不回来了
       const hasData = state.rows.some(r => r.name || r.l);
       if (hasData && !confirm('载入演示数据会覆盖当前已录入的货物明细，确定继续？')) return;
+      if (hasData) pushUndo();
       state.rows = DEMO.map(d => Object.assign({}, d));
       if (!$('date').value) $('date').value = todayStr();
       renderRows(); scheduleSave(); solve();
@@ -7100,10 +7603,7 @@ cv.addEventListener('pointerleave', () => { self.hover = -1; self._hideTip(); })
         if (!grid.length) { toast('剪贴板里没有表格数据', 'bad'); return; }
         const res = rowsFromGrid(grid);
         if (!res.rows.length) { toast('剪贴板里没有可识别的表格数据', 'bad'); return; }
-        state.rows = state.rows.filter(r => r.name || r.l).concat(res.rows);
-        renderRows(); scheduleSave();
-        toast(`已从剪贴板导入 <b>${res.rows.length}</b> 行` +
-          (res.byHeader ? `（按表头识别 ${res.cols} 列）` : '（未识别到表头，按默认列序：品名/规格/包装/模式/长/宽/高/件数/单毛重/单净重/每箱件）'), 'ok');
+        applyImport(res);
       } catch (e) { toast('浏览器不允许直接读剪贴板，请在明细表内按 Ctrl+V 粘贴', 'bad'); }
     });
 
