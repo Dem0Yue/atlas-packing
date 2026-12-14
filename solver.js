@@ -139,7 +139,7 @@
             packType: r.packType || '其他',
             l, w, h, gross, net,
             stackable: (cons.stackableTypes || []).indexOf(r.packType) >= 0,
-            isLoose: false
+            isLoose: false, pieces: 1
           });
         }
       }
@@ -170,49 +170,68 @@
     const M = Math.max(1, Math.min(qty, Math.round(+r.perBox || qty)));
     const gap = r.gap === '' || r.gap == null ? 20 : Math.max(0, +r.gap);
     const tare = r.tare === '' || r.tare == null ? cons.boxTareDensity : Math.max(0, +r.tare);
-    const unitNet = +r.unitNet || +r.unitGross || 0;
+    // 箱内货品的重量基数: 毛重用**单毛重**(含每件自己的小包装), 净重用单净重。
+    //   旧版两处都用单净重, 于是每件的包装自重被整批漏掉 ——
+    //   例: 450 件 × (0.2−0.18) = 9 kg 无声蒸发, 现场总重对不上。
+    const unitGross = +r.unitGross > 0 ? +r.unitGross : (+r.unitNet || 0);
+    const unitNet = +r.unitNet > 0 ? +r.unitNet : unitGross;
     // 载具内空 (用于校验箱外廓装得进); 未给出时按 40HQ 常规柜取
     const CL = (cons && cons.C && cons.C.L) || 12032;
     const CW = (cons && cons.C && cons.C.W) || 2352;
     const CH = (cons && cons.C && cons.C.H) || 2698;
 
-    const boxCount = Math.ceil(qty / M);
-    let best = null, fallback = null;
-    for (let nx = 1; nx <= Math.min(M, 32); nx++) {
-      for (let ny = 1; ny <= Math.ceil(M / nx); ny++) {
-        const layers = Math.ceil(M / (nx * ny));
-        if (layers > 32) continue;
-        const innerL = nx * (sl + gap), innerW = ny * (sw + gap), innerH = layers * (sh + gap);
-        const outerL = innerL + 2 * gap, outerW = innerW + 2 * gap, outerH = innerH + 2 * gap;
-        const vol = outerL * outerW * outerH;
-        const cand = { vol, nx, ny, layers, outerL, outerW, outerH };
-        // 同体积时取最大边更小的摆法(更好堆放)
-        if (!fallback || vol < fallback.vol - 1e-6 ||
-            (Math.abs(vol - fallback.vol) <= 1e-6 && Math.max(outerL, outerW, outerH) < Math.max(fallback.outerL, fallback.outerW, fallback.outerH))) {
-          fallback = cand;
-        }
-        // 箱外廓必须装得进载具
-        if (outerL > CL + EPS || outerW > CW + EPS || outerH > CH + EPS) continue;
-        if (!best || vol < best.vol - 1e-6 ||
-            (Math.abs(vol - best.vol) <= 1e-6 && Math.max(outerL, outerW, outerH) < Math.max(best.outerL, best.outerW, best.outerH))) {
-          best = cand;
+    // 摆法枚举: 给定件数 count, 找装得进载具且体积最小的摆法
+    function bestLayout(count) {
+      let best = null, fallback = null;
+      for (let nx = 1; nx <= Math.min(count, 32); nx++) {
+        for (let ny = 1; ny <= Math.ceil(count / nx); ny++) {
+          const layers = Math.ceil(count / (nx * ny));
+          if (layers > 32) continue;
+          const innerL = nx * (sl + gap), innerW = ny * (sw + gap), innerH = layers * (sh + gap);
+          const outerL = innerL + 2 * gap, outerW = innerW + 2 * gap, outerH = innerH + 2 * gap;
+          const vol = outerL * outerW * outerH;
+          const cand = { vol, nx, ny, layers, outerL, outerW, outerH };
+          // 同体积时取最大边更小的摆法(更好堆放)
+          if (!fallback || vol < fallback.vol - 1e-6 ||
+              (Math.abs(vol - fallback.vol) <= 1e-6 && Math.max(outerL, outerW, outerH) < Math.max(fallback.outerL, fallback.outerW, fallback.outerH))) {
+            fallback = cand;
+          }
+          // 箱外廓必须装得进载具
+          if (outerL > CL + EPS || outerW > CW + EPS || outerH > CH + EPS) continue;
+          if (!best || vol < best.vol - 1e-6 ||
+              (Math.abs(vol - best.vol) <= 1e-6 && Math.max(outerL, outerW, outerH) < Math.max(best.outerL, best.outerW, best.outerH))) {
+            best = cand;
+          }
         }
       }
+      return best || fallback;
     }
-    if (!best) best = fallback;
-    if (!best) return [];
-    const packGross = M * unitNet + (best.outerL * best.outerW * best.outerH / 1e9) * tare;
+    // 尾箱(最后不满的一箱)必须按**它自己的件数**重新摆一次外廓,
+    // 不能沿用满箱的外廓: 否则尾箱的体积、自重、占位都按满箱算, 白占空间。
+    // 例: 450 件 / 每箱 60 → 7 满箱 + 1 尾箱(30 件);
+    // 尾箱若沿用满箱外廓, 体积与自重都按 60 件的箱算, 凭空多占一个满箱的位置。
+    const boxCount = Math.ceil(qty / M);
+    const full = bestLayout(M);
+    if (!full) return [];
     const res = [];
     for (let b = 0; b < boxCount; b++) {
       const n = Math.min(M, qty - b * M);
+      // 满箱用满箱摆法; 尾箱按自己的件数单独摆(摆不进载具就退回满箱摆法, 保证不丢货)
+      const lay = (n === M) ? full : (bestLayout(n) || full);
+      const boxVol = lay.outerL * lay.outerW * lay.outerH / 1e9;
+      // 箱自重按**本箱**体积算(尾箱体积小 → 自重小), 不按满箱算
+      const boxTare = boxVol * tare;
       res.push({
         uid: 0, name: r.name || '', spec: r.spec || '',
-        packType: '散货', l: Math.round(best.outerL), w: Math.round(best.outerW),
-        h: Math.round(best.outerH),
-        gross: +(n * unitNet + packGross - M * unitNet).toFixed(1),
+        packType: '散货', l: Math.round(lay.outerL), w: Math.round(lay.outerW),
+        h: Math.round(lay.outerH),
+        gross: +(n * unitGross + boxTare).toFixed(1),
         net: +(n * unitNet).toFixed(1),
         stackable: false, isLoose: true,
-        note: `散货 ${n} 件/箱 (${best.nx}×${best.ny}×${best.layers}层)`
+        // 本箱实际装了几件原始货品 —— 界面要区分「原始货品件数」与「装载单位数」
+        pieces: n,
+        note: `散货 ${n} 件/箱 (${lay.nx}×${lay.ny}×${lay.layers}层)` +
+              (n < M ? ' · 尾箱' : '')
       });
     }
     return res;
@@ -1569,13 +1588,28 @@
       for (const s of okSol) if (!bestOk || cmpSol(s, bestOk) < 0) bestOk = s;
       best = bestOk;
     }
+    // 载具数下界: 体积/重量/面积(含窄边修正) 三条下界取最大。
+    //   注意: 面积下界只在**不可能叠放**时成立(叠放会重复占用底面),
+    //   所以 lb 是"至少要这么多柜"的**下界**, 不是可达值 ——
+    //   找到的柜数 > lb 时不能声称"已证实最少", 只能说"本次找到的最少"。
+    const found = best ? best.containers.length : 0;
     return {
       packages: pkgs, solutions: uniq, all: raw, best, checks: best ? best.checks : [],
       // 被丢弃的录入行明细(行号 + 原因 + 件数) —— 界面必须显式列出
       rejected: pkgs.rejected || [],
       rejectedCount: pkgs.rejectedCount || 0,
       // 搜索是否因时限被截断: 截断意味着"柜数可能非最优", 必须告诉用户
-      truncated: truncatedBySearch
+      truncated: truncatedBySearch,
+      // 载具数下界与最优性: lb 有效时 found === lb 即可证明已是最少;
+      //   found > lb 只是本次搜索里的最优, 界内可能还有更少的排布没搜到。
+      lowerBound: lb,
+      foundContainers: found,
+      // true = 已达下界, 柜数可证明为最少; false = 未达下界, 只是本次找到的最少
+      provedOptimal: !!best && found === lb,
+      // 用户设的载具数上限(0 = 不限) —— 界面据此把"无解"分成不同成因
+      maxContainers: cons.maxContainers > 0 ? cons.maxContainers : 0,
+      // 载具数扫描到几为止: 受上限限制时 = 上限
+      scannedUpTo: maxN
     };
   }
 
