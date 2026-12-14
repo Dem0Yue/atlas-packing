@@ -176,10 +176,16 @@
     const tb = $('rows');
     const C = getContainer();
     tb.innerHTML = '';
+    let errCount = 0, firstErr = -1;
     state.rows.forEach((r, i) => {
       const tr = document.createElement('tr');
       const warn = validateRow(r, C);
-      if (warn.length) tr.classList.add('rwarn');
+      if (warn.length) {
+        tr.classList.add('rwarn');
+        errCount++;
+        if (firstErr < 0) firstErr = i;
+        tr.id = 'rowerr' + i;
+      }
       tr.innerHTML =
         `<td><input type="text" data-k="name" value="${escAttr(r.name)}" placeholder="例：xx 设备名" title="${escAttr(r.name)}"></td>` +
         `<td><input type="text" data-k="spec" value="${escAttr(r.spec)}" placeholder="例：xx-xx"></td>` +
@@ -210,6 +216,24 @@
       });
       tb.appendChild(tr);
     });
+    // 状态条: 行数 / 错误行数 / 跳到首错 —— 宽屏看不到右侧列, 出错行必须能一键跳过去
+    const stat = $('tblStat');
+    if (stat) {
+      const filled = state.rows.filter(r => r.name || r.l).length;
+      stat.innerHTML = `共 <b>${filled}</b> 行` +
+        (errCount ? ` · <span class="badcount">${errCount} 行需处理</span>` : ' · 无异常');
+    }
+    const be = $('btnFirstErr');
+    if (be) {
+      be.hidden = errCount === 0;
+      be.onclick = () => {
+        const t = document.getElementById('rowerr' + firstErr);
+        if (!t) return;
+        t.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        const inp = t.querySelector('input');
+        if (inp) setTimeout(() => inp.focus(), 260);
+      };
+    }
   }
 
   /* ------------------------------ 粘贴导入 ------------------------------ */
@@ -258,6 +282,11 @@
     if (!grid.length) return { rows: out, byHeader: false, cols: 0 };
     const hmap = headerMap(grid[0]);
     const start = hmap ? 1 : 0;
+    // 识别到的列映射(字段 → 列号)与原始网格一并带回, 供导入预览显示
+    const map = {};
+    if (hmap) {
+      COL_KEYS.forEach((k, i) => { if (hmap[k] !== undefined) map[k] = hmap[k]; });
+    }
     for (let ri = start; ri < grid.length; ri++) {
       const cells = grid[ri];
       const r = blankRow();
@@ -281,7 +310,8 @@
       });
       out.push(r);
     }
-    return { rows: out, byHeader: !!hmap, cols: hmap ? Object.keys(hmap).length : COL_KEYS.length };
+    return { rows: out, byHeader: !!hmap, cols: hmap ? Object.keys(hmap).length : COL_KEYS.length,
+             map: map, grid: grid };
   }
   function handlePaste(e) {
     const cd = e.clipboardData || window.clipboardData;
@@ -292,10 +322,62 @@
     const grid = parseTsv(text);
     const res = rowsFromGrid(grid);
     if (!res.rows.length) { toast('剪贴板里没有可识别的表格数据', 'bad'); return; }
-    state.rows = state.rows.filter(r => r.name || r.l).concat(res.rows);
-    renderRows(); scheduleSave();
-    toast(`已从剪贴板导入 <b>${res.rows.length}</b> 行` +
-      (res.byHeader ? `（按表头识别 ${res.cols} 列）` : '（未识别到表头，按默认列序：品名/规格/包装/模式/长/宽/高/件数/单毛重/单净重/每箱件）'), 'ok');
+    applyImport(res);
+  }
+
+  /* 导入预览: 列映射 + 前几行, 确认后才写入表格。
+     为什么必须预览: 表头识别失败时会退回固定列序, 而固定列序下
+     「宽/高」或「单毛重/单净重」调换后仍然全是合法数字 ——
+     不看映射直接导入, 错位要到出图时才发现。 */
+  function applyImport(res) {
+    const grid = res.grid || [];
+    const hdr = grid[0] || [];
+    const COL_CN = { name: '品名', spec: '规格', packType: '包装', mode: '模式', l: '长',
+      w: '宽', h: '高', qty: '件数', unitGross: '单毛重', unitNet: '单净重', perBox: '每箱件' };
+    // 映射表: 字段 ← 第几列
+    const map = res.byHeader ? res.map : null;
+    let rowsHtml = '';
+    for (let i = 0; i < Math.min(4, res.rows.length); i++) {
+      const r = res.rows[i];
+      rowsHtml += `<tr>` + COL_KEYS.map(k => {
+        let v = r[k];
+        if (k === 'packType' || k === 'mode') v = v || '';
+        else if (v === '' || v == null) v = '';
+        else v = String(v);
+        return `<td>${escHtml(v)}</td>`;
+      }).join('') + `</tr>`;
+    }
+    const mapHtml = res.byHeader
+      ? Object.keys(map).map(k => `<span class="mapitem"><b>${COL_CN[k] || k}</b>←第 ${map[k] + 1} 列` +
+          `（${escHtml(String(hdr[map[k]] == null ? '' : hdr[map[k]]))}）</span>`).join('')
+      : '<span class="mapitem warnmap"><b>未识别到表头</b>：按固定列序 品名/规格/包装/模式/长/宽/高/件数/单毛重/单净重/每箱件 读取。' +
+        '请核对下方预览的「长/宽/高」与「单毛重/单净重」是否对位。</span>';
+    const warnRows = res.rows.filter(r => {
+      const w = validateRow(r, getContainer());
+      return w.length;
+    }).length;
+    const box = $('importPreview');
+    box.innerHTML =
+      `<div class="ip-head"><b>导入预览</b> —— 识别到 ${res.rows.length} 行` +
+      (res.byHeader ? `（按表头识别 ${res.cols} 列）` : '（未识别到表头）') +
+      (warnRows ? ` · <span class="badcount">${warnRows} 行需处理</span>` : '') + `</div>` +
+      `<div class="ip-map">${mapHtml}</div>` +
+      `<div class="ip-scroll"><table class="ip-tab"><thead><tr>` +
+      COL_KEYS.map(k => `<th>${COL_CN[k]}</th>`).join('') + `</tr></thead><tbody>` +
+      rowsHtml + `</tbody></table></div>` +
+      `<div class="ip-foot"><label class="chk"><input type="checkbox" id="ipAppend" checked> 追加到现有明细</label>` +
+      `<button class="btn" id="ipCancel" type="button">取消</button>` +
+      `<button class="btn primary" id="ipOk" type="button">确认导入</button></div>`;
+    box.hidden = false;
+    $('ipCancel').onclick = () => { box.hidden = true; box.innerHTML = ''; };
+    $('ipOk').onclick = () => {
+      const append = $('ipAppend').checked;
+      const base = append ? state.rows.filter(r => r.name || r.l) : [];
+      state.rows = base.concat(res.rows);
+      box.hidden = true; box.innerHTML = '';
+      renderRows(); scheduleSave();
+      toast(`已导入 <b>${res.rows.length}</b> 行` + (append ? '（追加）' : '（覆盖）'), 'ok');
+    };
   }
 
   /* ------------------------------ 载具预设(集装箱 / 平板车) ------------------------------ */
@@ -458,7 +540,14 @@
     };
   }
   /**
-   * 无解原因分流: 旧版一律说"放宽叠放规则/换更大载具", 但零毛重、尺寸超柜这类
+   * 无解原因分流 —— 分三档, 措辞严格对应"我们到底知道什么":
+   *   ① 硬约束冲突: 已证实的矛盾(单件超内空、毛重非法、总量超上限)。
+   *      这些是**确定装不下**, 可以说"无解"。
+   *   ② 搜索未找到: 求解器在时限内没找到可行排布。
+   *      这**不等于无解** —— 只说明启发式在给定时间内没搜到。
+   *      旧版一律说"无解", 会被用户误当成数学结论。
+   *   ③ 达到时限被截断: 连可行性都没确认。
+   * 旧版一律说"放宽叠放规则/换更大载具", 但零毛重、尺寸超柜这类
    * 输入问题走的是同一句, 用户完全不知道该改哪 —— 这里按实际原因分类。
    */
   function diagnoseNoSolution(rows, C, cons, res) {
@@ -472,7 +561,8 @@
       if (!(g > 0)) bad.push(`第 ${i + 1} 行「${nm}」毛重非正数`);
       else if (g > C.payload) bad.push(`第 ${i + 1} 行「${nm}」单件毛重超过载重上限`);
     });
-    if (bad.length) reasons.push({ why: '录入数据本身不合法', fix: bad.slice(0, 6).join('；') });
+    if (bad.length) reasons.push({ kind: 'hard', why: '录入数据与载具规格硬冲突（已证实的矛盾）',
+      fix: bad.slice(0, 6).join('；') });
     // 体积/重量下界: 需要比当前允许更多的载具
     const pkg = (res && res.packages) || [];
     if (pkg.length) {
@@ -484,20 +574,29 @@
       const need = Math.max(needV, needW);
       const maxC = cons.maxContainers > 0 ? cons.maxContainers : Infinity;
       if (need > maxC) {
-        reasons.push({ why: '货物总量超出允许的载具数量',
+        reasons.push({ kind: 'hard', why: '货物总量超出允许的载具数量（已证实的矛盾）',
           fix: `按体积/重量至少需 ${need} 个载具，当前上限 ${maxC === Infinity ? '不限' : maxC}` });
-      } else if (need > 1) {
-        reasons.push({ why: '单柜装不下全部货物',
-          fix: `按体积/重量至少需 ${need} 个载具（当前载具 ${C.name}）` });
       }
       // 单件就超过内空的
       const over = pkg.filter(p => p.l > C.L || p.w > C.W || p.h > C.H);
-      if (over.length) reasons.push({ why: '有单件超过载具内空',
+      if (over.length) reasons.push({ kind: 'hard', why: '有单件超过载具内空（已证实的矛盾）',
         fix: `${over.length} 件的外廓大于 ${C.name} 内空 ${C.L}×${C.W}×${C.H} mm` });
     }
+    // ② / ③: 不是硬矛盾, 只是没搜到 —— 措辞必须区分"无解"与"没找到"
     if (!reasons.length) {
-      reasons.push({ why: '在当前约束下几何上装不下',
-        fix: '可尝试：放宽叠放规则、提高叠放重量上限、减小包装尺寸，或换更大规格的载具' });
+      const lb = res && res.lowerBound ? res.lowerBound : 0;
+      const maxC = res && res.maxContainers ? res.maxContainers : 0;
+      if (maxC > 0) {
+        // 用户设了上限: 上限本身可能就是装不下的原因
+        reasons.push({ kind: 'search', why: `在${V.countLabel.replace('数', '')}上限 ${maxC} 内未找到可行方案`,
+          fix: `体积/重量下界为 ${lb}，但几何排布需要更多${V.short}才能装下。` +
+               `可把上限调大（或设为 0 不限）再算一次。` });
+      } else {
+        reasons.push({ kind: 'search', why: '本次搜索未找到可行方案（不等于无解）',
+          fix: `求解器是启发式，${lb > 0 ? `体积/重量下界 ${lb}` : '未算出下界'}；` +
+               `在当前时限与约束下没搜到装得下的排布。` +
+               `可尝试：放宽叠放规则、提高叠放重量上限、减小包装尺寸，或换更大规格的载具。` });
+      }
     }
     return reasons;
   }
@@ -505,7 +604,11 @@
     const V = vehOf(C.type);
     if (!res.best) {
       const rs = diagnoseNoSolution(state.rows, C, cons, res);
-      toast('在当前约束下<b>无解</b>。<br>' + rs.map(r =>
+      // 只有"已证实的硬矛盾"才叫无解; 没搜到的只能说"未找到方案" ——
+      // 求解器是启发式, 把"没搜到"说成"无解"会被当成数学结论。
+      const hard = rs.some(r => r.kind === 'hard');
+      const head = hard ? '在当前约束下<b>无解</b>。' : '本次<b>未找到可行方案</b>（不等于无解）。';
+      toast(head + '<br>' + rs.map(r =>
         `· <b>${escHtml(r.why)}</b>：${escHtml(r.fix)}`).join('<br>'), 'bad');
       $('cards').innerHTML = ''; $('sheets').innerHTML = ''; $('altBox').innerHTML = '';
       $('checkBox').innerHTML = ''; $('exportBar').style.display = 'none';
@@ -554,6 +657,22 @@
       ['求解用时', state.dt ? (state.dt / 1000).toFixed(1) : '—', 's']
     ].map(([k, val, u]) =>
       `<div class="card"><div class="k">${k}</div><div class="v">${val}<small>${u}</small></div></div>`).join('');
+    // 求解确定性 + 件数口径 —— 这两条不写在卡片里, 卡片会挤; 放在结果区标题下
+    //   ① 求解确定性: 柜数是"本次找到的最少"还是"已证实的最少"?
+    //      求解器是启发式 + 有时限, 找到 3 柜不等于 3 柜就是最优。
+    //   ② 件数口径: 原始货品件数 ≠ 装载单位数(散货 N 件打成一箱算 1 个单位)。
+    const rawPieces = (res.packages || []).reduce((s, p) => s + (p.pieces || 1), 0);
+    const unitCount = (res.packages || []).length;
+    const lb = res.lowerBound || 0;
+    const proved = !!res.provedOptimal;
+    const certainty = proved
+      ? `已达下界（${lb}），${V.countLabel.replace('数', '')}数可证明为最少`
+      : (lb > 0 ? `下界 ${lb}，本次找到 ${sol.containers.length}；最少性未证明（启发式 + 时限搜索）`
+                : `本次找到 ${sol.containers.length}；最少性未证明`);
+    $('certainty').innerHTML =
+      `<div class="certline"><span class="ct">求解确定性</span><span class="cv">${escHtml(certainty)}</span></div>` +
+      `<div class="certline"><span class="ct">件数口径</span><span class="cv">原始货品 <b>${rawPieces}</b> 件 → 装载单位 <b>${unitCount}</b> 个` +
+      (rawPieces !== unitCount ? `（散货按「每箱件」合并成箱）` : '') + `</span></div>`;
 
     // 分柜指标卡
     $('cbox').innerHTML = `<div class="sec noprint"><h2>分${V.short}指标</h2><div class="ctabs">` +
@@ -989,13 +1108,20 @@
     const cons = getCons();
     const C = getContainer(), V = vehOf(C.type);
     const sol = state.result.solutions[state.picked] || state.result.best;
-    const lines = [[V.idName, '件号', '品名/内容物', '包装方式', '长mm', '宽mm', '高mm',
+    // 列: 柜号 / 唯一件号 / 圈号 / 品名 / 包装 / 三维 / 起点 / 毛重 / 体积 / 摆放 / 装柜顺序
+    //   唯一件号(A-18-04)与圈号(18)是两个口径: 圈号按规格种类(GB/T 4458.4),
+    //   件号按物理件唯一 —— 同一规格多件时靠件号区分, 三维/图纸/坐标表都指向同一件。
+    const lines = [[V.idName, '唯一件号', '圈号', '品名/内容物', '包装方式', '长mm', '宽mm', '高mm',
       '起点x(mm)', '起点y(mm)', '起点z(mm)', '毛重kg', '体积m3', '摆放方式', V.order]];
     sol.containers.forEach(c => {
       const order = c.placements.slice().sort((a, b) => b.x - a.x || a.z - b.z || a.y - b.y);
+      // 件号口径与工程图/三维视图同源: draw.js 的 pieceIdMap
+      const pid = (D && D.pieceIdMap) ? D.pieceIdMap(planOf(c), c.tag) : null;
       order.forEach((p, i) => {
         const rot = (p.l === p.pkg.w && p.w === p.pkg.l) ? '长宽旋转' : '原姿态';
-        lines.push([c.tag, p.pkg.uid + 1, p.pkg.name, p.pkg.packType,
+        const rec = pid ? pid.get(p.pkg.uid) : null;
+        lines.push([c.tag, rec ? rec.id : (c.tag + '-' + (p.pkg.uid + 1)),
+          rec ? rec.seq : (p.pkg.uid + 1), p.pkg.name, p.pkg.packType,
           p.l, p.w, p.h, p.x, p.y, p.z, p.pkg.gross,
           (p.pkg.l * p.pkg.w * p.pkg.h / 1e9).toFixed(2),
           (p.z > 0 ? '叠放' : '平铺(落地)') + ' ' + rot, i + 1]);
@@ -1076,18 +1202,47 @@
 
     // 表格操作
     $('btnAdd').addEventListener('click', () => { state.rows.push(blankRow()); renderRows(); scheduleSave(); });
+    // 清空/覆盖都留一份快照 —— 手滑一下不该找不回整张表
+    let undoSnap = null;
+    function pushUndo() {
+      undoSnap = { rows: state.rows.map(r => Object.assign({}, r)),
+                   params: collectParams() };
+    }
+    function offerUndo(label) {
+      if (!undoSnap) return;
+      const snap = undoSnap; undoSnap = null;
+      const box = $('msg');
+      const d = document.createElement('div');
+      d.className = 'msg info';
+      d.innerHTML = `<span>${escHtml(label)}</span> ` +
+        `<button class="btn tiny" id="btnUndo" type="button">撤销</button>`;
+      box.insertBefore(d, box.firstChild);
+      const btn = d.querySelector('#btnUndo');
+      btn.addEventListener('click', () => {
+        state.rows = snap.rows;
+        applyParams(snap.params);
+        renderRows(); scheduleSave();
+        if (d.parentNode) d.remove();
+        toast('已撤销，恢复上一份录入', 'ok');
+      });
+      setTimeout(() => { if (d.parentNode) d.remove(); }, 15000);
+    }
     $('btnClear').addEventListener('click', () => {
-      if (!confirm('确定清空当前货物明细？（本地缓存也会被清除）')) return;
+      if (!state.rows.some(r => r.name || r.l)) return;
+      pushUndo();
       state.rows = [blankRow()]; renderRows(); clearSaved();
       $('cards').innerHTML = ''; $('sheets').innerHTML = ''; $('cbox').innerHTML = '';
       $('altBox').innerHTML = ''; $('checkBox').innerHTML = ''; $('exportBar').style.display = 'none';
+      $('certainty').innerHTML = '';
       $('msg').innerHTML = '';
       if (view3d) { view3d.setData([], null); $('v3d').style.display = 'none'; }
+      offerUndo('已清空货物明细');
     });
     $('btnDemo').addEventListener('click', () => {
       // 已有录入内容时先确认: 旧版直接覆盖且写回 localStorage, 手滑一下就找不回来了
       const hasData = state.rows.some(r => r.name || r.l);
       if (hasData && !confirm('载入演示数据会覆盖当前已录入的货物明细，确定继续？')) return;
+      if (hasData) pushUndo();
       state.rows = DEMO.map(d => Object.assign({}, d));
       if (!$('date').value) $('date').value = todayStr();
       renderRows(); scheduleSave(); solve();
@@ -1108,10 +1263,7 @@
         if (!grid.length) { toast('剪贴板里没有表格数据', 'bad'); return; }
         const res = rowsFromGrid(grid);
         if (!res.rows.length) { toast('剪贴板里没有可识别的表格数据', 'bad'); return; }
-        state.rows = state.rows.filter(r => r.name || r.l).concat(res.rows);
-        renderRows(); scheduleSave();
-        toast(`已从剪贴板导入 <b>${res.rows.length}</b> 行` +
-          (res.byHeader ? `（按表头识别 ${res.cols} 列）` : '（未识别到表头，按默认列序：品名/规格/包装/模式/长/宽/高/件数/单毛重/单净重/每箱件）'), 'ok');
+        applyImport(res);
       } catch (e) { toast('浏览器不允许直接读剪贴板，请在明细表内按 Ctrl+V 粘贴', 'bad'); }
     });
 
