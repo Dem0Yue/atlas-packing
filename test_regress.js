@@ -315,5 +315,81 @@ section('18 局部搜索的比较口径必须与 cmpSol 一致');
   chk('planCmp 与 cmpSol 的比较结果完全一致', mism === 0, '不一致 ' + mism + ' 组');
 }
 
+/* ==================== 19 散货尾箱必须按自己的件数算 ==================== */
+section('19 散货尾箱按实际件数算外廓与自重');
+{
+  // 背景: 旧版把**所有**箱都按满箱外廓算, 尾箱也不例外 ——
+  //   450 件 / 每箱 60 → 7 满箱 + 1 尾箱(30 件), 但尾箱占的还是 60 件的箱位与自重。
+  //   这既虚增体积也虚增毛重, 现场对不上。
+  const rows = [{ name: '散货测试', spec: 'SB-1', packType: '散货', mode: 'loose',
+    l: 120, w: 80, h: 10, qty: 450, unitGross: 0.2, unitNet: 0.18, perBox: 60 }];
+  const res = S.solve(rows, C40, CONS, { timeBudgetMs: 8000 });
+  const boxes = res.packages.filter(p => p.isLoose);
+  chk('散货打成 7 满箱 + 1 尾箱', boxes.length === 8, '实得 ' + boxes.length + ' 箱');
+  const full = boxes.filter(b2 => b2.pieces === 60);
+  const tail = boxes.filter(b2 => b2.pieces === 30);
+  chk('满箱 7 个', full.length === 7, '实得 ' + full.length);
+  chk('尾箱 1 个且装 30 件', tail.length === 1 && tail[0].pieces === 30,
+    '实得 ' + tail.length + ' 个尾箱 / ' + (tail[0] ? tail[0].pieces : '-') + ' 件');
+  if (tail.length === 1 && full.length === 7) {
+    // 尾箱的体积必须小于满箱(少装一半 → 外廓更小)
+    const vFull = full[0].l * full[0].w * full[0].h;
+    const vTail = tail[0].l * tail[0].w * tail[0].h;
+    chk('尾箱体积小于满箱', vTail < vFull,
+      `尾箱 ${tail[0].l}×${tail[0].w}×${tail[0].h} vs 满箱 ${full[0].l}×${full[0].w}×${full[0].h}`);
+    // 尾箱自重按自己的体积算 → 尾箱毛重必须小于满箱毛重
+    chk('尾箱毛重小于满箱毛重', tail[0].gross < full[0].gross,
+      `尾箱 ${tail[0].gross} kg vs 满箱 ${full[0].gross} kg`);
+    // 毛重基数必须是单毛重(0.2)而非单净重(0.18):
+    //   30 件 × 0.2 = 6 kg + 箱自重; 若用 0.18 则只有 5.4 kg, 每件的包装自重蒸发
+    const tare = tail[0].gross - 30 * 0.2;
+    chk('毛重基数用单毛重(30 件 × 0.2 = 6 kg + 箱自重)', tare > 0,
+      `毛重 ${tail[0].gross} kg, 扣 6 kg 后箱自重 ${tare.toFixed(2)} kg`);
+  }
+}
+
+/* ==================== 20 件数口径: 原始件数 vs 装载单位数 ==================== */
+section('20 原始货品件数与装载单位数必须分开报');
+{
+  // 散货 450 件打成 8 箱 —— "132 个装载单位" 与 "589 件原始货品" 是两个数,
+  //   界面混报会被读成少装了货。
+  const demo = require('./rows_demo.js');
+  const res = S.solve(demo, C40, CONS, { timeBudgetMs: 10000 });
+  const pieces = res.packages.reduce((s, p) => s + (p.pieces || 1), 0);
+  const units = res.packages.length;
+  chk('每个包装件都带件数标记', res.packages.every(p => p.pieces >= 1),
+    '缺标记 ' + res.packages.filter(p => !(p.pieces >= 1)).length + ' 件');
+  chk('原始货品件数多于装载单位数(散货被合并成箱)', pieces > units,
+    `原始 ${pieces} 件 / 装载单位 ${units} 个`);
+  // 原始件数必须等于录入的件数之和
+  let entered = 0;
+  demo.forEach(r => entered += Math.max(1, Math.round(+r.qty || 0)));
+  chk('原始件数与录入件数一致', pieces === entered, `实得 ${pieces} / 录入 ${entered}`);
+}
+
+/* ==================== 21 求解器必须如实暴露确定程度 ==================== */
+section('21 求解确定程度(下界/已达下界)必须如实暴露');
+{
+  const demo = require('./rows_demo.js');
+  const res = S.solve(demo, C40, CONS, { timeBudgetMs: 10000 });
+  chk('暴露载具数下界', typeof res.lowerBound === 'number' && res.lowerBound >= 1,
+    '下界 ' + res.lowerBound);
+  chk('暴露 foundContainers', res.foundContainers === res.best.containers.length,
+    'found ' + res.foundContainers);
+  // provedOptimal 只在"找到的柜数 == 下界"时为真 ——
+  //   否则界面必须说"本次找到的最少", 不能说"已证最少"
+  chk('provedOptimal 仅在达到下界时为真',
+    res.provedOptimal === (res.foundContainers === res.lowerBound),
+    `found ${res.foundContainers} lb ${res.lowerBound} proved ${res.provedOptimal}`);
+  // 演示数据: 体积/重量下界只有 1 柜, 几何碎片化逼到 3 柜 → 不能声称已证最优
+  chk('演示案例不得谎称已证最优', res.provedOptimal === false,
+    `found ${res.foundContainers} lb ${res.lowerBound}`);
+  // 柜数上限收紧时必须真的无解, 且下界与上限都要如实报出来
+  const capped = S.solve(demo, C40, Object.assign({}, CONS, { maxContainers: 1 }),
+    { timeBudgetMs: 10000 });
+  chk('柜数上限 1 时确实无解', !capped.best, 'best ' + (capped.best ? '有' : '无'));
+  chk('如实暴露用户设的柜数上限', capped.maxContainers === 1, '上限 ' + capped.maxContainers);
+}
+
 console.log(`\n===== 缺陷回归: 失败 ${bad} 项 =====`);
 process.exit(bad ? 1 : 0);
