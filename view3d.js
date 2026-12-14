@@ -39,15 +39,22 @@
     this.panX = 0; this.panY = 0;            // 屏幕平移(px)
     this.fov = 42 * D2R;
     this.fitDist = 0;          // 由视图组件按画布尺寸算出的"装得下"距离
+    /* 正交投影开关: 俯视/正视/侧视用正交(平行投影) —— 柜体长边在屏幕上严格平行,
+       读图时能直接对尺寸; 等轴视角保持透视(要空间感)。用户一拖动就退回透视。 */
+    this.ortho = false;
   }
   Camera.prototype.basis = function () {
-    const el = clamp(this.el, -1.45, 1.45);
+    // 仰角上限放到 90°(π/2): 正交俯视要真正的「正上方」才没有透视缩短
+    // (俯视 83° 时柜宽方向会被压缩 0.7%, 长宽比与工程图对不上)。
+    const el = clamp(this.el, -1.5707, 1.5707);
     const ce = Math.cos(el), se = Math.sin(el);
     // f 是「eye → target」的视线方向。仰角取正 = 相机在目标上方,
     // 所以 f 的 z 分量必须为负 —— 写成正会把相机放到货物下面去。
     const f = v3(ce * Math.cos(this.az), ce * Math.sin(this.az), -se);  // 视线方向
     let r = cross(f, v3(0, 0, 1));
-    if (len(r) < 1e-6) r = v3(1, 0, 0);
+    // el = ±90° 时 f 与 z 轴平行, cross 结果为零向量 —— 取方位角给出的极限方向,
+    // 这样正上方俯视时画面不会突然横过来(旧的固定 (1,0,0) 只在 az=90° 时碰巧对)。
+    if (len(r) < 1e-6) r = v3(Math.sin(this.az), -Math.cos(this.az), 0);
     r = norm(r);
     const u = norm(cross(r, f));
     return { f: f, r: r, u: u };
@@ -237,6 +244,36 @@
   /* unit: 1 个 CSS 像素对应多少个「投影像素」(设备像素比 × 超采样倍数)。
      相机平移量 cam.panX/panY 始终以 CSS 像素为单位, 投影时再乘 unit ——
      这样手机高分屏上画面按设备像素渲染而不糊, 而交互与取景仍按 CSS 像素思考。 */
+  /* 正交取景: 每毫米对应多少像素(缩放系数 S)。
+     场景在两个基向量 r/u 上的投影范围由载具角点决定, 留 26px 边距。
+     S 必须与画布分辨率无关 —— 以 CSS 像素为基准算好再乘 unit(设备像素 × 超采样),
+     否则渲染(设备像素空间)与拾取(CSS 像素空间)会算出两套缩放, 点哪儿都不对。 */
+  function orthoFitScale(scene, b, target, cssW, cssH) {
+    const C = scene.container;
+    let ex = 0, ey = 0;
+    for (const x of [0, C.L]) for (const y of [0, C.W]) for (const z of [0, C.H]) {
+      const dx = x - target.x, dy = y - target.y, dz = z - target.z;
+      const px = dx * b.r.x + dy * b.r.y + dz * b.r.z;
+      const py = dx * b.u.x + dy * b.u.y + dz * b.u.z;
+      if (Math.abs(px) > ex) ex = Math.abs(px);
+      if (Math.abs(py) > ey) ey = Math.abs(py);
+    }
+    ex = ex || 1; ey = ey || 1;
+    const m = 26;
+    const sx = (cssW / 2 - m) / ex, sy = (cssH / 2 - m) / ey;
+    return Math.max(1e-6, Math.min(sx, sy));
+  }
+  /* 正交射线: 屏幕点 → 平行射线。方向恒为视线方向 f, 起点沿 -f 退到场景之外,
+     保证起点不在任何货件内部(透视里靠 insideBox 排除"相机在件内"的情形)。 */
+  function orthoRay(P, px, py, D0) {
+    const sx = (px - P.cx) / P.S, sy = -((py) - P.cy) / P.S;
+    return {
+      o: v3(P.eye.x + P.b.r.x * sx + P.b.u.x * sy - P.b.f.x * D0,
+            P.eye.y + P.b.r.y * sx + P.b.u.y * sy - P.b.f.y * D0,
+            P.eye.z + P.b.r.z * sx + P.b.u.z * sy - P.b.f.z * D0),
+      d: P.b.f
+    };
+  }
   function frameParams(scene, cam, W, H, unit) {
     const b = cam.basis();
     // 目标点: 构造函数把 tx/ty/tz 初始化为 0 表示「未设置」, 故用 || 回落柜中心。
@@ -248,7 +285,16 @@
     const focal = (H / 2) / Math.tan(cam.fov / 2);
     const ps = unit || 1;                       // 平移量换算到投影像素
     const cx = W / 2 + cam.panX * ps, cy = H / 2 + cam.panY * ps;
-    return { b: b, target: target, dist: dist, eye: eye, focal: focal, cx: cx, cy: cy };
+    if (cam.ortho) {
+      // 正交: 屏幕坐标 = 中心 + 基向量投影 × S(无透视除法 —— 平行线永远平行)
+      const cssW = W / ps, cssH = H / ps;
+      const zoom = cam.zoom > 0 ? cam.zoom : 1;
+      const S = orthoFitScale(scene, b, target, cssW, cssH) * zoom * ps;
+      return { b: b, target: target, dist: dist, eye: eye, focal: focal,
+               cx: cx, cy: cy, ortho: true, S: S };
+    }
+    return { b: b, target: target, dist: dist, eye: eye, focal: focal,
+             cx: cx, cy: cy, ortho: false, S: 0 };
   }
   /* --------------------- 双指捏合(触屏缩放 + 平移) ---------------------
      锚点法: 捏合开始时, 记下「两指中点」压住的那个世界点(用射线求交取真实深度),
@@ -262,6 +308,25 @@
     const dist0 = base / zoom0;
     const P = frameParams(scene, cam, cssW, cssH);
     const focal = (cssH / 2) / Math.tan(cam.fov / 2);
+    if (P.ortho) {
+      /* 正交: 缩放只改缩放系数 S, 不改「视线深度」—— 锚点用世界点在 (r,u) 上的坐标(mm)。
+         捏合后 S 按比例变, 平移量让锚点仍落在两指中点上。 */
+      const D0 = P.dist + scene.radius * 3 + 1000;
+      const R = orthoRay(P, mx, my, D0);
+      let t = null;
+      for (const b of scene.boxes) {
+        if (b.kind !== 'item') continue;
+        const tt = rayBox(R.o, R.d, b);
+        if (tt != null && (t == null || tt < t)) t = tt;
+      }
+      if (t == null) t = D0 + P.dist;            // 没压到货: 落在过目标点的平面上
+      const p = v3(R.o.x + R.d.x * t, R.o.y + R.d.y * t, R.o.z + R.d.z * t);
+      const qx = p.x - P.target.x, qy = p.y - P.target.y, qz = p.z - P.target.z;
+      return { base: base, zoom0: zoom0, c: 0,
+               pr: qx * P.b.r.x + qy * P.b.r.y + qz * P.b.r.z,
+               pu: qx * P.b.u.x + qy * P.b.u.y + qz * P.b.u.z,
+               focal: focal, cssW: cssW, cssH: cssH, ortho: true, S0: P.S };
+    }
     let c = 0, pr = 0, pu = 0;
     const t = rayDepth(scene, cam, cssW, cssH, mx, my);
     if (t != null) {
@@ -287,6 +352,13 @@
   function pinchSolve(a, mx, my, distNow, d0) {
     const s = d0 > 0 ? distNow / d0 : 1;
     const zoom = clamp(a.zoom0 * s, 0.25, 12);
+    if (a.ortho) {
+      // 正交: 缩放改的是缩放系数 S, 平移量按锚点在 (r,u) 上的坐标(mm)解
+      const S = a.S0 * s;
+      return { zoom: zoom,
+               panX: (mx - a.cssW / 2) - a.pr * S,
+               panY: (my - a.cssH / 2) + a.pu * S };
+    }
     const dist = a.base / zoom;
     const depth = a.c + dist;
     const k = Math.abs(depth) > 1e-6 ? 1 / depth : 0;
@@ -299,15 +371,22 @@
   /* 射线取交: 返回射线命中最近货物件的距离(没命中返回 null) —— 捏合锚点取深度用 */
   function rayDepth(scene, cam, W, H, px, py) {
     const P = frameParams(scene, cam, W, H);
-    const sx = (px - P.cx) / P.focal, sy = -((py) - P.cy) / P.focal;
-    const d = v3(P.b.f.x + P.b.r.x * sx + P.b.u.x * sy,
-                 P.b.f.y + P.b.r.y * sx + P.b.u.y * sy,
-                 P.b.f.z + P.b.r.z * sx + P.b.u.z * sy);
+    let o, d;
+    if (P.ortho) {
+      const R = orthoRay(P, px, py, P.dist + scene.radius * 3 + 1000);
+      o = R.o; d = R.d;
+    } else {
+      const sx = (px - P.cx) / P.focal, sy = -((py) - P.cy) / P.focal;
+      o = P.eye;
+      d = v3(P.b.f.x + P.b.r.x * sx + P.b.u.x * sy,
+             P.b.f.y + P.b.r.y * sx + P.b.u.y * sy,
+             P.b.f.z + P.b.r.z * sx + P.b.u.z * sy);
+    }
     let best = null;
     for (const b of scene.boxes) {
       if (b.kind !== 'item') continue;
-      if (insideBox(P.eye, b)) continue;
-      const t = rayBox(P.eye, d, b);
+      if (!P.ortho && insideBox(P.eye, b)) continue;
+      const t = rayBox(o, d, b);
       if (t != null && (best == null || t < best)) best = t;
     }
     return best;
@@ -315,6 +394,10 @@
   function projectPoint(p, P) {
     const v = sub(p, P.eye);
     const z = dot(v, P.b.f);
+    if (P.ortho) {
+      // 正交: x/y 直接按缩放系数线性映射, 不做透视除法 —— 平行线投影后仍平行
+      return { x: P.cx + dot(v, P.b.r) * P.S, y: P.cy - dot(v, P.b.u) * P.S, z: z };
+    }
     if (z <= 1) return null;
     const x = dot(v, P.b.r), y = dot(v, P.b.u);
     return { x: P.cx + x * P.focal / z, y: P.cy - y * P.focal / z, z: z };
@@ -371,7 +454,8 @@
         const q = f.map(i => cs[i]);
         const n = faceNormal(q, bc);
         if (!n) continue;
-        if (dot(n, sub(P.eye, q[0])) <= 0) continue;         // 背面
+        // 背面剔除: 正交按视线方向判(法线背向 f 即背面); 透视按相机位置判
+        if (P.ortho ? (dot(n, P.b.f) >= 0) : (dot(n, sub(P.eye, q[0])) <= 0)) continue;
         const scr = q.map(p => projectPoint(p, P));
         // 有顶点在相机后方 -> 只跳过这一个面。旧版在这里直接放弃整帧,
         // 于是放大到相机进入柜内时整屏空白。
@@ -456,10 +540,11 @@
       const a = poly[i], b = poly[(i + 1) % poly.length];
       edgeLen.push(Math.hypot(b.x - a.x, b.y - a.y) || 1);
     }
+    const ortho = !!P.ortho;
     for (let py = y0; py <= y1; py++) {
-      const sy = -((py + 0.5) - P.cy) / P.focal;
+      const sy = ortho ? -((py + 0.5) - P.cy) / P.S : -((py + 0.5) - P.cy) / P.focal;
       for (let px = x0; px <= x1; px++) {
-        const sx = (px + 0.5 - P.cx) / P.focal;
+        const sx = ortho ? (px + 0.5 - P.cx) / P.S : (px + 0.5 - P.cx) / P.focal;
         let inside = true;
         let minDist = Infinity;              // 到最近边的屏幕距离(px) —— 用于边缘暗化
         for (let i = 0; i < poly.length; i++) {
@@ -470,11 +555,21 @@
           if (d < minDist) minDist = d;
         }
         if (!inside) continue;
-        const den = dnF + sx * dnR + sy * dnU;
-        if (Math.abs(den) < 1e-9) continue;
-        const t = A / den;
-        if (t <= 0) continue;
-        const dist = t * Math.sqrt(1 + sx * sx + sy * sy);
+        let dist;
+        if (ortho) {
+          /* 正交: 深度 = 沿视线方向的前后距离。射线方向恒为 f,
+             由「平面方程」解出交点后 depth = dot(p-eye, f)。
+             该式对 (sx,sy) 是**仿射**的 —— 所以按屏幕坐标线性插值仍然精确。 */
+          if (Math.abs(dnF) < 1e-9) continue;
+          dist = (A - sx * dnR - sy * dnU) / dnF;
+          if (dist <= 0) continue;
+        } else {
+          const den = dnF + sx * dnR + sy * dnU;
+          if (Math.abs(den) < 1e-9) continue;
+          const t = A / den;
+          if (t <= 0) continue;
+          dist = t * Math.sqrt(1 + sx * sx + sy * sy);
+        }
         const idx = py * W + px;
         if (dist < depth[idx]) {
           depth[idx] = dist;
@@ -510,13 +605,17 @@
     if (!(len > 0.02)) return;
     const steps = Math.max(1, Math.ceil(len));
     const ex = P.eye.x, ey = P.eye.y, ez = P.eye.z;
+    const ortho = !!P.ortho;
     for (let s = 0; s <= steps; s++) {
       const t = s / steps;
       const x = pa.x + dx * t, y = pa.y + dy * t;
       const qx = a3.x + (c3.x - a3.x) * t;
       const qy = a3.y + (c3.y - a3.y) * t;
       const qz = a3.z + (c3.z - a3.z) * t;
-      const d3 = Math.sqrt((qx - ex) * (qx - ex) + (qy - ey) * (qy - ey) + (qz - ez) * (qz - ez));
+      // 深度口径必须与 z-buffer 一致: 正交用「沿视线方向的前后距离」, 透视用「到相机的直线距离」
+      const d3 = ortho
+        ? (qx - ex) * P.b.f.x + (qy - ey) * P.b.f.y + (qz - ez) * P.b.f.z
+        : Math.sqrt((qx - ex) * (qx - ex) + (qy - ey) * (qy - ey) + (qz - ez) * (qz - ez));
       const ix = Math.floor(x), iy = Math.floor(y);
       for (let oy = -1; oy <= 1; oy++) {
         for (let ox = -1; ox <= 1; ox++) {
@@ -542,17 +641,26 @@
   /* 与光栅化无关的独立实现(射线-AABB), 用来做拾取与遮挡校验 */
   function rayPick(scene, cam, W, H, px, py, unit) {
     const P = frameParams(scene, cam, W, H, unit);
-    const sx = (px - P.cx) / P.focal, sy = -((py) - P.cy) / P.focal;
-    const d = v3(P.b.f.x + P.b.r.x * sx + P.b.u.x * sy,
-                 P.b.f.y + P.b.r.y * sx + P.b.u.y * sy,
-                 P.b.f.z + P.b.r.z * sx + P.b.u.z * sy);
+    let o, d;
+    if (P.ortho) {
+      // 正交: 平行射线, 起点退到场景之外
+      const R = orthoRay(P, px, py, P.dist + scene.radius * 3 + 1000);
+      o = R.o; d = R.d;
+    } else {
+      const sx = (px - P.cx) / P.focal, sy = -((py) - P.cy) / P.focal;
+      o = P.eye;
+      d = v3(P.b.f.x + P.b.r.x * sx + P.b.u.x * sy,
+             P.b.f.y + P.b.r.y * sx + P.b.u.y * sy,
+             P.b.f.z + P.b.r.z * sx + P.b.u.z * sy);
+    }
     let best = -1, bestT = Infinity;
     for (const b of scene.boxes) {
       if (b.kind !== 'item') continue;
       // 相机已经在这个件里面: 光栅化会把它的六个面全当背面跳过(看不见),
       // 拾取若还返回它, 就会出现「点空气选中一个看不见的件」。两边口径必须一致。
-      if (insideBox(P.eye, b)) continue;
-      const t = rayBox(P.eye, d, b);
+      // (正交没有"相机在件内"这回事 —— 视线来自无穷远, 所有件都可见)
+      if (!P.ortho && insideBox(P.eye, b)) continue;
+      const t = rayBox(o, d, b);
       if (t != null && t < bestT) { bestT = t; best = b.id; }
     }
     return best;
@@ -576,6 +684,15 @@
       }
     }
     return tmin > 0 ? tmin : (tmax > 0 ? tmax : null);
+  }
+
+  /* draw.js 的引用: 浏览器里 index.html 先加载 draw.js, window.装箱Draw 已就位;
+     node 自测里由测试注入 globalThis.装箱Draw。
+     唯一件号(柜号-圈号-件序)的口径只有 draw.js 一处实现 —— 这里不另算一套,
+     否则三维视图的件号会与明细表页/坐标 CSV 对不上。 */
+  function drawApi() {
+    const g = (typeof globalThis !== 'undefined') ? globalThis : null;
+    return (g && g.装箱Draw) ? g.装箱Draw : null;
   }
 
   /* ------------------------------ 视图组件 ------------------------------ */
@@ -637,6 +754,7 @@
       '<option value="mono">单色</option></select>' +
       '<label class="chk" title="在箱体上标出与工程图一致的序号"><input type="checkbox" class="v3d-seq" checked> 序号</label>' +
       '<label class="chk" title="显示载具轮廓(柜体棱线 / 车板)"><input type="checkbox" class="v3d-frame" checked> 框架</label>' +
+      '<span class="v3d-proj" title="当前视角与投影方式(正交=平行投影, 柜体长边严格平行)" style="font-size:12px;padding:2px 8px;border:1px solid #b9bec4;border-radius:3px;background:#fff;color:#22262a;white-space:nowrap"></span>' +
       '<button class="btn v3d-iso" title="等轴测视角">等轴</button>' +
       '<button class="btn v3d-top" title="从上方俯视">俯视</button>' +
       '<button class="btn v3d-front" title="从柜门端正视">正视</button>' +
@@ -652,7 +770,10 @@
     this.tip = this.root.querySelector('.v3d-tip');
     this.tabsEl = this.root.querySelector('.v3d-tabs');
     this.infoEl = this.root.querySelector('.v3d-info');
+    this.projEl = this.root.querySelector('.v3d-proj');
     this.ctx = this.canvas.getContext('2d');
+    this._viewName = 'iso';
+    this._updateProjLabel();
     this._syncTabs();
   };
 
@@ -678,7 +799,7 @@
       try { cv.setPointerCapture(e.pointerId); } catch (err) { /* 合成事件可能无有效指针 */ }
       if (ptrs.size === 1) {
         self.dragging = true; self._moved = 0; pinched = false;
-        self._fitPreset = false;    // 开始自由旋转: 回到基准比例(不再用预设的取景)
+        self._freeRotate();
         px = e.clientX; py = e.clientY;
         pan = e.shiftKey || e.button === 2 || e.button === 1;
       } else if (ptrs.size === 2) {
@@ -816,17 +937,49 @@ cv.addEventListener('pointerleave', () => { self.hover = -1; self._hideTip(); })
     if (this.C) { this.cam.tx = this.C.L / 2; this.cam.ty = this.C.W / 2; this.cam.tz = this.C.H / 2; }
     this._fitDirty = true;
     this._fitPreset = false;
+    this._viewName = 'iso';
+    this._updateProjLabel();
     if (!silent) this.render(false);
   };
+  /* 预设视角: 俯视/正视/侧视用**正交**(平行)投影 —— 柜体长边在屏幕上严格平行,
+     能直接对尺寸; 等轴保持透视(要空间感)。
+     俯视取 el=90°(真正的正上方): 正交下柜长横向铺开, 柜门端在左、+y 向上 ——
+     与工程图俯视图完全同向, 且柜宽方向没有任何透视缩短。 */
   View3D.prototype.setView = function (kind) {
     const c = this.cam;
-    if (kind === 'iso') { c.az = 0.72; c.el = 0.40; }
-    else if (kind === 'top') { c.az = Math.PI / 2; c.el = 1.40; }   // 俯视: 柜长横向铺开
-    else if (kind === 'front') { c.az = 0; c.el = 0.02; }
-    else if (kind === 'side') { c.az = Math.PI / 2; c.el = 0.02; }
+    if (kind === 'iso') { c.az = 0.72; c.el = 0.40; c.ortho = false; }
+    else if (kind === 'top') { c.az = Math.PI / 2; c.el = Math.PI / 2; c.ortho = true; }
+    else if (kind === 'front') { c.az = 0; c.el = 0; c.ortho = true; }
+    else if (kind === 'side') { c.az = Math.PI / 2; c.el = 0; c.ortho = true; }
     c.panX = 0; c.panY = 0;
     this._fitPreset = true;       // 预设视角按该朝向精确取景(模型正好装满画面)
+    this._viewName = kind;
+    this._updateProjLabel();
     this.render(false);
+  };
+  /* 用户开始拖动 → 退出预设视角: 回到自由旋转基准比例, 并退回透视。
+     正交只服务于预设视角(俯视/正视/侧视) —— 自由旋转时再是正交,
+     会让人以为模型被"拉歪"了, 也读不出空间感。 */
+  View3D.prototype._freeRotate = function () {
+    this._fitPreset = false;
+    if (this.cam.ortho) { this.cam.ortho = false; this._viewName = null; this._updateProjLabel(); }
+  };
+  /* 当前视角与投影方式的中文标注 —— 一眼知道现在看的是正交还是透视 */
+  View3D.prototype._updateProjLabel = function () {
+    if (!this.projEl) return;
+    const c = this.cam;
+    let name, proj;
+    if (c.ortho) {
+      proj = '正交投影';
+      if (c.el > 0.9) name = '俯视';
+      else if (Math.abs(c.az) < 0.12 || Math.abs(Math.abs(c.az) - Math.PI) < 0.12) name = '正视';
+      else if (Math.abs(Math.abs(c.az) - Math.PI / 2) < 0.12) name = '侧视';
+      else name = '轴测';
+    } else {
+      proj = '透视';
+      name = this._viewName === 'iso' ? '等轴' : '自由旋转';
+    }
+    this.projEl.textContent = name + ' · ' + proj;
   };
 
   /* 交互中用快渲染, 停手 160ms 后补一张 2× 超采样的清晰帧 */
@@ -850,7 +1003,22 @@ cv.addEventListener('pointerleave', () => { self.hover = -1; self._hideTip(); })
       colorMode: this.colorMode,
       showFrame: this.showFrame
     });
+    this._scene.pieceIds = this._pieceIdMap();
     return this._scene;
+  };
+
+  /* 唯一件号: 交给 draw.js 的 pieceIdMap 算(圈号口径同源), 这里只负责把
+     三维视图的件信息还原成 pieceIdMap 需要的 plan 形状。 */
+  View3D.prototype._pieceIdMap = function () {
+    const D = drawApi();
+    if (!D || !D.pieceIdMap) return null;
+    const cur = this.containers[this.cur];
+    if (!cur || !cur.items || !cur.items.length) return null;
+    const plan = cur.items.map(it => ({
+      pkg: { uid: it.uid, name: it.name, spec: it.spec, packType: it.packType, gross: it.gross },
+      x: it.x, y: it.y, z: it.z, l: it.l, w: it.w, h: it.h
+    }));
+    try { return D.pieceIdMap(plan, cur.tag); } catch (e) { return null; }
   };
 
   View3D.prototype._clear = function () {
@@ -1021,8 +1189,18 @@ cv.addEventListener('pointerleave', () => { self.hover = -1; self._hideTip(); })
       const c = baseColorOf({ packType: k, seq: 1 }, this.colorMode);
       return '<span class="v3d-chip">' + (swatch ? swatch(c) : '') + esc(k) + ' ' + kinds[k] + ' 件</span>';
     }).join('');
+    // 选中件: 件号 + 圈号(件面标注仍用圈号, 与工程图一致)
+    const selBox = scene.boxes.find(b => b.id === this.selId);
+    let selHtml = '';
+    if (selBox) {
+      const pid = (scene.pieceIds && selBox.uid != null) ? scene.pieceIds.get(selBox.uid) : null;
+      selHtml = '<br><b>选中</b> 件号 ' + (pid ? esc(pid.id) : '—') +
+        ' · 圈号 ' + (selBox.seq || '—') + ' · ' + esc(selBox.name) +
+        (selBox.spec ? ' ' + esc(selBox.spec) : '') +
+        ' · ' + selBox.l + '×' + selBox.w + '×' + selBox.h + ' mm';
+    }
     this.infoEl.innerHTML = (cur ? ('<b>' + esc(cur.tag) + '</b> · 共 ' + items.length + ' 件 · ') : '') +
-      chips + '<span class="hint">三维视图仅供现场核对，不参与工程图与 PDF 输出。</span>';
+      chips + selHtml + '<span class="hint">三维视图仅供现场核对，不参与工程图与 PDF 输出。</span>';
   };
 
   View3D.prototype._hoverAt = function (mx, my) {
@@ -1035,8 +1213,11 @@ cv.addEventListener('pointerleave', () => { self.hover = -1; self._hideTip(); })
     if (id < 0) { this._hideTip(); return; }
     const b = scene.boxes.find(x => x.id === id);
     if (!b) { this._hideTip(); return; }
+    // 悬停信息: 件号(唯一件号) + 圈号(与工程图一致) + 尺寸/位置
+    const pid = (scene.pieceIds && b.uid != null) ? scene.pieceIds.get(b.uid) : null;
     this.tip.innerHTML = '<b>' + (b.seq ? b.seq + ' · ' : '') + esc(b.name) + '</b>' +
       (b.spec ? ' ' + esc(b.spec) : '') +
+      (pid ? '<br>件号 ' + esc(pid.id) + ' · 圈号 ' + pid.seq : '') +
       '<br>' + b.l + ' × ' + b.w + ' × ' + b.h + ' mm · ' + esc(b.packType) +
       '<br>起点 ' + b.x + ' / ' + b.y + ' / ' + b.z + ' mm · 毛重 ' + b.gross + ' kg';
     this.tip.style.display = 'block';
