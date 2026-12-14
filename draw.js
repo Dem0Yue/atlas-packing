@@ -390,6 +390,26 @@
     // rep: 种类键 → 代表件 uid(最小者, 图上标号就标它); qty: 种类键 → 全柜件数
     return { byKind: byKind, byUid: byUid, kinds: byKind.size, rep: rep, qty: qty };
   }
+  /** 唯一件号: 柜号-圈号-同圈内件序, 形如 A-18-04 = 柜 A / 圈号 18 / 该圈号下第 4 件。
+   *  圈号(种类序号)的口径只有 kindSeqMap 一处; 件号在圈号之下再细分, 用于**逐件**定位:
+   *  明细表页坐标表、坐标 CSV、三维视图悬停/选中。
+   *  工程图主视图**不**标件号 —— 主视图有 7pt 字号下限与零压字约束, 加件号必然叠压。
+   *  同圈内件序按**装载清单顺序**(plan 数组下标)编号, 与明细表页的「件序」口径一致。 */
+  function pieceIdMap(plan, tag) {
+    const K = kindSeqMap(plan);
+    const seen = new Map();                 // 圈号 → 已编号件数
+    const out = new Map();                  // uid → { id, seq, idx }
+    (plan || []).forEach(p => {
+      const uid = p.pkg.uid;
+      const seq = K.byUid.get(uid);
+      if (seq == null) return;
+      const idx = (seen.get(seq) || 0) + 1;
+      seen.set(seq, idx);
+      const ix = idx < 10 ? '0' + idx : String(idx);
+      out.set(uid, { id: (tag == null ? '' : String(tag)) + '-' + seq + '-' + ix, seq: seq, idx: idx });
+    });
+    return out;
+  }
   /** 一柜的种类数(= 序号个数) */
   function countKinds(plan) {
     const s = new Set();
@@ -917,6 +937,32 @@
       }
     }
 
+    /* ---------- 断面位置 (俯视图剖切线与横断面图同源, 只此一处计算) ----------
+       ① = 货物块首断面 (货物块整体平移后柜门端可能无货, 断面须落在有货处);
+       ② = 最密断面 (若与①内容相同则改取次密断面)。
+       俯视图上的剖切线必须落在这两个 x 上 —— 不得在图面另算一套。 */
+    const doorX = blkMin;
+    const uidsAt = x => plan.filter(p => p.x - 1e-6 <= x && x <= p.x + p.l + 1e-6)
+      .map(p => p.pkg.uid).sort((a, b) => a - b).join(',');
+    const uids1 = uidsAt(doorX);
+    let bestx = doorX, bestw = -1;
+    bays(plan, CL).forEach(b => {
+      const wsum = b.items.reduce((s, p) => s + p.w, 0);   // 该断面被货物占用的宽度
+      if (wsum > bestw + 1e-6) { bestw = wsum; bestx = (b.a + b.b) / 2; }
+    });
+    // 最密断面若与①同内容(首段就是最密段), 改取次密断面; 全都一样就退回首断面
+    if (uidsAt(bestx) === uids1) {
+      let alt = -Infinity, altx = doorX;
+      bays(plan, CL).forEach(b => {
+        const mid = (b.a + b.b) / 2;
+        if (uidsAt(mid) === uids1) return;                  // 内容与①相同, 跳过
+        const wsum = b.items.reduce((s, p) => s + p.w, 0);
+        if (wsum > alt) { alt = wsum; altx = mid; }
+      });
+      if (alt > -Infinity) bestx = altx;
+    }
+    const hasSec2 = Math.abs(bestx - doorX) > 1;          // ② 断面是否存在
+
     /* ================= 俯视图 ================= */
     const planX = L.viewX, planTop = L.viewTop;
     const planW = CL * S, planH = CW * S;
@@ -1187,6 +1233,29 @@
                         cx: lab.cd.cx, cy: lab.cd.cy, badgeR: bgR });
     });
 
+    /* ---------- 剖切线 (与两个横断面图同位置) ----------
+       细点划线贯穿柜宽, 上端带剖切符号与断面编号(①–① / ②–②), 编号与横断面图标题同名。
+       画在货箱之后、圈号之前 —— 圈号压在剖切线上会看不清, 反过来不影响圈号。
+       局部放大图不画: 那里没有横断面, 剖切线无处可指。 */
+    if (!DETAIL) {
+      const cuts = [{ id: '①–①', x: doorX }];
+      if (hasSec2) cuts.push({ id: '②–②', x: bestx });
+      const labW = textW('①–①', FS.dim), labH = mm(FS.dim) * 0.72;
+      let prev = null;
+      cuts.forEach(sc => {
+        const px = planX + sc.x * S;
+        if (px < planX + 0.6 || px > planX + planW - 0.6) return;
+        O.push(line({ x1: px, y1: planBot, x2: px, y2: planTop + 2.4, a: { sw: 0.35, ls: '5 1.4 1 1.4' } }));
+        // 剖切符号: 上端短粗横杠
+        O.push(line({ x1: px - 1.7, y1: planTop + 2.4, x2: px + 1.7, y2: planTop + 2.4, a: { sw: 1.0 } }));
+        // 断面编号: 与上一个编号太近就上移一行, 两个号不得压在一起
+        let ly = planTop + 5.6;
+        if (prev && Math.abs(px - prev.x) < labW + 1.0) ly = prev.y + labH + 2.4;
+        O.push(text({ x: px, y: ly, s: sc.id, a: { size: FS.dim, weight: 'bold', anchor: 'middle', baseline: 'bottom', bbox: true, bboxW: 1.4 } }));
+        prev = { x: px, y: ly };
+      });
+    }
+
     /* ============ 件号冲突修复 ============
        逐个就地排版时, 后放的号会把先放的号挤到冲突位。这里在全部件号定位后统一修一轮:
        冲突面积大的先挪, 逐个换候选位, 直到该号与所有其它文字都不相压。*/
@@ -1363,6 +1432,29 @@
     O.push(poly([[planX + 0.6, planTop + 5.0], [planX + 3.0, planTop + 5.0], [planX + 1.8, planTop + 2.2]], { fill: '#8b0000' }));
     O.push(text({ x: planX + 4.2, y: planTop + 3.6, s: T.head,
       a: { size: FS.dim, weight: 'bold', anchor: 'start', baseline: 'center', fill: '#8b0000', bbox: true, bboxW: 1.4 } }));
+
+    /* ---------- 坐标原点与坐标轴 (柜门端) ----------
+       X 自柜门端(x=0)起算、指向柜尾(俯视图向右); Y 自俯视图下侧壁起算、指向柜宽一侧(向上)。
+       原点符号(小圆十字)画在柜体左下角**外侧**的空白处, 再用一条细点线连到柜体内壁交点 (0,0) ——
+       这样既不压件框线, 也不压圈号(两个都还在图面上, 读图的人一眼能对上是哪一点)。 */
+    if (!DETAIL) {
+      const ox = planX - 6.0, oy = planBot - 14.0;
+      O.push(circle({ x: ox, y: oy, r: 1.15, a: { stroke: '#000', sw: 0.4 } }));
+      O.push(line({ x1: ox - 1.9, y1: oy, x2: ox + 1.9, y2: oy, a: { sw: 0.3 } }));
+      O.push(line({ x1: ox, y1: oy - 1.9, x2: ox, y2: oy + 1.9, a: { sw: 0.3 } }));
+      // 引线: 原点符号 → 柜体内壁交点 (x=0, y=0)
+      O.push(line({ x1: ox + 0.82, y1: oy + 0.82, x2: planX, y2: planBot, a: { sw: 0.25, ls: '1.4 0.9' } }));
+      // +X 箭头: 沿柜长方向指向柜尾
+      const axX = planX + 2.2;
+      O.push(line({ x1: ox + 1.6, y1: oy, x2: axX, y2: oy, a: { sw: 0.4 } }));
+      O.push(poly([[axX, oy], [axX - 1.7, oy + 0.8], [axX - 1.7, oy - 0.8]], { fill: '#000' }));
+      O.push(text({ x: axX + 1.0, y: oy, s: '+X', a: { size: FS.dim, weight: 'bold', anchor: 'start', baseline: 'center', bbox: true, bboxW: 1.4 } }));
+      // +Y 箭头: 指向柜宽一侧(俯视图上方)
+      const ayY = planBot - 9.8;
+      O.push(line({ x1: ox, y1: oy + 1.6, x2: ox, y2: ayY, a: { sw: 0.4 } }));
+      O.push(poly([[ox, ayY], [ox - 0.8, ayY - 1.7], [ox + 0.8, ayY - 1.7]], { fill: '#000' }));
+      O.push(text({ x: ox - 1.4, y: ayY, s: '+Y', a: { size: FS.dim, weight: 'bold', anchor: 'end', baseline: 'center', bbox: true, bboxW: 1.4 } }));
+    }
     // 端点标记只保留方位信息(柜门端/车头端), 不再画装载方向箭头与顺序文字
     // 分段尺寸链 + 总长
     const planBayY = planBot - 4.0, planAllY = planBot - 9.0;
@@ -1543,6 +1635,23 @@
       const items = plan.filter(p => p.x - 1e-6 <= xsec && xsec <= p.x + p.l + 1e-6);
       const bot = oy3 - secH;
       O.push(rect({ x: xs, y: bot, w: secW, h: secH, a: { stroke: '#000', sw: 1.1 } }));
+      /* 断面标题行(先算, 后面高度标注要给它让位): 断面框很窄时(平板车 17.5m 断面仅 40mm 宽)
+         一行标题会顶到图框线, 故超宽就拆成两行("①–①  横断面图" / "货物块首断面 x=…")。
+         标题里带 \n 的按行排(断面编号与俯视图剖切线同名), 装不下的行再截断。 */
+      const tlh = mm(FS.secTitle) * 1.35 + 1.9;   // 行距要容得下白描边光晕(1.8mm)
+      const titleLines = (() => {
+        const avail = Math.min(secW, L.frameR - xs) - 1.0;
+        const raw = String(title).split('\n');
+        if (raw.length > 1) return raw.map(t => textWa(t, FS.secTitle) <= avail ? t : ellipsize(t, avail, FS.secTitle));
+        if (textWa(title, FS.secTitle) <= avail) return [title];
+        const sp = title.indexOf('  ');
+        if (sp > 0) {
+          const a = title.slice(0, sp), b = title.slice(sp).trim();
+          if (textWa(a, FS.secTitle) <= avail && textWa(b, FS.secTitle) <= avail) return [a, b];
+        }
+        return [ellipsize(title, avail, FS.secTitle)];
+      })();
+      const titleBot = oy3 - 4.6 - (titleLines.length - 1) * tlh;   // 标题块下沿
       // 高度标注占用记录(现由统一的 lblBoxes 承担二维判定)
       // 件号占用记录: 相邻窄件各画各的号会互相压字(实测「箱100」x「箱103」),
       // 故逐个记录已画件号的横向占位, 后面的号与之重叠时降字号, 仍放不下就向上引出。
@@ -1637,8 +1746,8 @@
         const cx = X + W / 2, hh = mm(FS.name) * 0.72;
         for (const dy of [1.4, 4.2]) {
           const lineY = Z + H + dy;
-          // 不得压到断面图标题(标题基线在 oy3-4.6)
-          if (lineY + 1.2 > oy3 - 6.0) break;
+          // 不得压到断面图标题(标题基线在 oy3-4.6; 标题两行时下沿更低)
+          if (lineY + 1.2 > titleBot - 1.4) break;
           const ty = lineY + 1.2;                         // 文字基线(above=true → 基线在字底)
           const b = { x0: cx - hwid / 2 - 0.75, x1: cx + hwid / 2 + 0.75,
                       y0: ty - hh - 0.75, y1: ty + 0.75 };
@@ -1648,19 +1757,6 @@
           break;
         }
       });
-      /* 断面标题: 断面框很窄时(平板车 17.5m 断面仅 40mm 宽)一行标题会顶到图框线,
-         故超宽就拆成两行("横断面图 ①" / "货物块首断面 x=…"), 保证不越框。 */
-      const titleLines = (() => {
-        const avail = Math.min(secW, L.frameR - xs) - 1.0;
-        if (textWa(title, FS.secTitle) <= avail) return [title];
-        const sp = title.indexOf('  ');
-        if (sp > 0) {
-          const a = title.slice(0, sp), b = title.slice(sp).trim();
-          if (textWa(a, FS.secTitle) <= avail && textWa(b, FS.secTitle) <= avail) return [a, b];
-        }
-        return [ellipsize(title, avail, FS.secTitle)];
-      })();
-      const tlh = mm(FS.secTitle) * 1.35 + 1.9;   // 行距要容得下白描边光晕(1.8mm)
       titleLines.forEach((ln, i) => {
         O.push(text({ x: xs + secW / 2, y: oy3 - 4.6 - i * tlh, s: ln,
           a: { size: FS.secTitle, weight: 'bold', anchor: 'middle', baseline: 'bottom', bbox: true, bboxW: 1.8 } }));
@@ -1669,33 +1765,16 @@
       dimV(O, bot, oy3, xs - 9.4, T.wide + ' ' + CW, FS.dim, xs - 4.2);
       dimH(O, xs, xs + secW, bot - 6.5, T.wide + ' ' + CW, FS.dim);
     }
-    // 断面① 取货物块首断面 (货物块整体平移后柜门端可能无货, 断面须落在有货处)
-    const doorX = blkMin;
-    // 断面② 取最密断面, 但必须与断面① 内容不同 —— 否则两张图画的是同一断面
-    const uidsAt = x => plan.filter(p => p.x - 1e-6 <= x && x <= p.x + p.l + 1e-6)
-      .map(p => p.pkg.uid).sort((a, b) => a - b).join(',');
-    const uids1 = uidsAt(doorX);
-    let bestx = doorX, bestw = -1;
-    bays(plan, CL).forEach(b => {
-      const wsum = b.items.reduce((s, p) => s + p.w, 0);   // 该断面被货物占用的宽度
-      if (wsum > bestw + 1e-6) { bestw = wsum; bestx = (b.a + b.b) / 2; }
-    });
-    // 最密断面若与①同内容(首段就是最密段), 改取次密断面; 全都一样就退回首断面
-    if (uidsAt(bestx) === uids1) {
-      let alt = -Infinity, altx = doorX;
-      bays(plan, CL).forEach(b => {
-        const mid = (b.a + b.b) / 2;
-        if (uidsAt(mid) === uids1) return;                  // 内容与①相同, 跳过
-        const wsum = b.items.reduce((s, p) => s + p.w, 0);
-        if (wsum > alt) { alt = wsum; altx = mid; }
-      });
-      if (alt > -Infinity) bestx = altx;
-    }
+    // 断面①/② 的位置已在俯视图之前算好(doorX / bestx) —— 俯视图上的剖切线与这里同源,
+    // 不允许两处各算一套(否则剖切线会指错断面)。
     const cs1Top = L.viewTop;
-    const cs1Title = '横断面图 ①  货物块首断面 x=' + f(doorX, 0);
+    // 断面标题: 编号与俯视图剖切线同名(①–① / ②–②), x 值跟在编号后面 ——
+    //   编号放在最前, x 值也放在同一行前半段: 标题超宽拆行时, 第一行仍带编号与 x,
+    //   读图的人与自动检查都能一眼定位到这一断面。
+    const cs1Title = '横断面图 ①–① (x=' + f(doorX, 0) + ')  货物块首断面';
     crossSection(doorX, cs1Top, cs1Title);
     const cs2Top = cs1Top - secH - 17.0;
-    if (Math.abs(bestx - doorX) > 1) crossSection(bestx, cs2Top, '横断面图 ②  最密断面 x=' + f(bestx, 0));
+    if (hasSec2) crossSection(bestx, cs2Top, '横断面图 ②–② (x=' + f(bestx, 0) + ')  最密断面');
 
     /* ================= 图例 ================= */
     const legendItems = [['hIron', '铁托'], ['hWood', '木箱'], ['hFrame', '铁架']];
@@ -2183,16 +2262,17 @@ ${O.join('\n')}
     { t: '包装', w: 10, k: 'pack' },
     { t: '长×宽×高 mm', w: 30, k: 'dim' },
     { t: '数量', w: 10, k: 'qty' },
-    { t: '单毛重 kg', w: 13, k: 'gross' },
+    { t: '单重 kg', w: 13, k: 'gross' },   // 表头「单毛重 kg」放不进列宽会与右邻表头压字
     { t: '体积 m³', w: 12, k: 'cbm' }
   ];
   const ICOLS = [
-    { t: '序号', w: 10, k: 'seq' },
-    { t: '件序', w: 10, k: 'no' },
-    { t: '起点X', w: 14, k: 'x' },
-    { t: '起点Y', w: 12, k: 'y' },
+    { t: '序号', w: 8, k: 'seq' },
+    { t: '件序', w: 8, k: 'no' },
+    { t: '件号', w: 18, k: 'pid' },
+    { t: '起点X', w: 13, k: 'x' },
+    { t: '起点Y', w: 11, k: 'y' },
     { t: '起点Z', w: 10, k: 'z' },
-    { t: '摆放', w: 14, k: 'mode' }
+    { t: '摆放', w: 17, k: 'mode' }
   ];
   const TCOLS = KCOLS;                       // 兼容旧名
   const TCOL_SUM = KCOLS.reduce((s, c) => s + c.w, 0);   // 139
@@ -2230,6 +2310,21 @@ ${O.join('\n')}
     const kinds = opt.kinds || [];
     const items = opt.items || [];
     const meta = opt.meta || {};
+    /* 件号(柜号-圈号-同圈内件序, 形如 A-18-04): 只出现在明细表页/坐标 CSV/三维视图,
+       工程图主视图不标(7pt 字号下限 + 零压字)。行数据自带 pid 就用它,
+       否则按「柜号 + 序号 + 件序」拼 —— 柜号取 opt.tag / meta.tag,
+       都没有时从页眉标题首词取(标题形如「A 柜 装柜明细表」)。 */
+    const pidTag = (opt.tag || meta.tag ||
+      (meta.title ? String(meta.title).trim().split(/\s+/)[0] : '')) || '';
+    const cellVal = (c, r) => {
+      if (c.k === 'pid') {
+        if (r.pid != null && r.pid !== '') return String(r.pid);
+        if (r.seq == null || r.no == null) return '';
+        const ix = r.no < 10 ? '0' + r.no : String(r.no);
+        return pidTag + '-' + r.seq + '-' + ix;
+      }
+      return r[c.k] == null ? '' : String(r[c.k]);
+    };
     const TW = (opt.size && opt.size.w) || 210;
     const TH = (opt.size && opt.size.h) || 297;
     const TM = 12;                                   // 页边距
@@ -2260,7 +2355,7 @@ ${O.join('\n')}
       O.push(t2(TM, TM + 12.5, `载具 ${meta.vehName || ''}   货号 ${meta.projectNo || '—'}   日期 ${meta.date || ''}`,
         8.5, { fill: '#333' }));
       // 编号口径说明: "排列序"是表内行序, 不是装载顺序; 件号才是与图纸圈号一致的权威编号
-      O.push(t2(TM, TM + 20.5, '序号与图纸圈号一致（按规格种类编号，GB/T 4458.4）；坐标表给出各件起点坐标',
+      O.push(t2(TM, TM + 20.5, '序号与图纸圈号一致（按规格种类编号，GB/T 4458.4）；坐标表给出各件起点坐标；件号=柜号-圈号-件序，逐件唯一',
         7.5, { fill: '#666' }));
       // 页码: 本柜第 N/M 页 + 全册页序。
       // 一柜明细跨多页时, 各页页眉必须能区分 —— 否则分出来的页看起来完全一样。
@@ -2297,7 +2392,7 @@ ${O.join('\n')}
       kSlice.forEach((r, ri) => {
         const y = top + 6.5 + ri * TROW;
         KCOLS.forEach((c, i) => {
-          const v = r[c.k] == null ? '' : String(r[c.k]);
+          const v = cellVal(c, r);
           const left = (c.k === 'name' || c.k === 'spec');
           const w = c.w * kScale;
           O.push(t2(left ? kX[i] + 1 : kX[i] + w / 2, y + TROW / 2, v, 7.5,
@@ -2309,7 +2404,7 @@ ${O.join('\n')}
       iSlice.forEach((r, ri) => {
         const y = iTop + 6.5 + ri * TROW;
         ICOLS.forEach((c, i) => {
-          const v = r[c.k] == null ? '' : String(r[c.k]);
+          const v = cellVal(c, r);
           const w = c.w * iScale;
           O.push(t2(iX[i] + w / 2, y + TROW / 2, v, 7.5, { anchor: 'middle' }));
         });
@@ -2336,7 +2431,7 @@ ${O.join('\n')}
     return pages;
   }
 
-  return { drawSheet, drawTableSheets, tableRowsPerPage, planSegments, countKinds, kindKeyOf, kindSeqMap,
+  return { drawSheet, drawTableSheets, tableRowsPerPage, planSegments, countKinds, kindKeyOf, kindSeqMap, pieceIdMap,
            renderSheets, woodStackMaxOf, sheetCount, detectDetailZones, badgeDia, pickScale,
            PW, PH, FS, textW, wrapText, ellipsize };
 });
